@@ -74,7 +74,8 @@ camera; the right stick free while singing. Everything in part four is still a b
 
 **The build is moving from Zig to Rust,** a stage at a time, each proved against the Zig build,
 which stays the game until Morgan's hands say the two are one (`docs/engine.md`, "The language"; the
-road, 0.13 to 0.20). No new game work goes into Zig.
+road, 0.13 to 0.20). No new game work goes into Zig. And the sound is to be Sonido, Morgan's own
+sound engine, whole (his word, 2026-12-06; `docs/engine.md`, "Sonido is the sound").
 
 **Before saying what the game does, run it and look.** `PROGRESS.md` says which steps of the road
 are in. It is not evidence that a thing can be reached by playing.

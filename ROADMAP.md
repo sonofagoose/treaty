@@ -263,12 +263,18 @@ Each step below is done when its comparison passes, and not before._
   laptop and on a handheld; the f64 and two-number ones over ten thousand million random inputs and
   every branch; every written constant bit for bit; and every table the Zig tests check, the 576
   changes among them.
-- **0.15 The sound.** `gg-sound`, with its lanes of four written out for NEON and SSE2. Proven when
-  the raw samples are equal for both scripted runs, for the cues of the 19 kept takes and for random
-  cues, in buffers of 128, of 800 and of odd sizes. Measured on both units against the Zig build's
-  own figures (`docs/hardware-target.md`: 4.7 ns for an overtone's sample four abreast at 1,008 MHz;
-  the slowest fill of a buffer 0.87 ms). And his ears: a player of its own through the speaker,
-  clean.
+- **0.15 The sound is Sonido.** (Rewritten 2026-12-06 on Morgan's word: "consider sonido the whole
+  sound engine for this project". `docs/engine.md`, "Sonido is the sound". This step was the Zig's
+  own bank carried across sample for sample; that is not done.) A layer in Rust takes the queue of
+  cues the world already hands the sound and plays Sonido from it: the families of the game's sounds
+  (bell, bar, string, pipe, skin, fork, Hum's voice, the held tones) each on a Sonido instrument,
+  tuned in hertz from the game's notes. It is linked into today's game behind a switch on the bench
+  first, so that his ears set the old sound beside the new on the handheld, and it is the Rust
+  game's sound when that is whole. Proven by ear, his: the open fifths, the hum's level, the ways
+  home, and whether it is better. Proven by machine: the same samples on the laptop and on a
+  handheld for every Sonido kernel it uses; one core's half of a buffer kept, measured on both
+  units; nothing asked of the system's memory on the sound's thread. What it finds wanting in Sonido
+  is written down for him as it is found.
 - **0.16 The world.** `gg-core`: law, body, form, place, world, keep and the scripted player. Proven
   when every field is equal after every step, for both scripted runs, for the 19 kept takes and for
   random hands; when a world kept at a step and opened again ends the same; and when Rust's
@@ -287,11 +293,16 @@ Each step below is done when its comparison passes, and not before._
 - **0.19 The handheld's own layer.** `r36s-plat`: the screen through the kernel's own interface with
   its mode set by its timing, the speaker through ALSA, the buttons from the input devices. No SDL.
   It is proved first under Handy, and then under the game. A frame every 16.67 ms; the press to its
-  sound again; and how it feels again. (This is experiment 1 of `../r36s-cradle/PLAN.md`.)
+  sound again; and how it feels again. (This is experiment 1 of `../r36s-cradle/PLAN.md`. Since
+  2026-12-06 the crate's home is `r36s-cradle`, where the hardware is known once for Handy, the game
+  and the console's own menu.)
 - **0.20 Sonido in.** Ways into its instruments by a pitch in hertz, since its plucked string takes
   a note number today; its standard-library feature off; a test for every kernel the game uses that
   a render is bit for bit the same on the laptop and on a handheld. Then each instrument is measured
-  for its cost and heard by him. From here a land's great instrument can be made of Sonido.
+  for its cost and heard by him. From here a land's great instrument can be made of Sonido. (Since
+  2026-12-06 the first of this is 0.15. What is left here is the lands' own instruments, each a
+  Sonido patch that can be shaped by ear in Handy on the same console and loaded by the game: a
+  proposal.)
 
 ## Leg 1. An evening
 

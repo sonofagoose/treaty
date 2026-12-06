@@ -823,6 +823,95 @@ the queue of cues, where `Cue` is already laid out for C. Step 0.13 is worth hav
 - **The licence.** This repository is public and has none. Sonido is AGPL-3.0 and his alone. His to
   say.
 
+## Sonido is the sound
+
+_Added 2026-12-06 by Claude, from Morgan's words that day. Spoken, and written down by a machine
+that heard "Sonido" as other words once; the bracket marks it._
+
+> "I was kinda thinking it would be rad to basically consider sonido the whole sound engine for this
+> project ... making sonido a dependency of like this project would make it so that like we actually
+> end up developing [Sonido] alongside it and making Sonido that much better because like you know
+> it will run into more like production situations where it's like oh turns out we can improve
+> Sonido in this or that way.. plus like the sounds that are making up the game so far like not bad
+> of course but like I was playing with the sonido pocket synth you know handy and man like so far
+> the synths sounds and engine there is just like so damn good and juicy and powerful and awesome
+> but I still wish there was more ... using sonido in this game would empower the game and then also
+> and we'd end up with like a much more dynamic synth engine and like sound engine design and like
+> you know cleaner design overall in sonido"
+
+> "switching to rust could also be a great opportunity to improve the maintainability of our
+> projects
+> and conventions in general for the work we do for these consoles"
+
+> "'gameguy' as a namespace seems dangerous cause it's so generic... should we just use 'ampactor'?
+> where does my repo 'r36s-cradle' fit in to this equation? the ideal OS for us to plan on relying
+> on for these consoles is still in question and weighing in on our decisions, right?"
+
+His word on the sound is his, and it replaces what "The language" above planned for it. The shape
+round it is my reading of the rest, and his to change.
+
+**What his word changes.**
+
+- **The game's own sound engine is not carried into Rust.** Sonido is the sound engine. The plan
+  above had the Zig's bank carried across sample for sample and Sonido added later as more voices.
+  That is gone.
+- **The sound leaves the rule of an exact match. The world stays under it.** What his hands judged
+  (how Hum moves, the eye, when a press lands) is still carried bit for bit and judged by the trace.
+  The sound is judged by his ears, the old beside the new.
+- **One thing about the sound is still a machine's to judge:** that it is the same on every machine.
+  That becomes something Sonido has to be shown to do, a kernel at a time. It is shown for its modal
+  bank (`game/results/rust/sonido-modal-bench-2026-12-06.txt`) and for nothing else yet.
+- **Sonido can reach the game he plays before the world is carried.** The world hands the sound a
+  queue of cues, each stamped with its sample. A small layer in Rust takes that queue and plays
+  Sonido. Linked into today's game behind a switch on the bench, it lets his ears set the two side
+  by side on the handheld. The same layer is what the Rust game uses when it is whole.
+- **The maths carried from Zig stays what the world is carried on.** Once the Rust game is the
+  reference, one maths for both projects (Sonido takes its own from the `libm` crate) is a choice
+  to be made by measuring, with his hands on the result.
+
+**The shape of the whole.**
+
+| layer | what it is | where |
+|---|---|---|
+| the console | what boots; how two consoles find each other; and one crate that is the only code to touch the screen, the speaker, the buttons and the jack | `r36s-cradle` |
+| the sound | Sonido, wherever it runs: a plugin, a pedal, a browser, Handy, the game | `sonido` |
+| what is played | Handy, the instrument; and the game. Each is thin on the two below it | `handy`; this repository |
+
+- **Handy is where the game's sounds are made.** A land's great instrument is a Sonido patch,
+  shaped by ear in Handy on the same console, and the game loads it. (A proposal. It is also the
+  answer to the fact that the one building this cannot hear.)
+- **The system underneath is the bottom layer and can be changed.** Which one is still open
+  (`../r36s-cradle/PLAN.md`). What is played talks to the kernel through that one crate, so it does
+  not care, and the same benches judge each system.
+
+**What the game asks of Sonido.** These are his "production situations". Each is a change in
+Sonido, and so his to make or to ask for.
+
+| what | what there is today |
+|---|---|
+| a pitch in hertz everywhere, for pure tuning | the plucked string takes a note number (`sonido-synth/src/pluck.rs`, read 2026-12-06) |
+| a modal bank that is cheap where the cache is small | on the black it costs 6.3 to 10.4 ns for a mode's sample against the game's 3.8, because it works a sample at a time across every mode (measured 2026-12-06) |
+| a sound that starts on a named sample inside a buffer | not looked at yet |
+| the same bits on every machine, shown for each kernel used | shown for the modal bank; nothing else measured |
+| nothing asked of the system's memory on the sound's thread | Handy does it in two places (read by an earlier survey, not checked by me) |
+| the instruments the lands need and Sonido has not got | a pipe, for the spigot; a sung voice, for Hum; then a land at a time |
+| tuning | none in Sonido. The game's note, as powers of two, three, five and seven, could be a crate of Sonido's, and then Handy plays in the game's tuning too |
+
+**Names.** "ampactor" for the family (the place the repositories live, and what is shared between
+them) is his suggestion and a good one. The game's own crates keep a placeholder (`gg-`) and are
+not published, because the game's name is his and is not chosen. Whether the name is free where
+crates are published has not been looked up.
+
+**One way of working, written once.** Sonido's rules and this game's are nearly one set already:
+no standard library in the core, maths that is fixed, `unsafe` refused, every claim a number with
+its source. The four repositories want the same lints, the same way of building for the handheld,
+the same tool for sending a build to a unit, and the same rules about the hardware (Handy and
+Sonido have no `CLAUDE.md` today). Not yet written.
+
+**His to say:** every change inside Sonido and Handy, Sonido's seven uncommitted files among them;
+where the repositories live; and the licence, since Sonido is AGPL-3.0 and a game built on it
+takes that on unless he, its only author, says otherwise.
+
 ## Mine, his, and not yet measured
 
 - **Mine, and decided here:** the note as whole numbers; the standing; reactions as the only way a

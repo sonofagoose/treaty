@@ -142,14 +142,19 @@ Where the build stands, so a new session can pick it up. Newest first.
   (`game/results/rust/sonido-modal-bench-2026-12-06.txt`). So when Sonido's instruments come in
   (0.20), its bank wants a way to work a whole buffer a group at a time, as the game's does. That is
   a change in Sonido, and Morgan's to make or ask for.
-- **Owed next:** the sound engine itself (0.15), which needs only the maths already carried and the
-  rule for min and max, and is the first test of the method on the game's own code. Then, as their
-  callers come: the arc tangents and the arc sine for an f32; all of the maths again for a double;
-  the rule for min and max; then the music. Known for it already: the arc tangent and arc sine fuse
-  a multiply and an add on purpose, and the power routine asks for the game's own exponential and
-  logarithm. One more thing learned: where the Zig makes a not-a-number by taking a number from
-  itself, or by dividing nought by nought, its sign is the machine's own (the laptop's and the
-  black's differ), so such a number must never reach the world.
+- **Sonido is to be the game's whole sound engine (Morgan, 2026-12-06):** "consider sonido the whole
+  sound engine for this project"; Handy's sounds are "so damn good and juicy and powerful". His
+  words, the shape round them and what the game asks of Sonido are in `docs/engine.md`, "Sonido is
+  the sound". So the Zig's own sound engine is not carried into Rust, the sound leaves the rule of
+  an exact match (the world stays under it), and step 0.15 is rewritten.
+- **Owed next:** 0.15, the layer in Rust that plays Sonido from the game's cues, in today's game
+  behind a switch on the bench, for his ears. Then, as their callers come: the arc tangents and the
+  arc sine for an f32; all of the maths again for a double; the rule for min and max; then the
+  music. Known for it already: the arc tangent and arc sine fuse a multiply and an add on purpose,
+  and the power routine asks for the game's own exponential and logarithm. One more thing learned:
+  where the Zig makes a not-a-number by taking a number from itself, or by dividing nought by
+  nought, its sign is the machine's own (the laptop's and the black's differ), so such a number must
+  never reach the world.
 - **Owed after that, in order** (game work; by that decision it is built in Rust, after 0.18):
   1. The frame's budget on the black: find the two milliseconds (the pools' lines and the world's
      step are the first places to look), and take the system's 60.00 Hz mode instead of the first of

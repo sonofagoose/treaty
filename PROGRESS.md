@@ -2,7 +2,34 @@
 
 Where the build stands, so a new session can pick it up. Newest first.
 
-## Now (2026-12-05)
+## Now (2026-12-06)
+
+**Treaty on Accord: step A0 is in.** Morgan named the game Treaty and asked for it to be rebuilt in
+Rust on an engine of its own, with Sonido as its whole voice, as a redesign, worked in a lean way
+(`CLAUDE.md`, "How we work"; `ROADMAP.md`, "Treaty on Accord"; `docs/engine.md`, "Accord").
+
+- **In:**
+  - The records: `CLAUDE.md` rewritten, `HELD.md`, `LICENSE` (AGPL-3.0-or-later, as Sonido's),
+    `NOTICE` (Treaty's world reserved, in his legal name), the readme, the one page, the road and
+    the engine.
+  - Sonido's worktree, `../sonido-bridge`, on the branch `game-bridge`. His seven files from main
+    are
+    committed there as they stood (`06dc48c`). Then come the author by his legal name, a notice, and
+    `sonido-theory` begun with the exact note (`397dda5`): 4 tests pass and Sonido's lints are
+    clean. `sonido-synth` builds there. His main is untouched. The branch is local, not pushed.
+  - The workspace: `accord/` (plat, world, draw, sound), `treaty/` and `content/`, with the event
+    type. It builds on the laptop and cross-builds for the handheld (`cargo build`). The program
+    only says what it is.
+  - Removed: the exact-match crates (`gg-math`, `gg-sqrt`, `gg-zig-reference`, `gg-bench`,
+    `gg-bench-sonido`) and the build script's Rust gates. The tag `zig-reference` keeps them.
+  - Renamed, on GitHub and on the laptop: `gameguy` to `treaty`, `r36s-cradle` to `handy`, and the
+    synth's `handy` to `sonido-r36s`. The scripts that named the old folders were moved with them:
+    `cradle-host`'s key, the loader, and the synth's linker and deploy. Names on the units are
+    unchanged.
+- **On the black:** Gameguy, as before.
+- **Next: A1, his tools** (`ROADMAP.md`, "Treaty on Accord").
+
+## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 
 - **The direction has four parts:** `design/the-game.md`, `the-depths.md`, `the-wormhole.md`, and
   `the-pulse.md`, written today under Morgan's grant: "whatever is best for the game and player,

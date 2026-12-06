@@ -1,4 +1,4 @@
-# The game on one page
+# Treaty, on one page
 
 _A digest, printed into every new session and again after a conversation is compacted
 (`.claude/ground.sh`). The four parts of the direction win over it: `the-game.md`, `the-depths.md`,
@@ -60,22 +60,26 @@ the seventh. Nothing musical is saved for the end. The ending is the gap: twelve
 
 **Whose word is whose.** Morgan decides what the game is, and his word in a session outranks every
 file. On 2026-12-05 he gave Claude the creative and architectural calls: "whatever is best for the
-game and player, holistically... be ambitious." His own layer is never decided for him: the name of
-the game; who the vine is, who sat on the pool's edge and in the chair; who first sings the third
-with Hum; the odd and even passage. JJ's idea is the secret in each place.
+game and player, holistically... be ambitious." The game's name is his: Treaty (2026-12-06). His
+own layer is never decided for him: who the vine is, who sat on the pool's edge and in the chair;
+who first sings the third with Hum; the odd and even passage; every word Drip says. JJ's idea is the
+secret in each place.
 
-**Tested, or a bet.** Building a thing does not make it tested. Each part has a table, "What is
-sure, and what is still a bet". By 2026-12-05 his hands and ears had said yes to: the older opening
-with Drip (the dark page, the call, humming together, the page standing up), though not yet the
-opening as he told it, whose falling drops, spigot, captions and bar of calls are not built; letting
+**Held, or a playground.** Morgan, 2026-12-06: "if I say something feels good then just don't
+change that code without being asked to". What his hands and ears said yes to is in `HELD.md`: the
+older opening with Drip (the dark page, the call, humming together, the page standing up); letting
 go on the tick ("felt like landing"); open fifths ("ANCIENT AND STRONG YES"); one note meaning
 different things over different chords; the four ways home, by ear; the quieter hum; the closer
-camera; the right stick free while singing. Everything in part four is still a bet.
+camera; the right stick free while singing. Everything else is a playground. The opening as he told
+it is not built yet.
 
-**The build is moving from Zig to Rust,** a stage at a time, each proved against the Zig build,
-which stays the game until Morgan's hands say the two are one (`docs/engine.md`, "The language"; the
-road, 0.13 to 0.20). No new game work goes into Zig. And the sound is to be Sonido, Morgan's own
-sound engine, whole (his word, 2026-12-06; `docs/engine.md`, "Sonido is the sound").
+**Treaty is being rebuilt in Rust on an engine of its own, Accord, with Sonido as its voice.**
+Morgan, 2026-12-06: "I am committed to rust only and full commitment to sonido as the audio engine".
+It is a redesign, not a copy, and nothing is matched byte for byte. In Accord time is the count of
+samples played, pitch is exact, one event is both a sound and a light, and the rooms ring in the
+day's chord (`docs/engine.md`, "Accord"). The order: his own tools first, then his opening, then the
+Garden and the evening (`ROADMAP.md`). The Zig game, Gameguy, is frozen and stays playable until
+Treaty is ahead in his hands.
 
 **Before saying what the game does, run it and look.** `PROGRESS.md` says which steps of the road
 are in. It is not evidence that a thing can be reached by playing.

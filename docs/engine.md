@@ -16,6 +16,78 @@ three suspicions, and read the code that draws, collides and reacts. The purple 
 cable, so every number measured today is from the laptop and says so. Numbers from the purple are
 older and are given with their dates._
 
+## Accord
+
+_Added 2026-12-06 by Claude, at Morgan's asking: "I want the most powerfully elegant, performant,
+and beautifully music-theory/sound/sonido-integrated Rust-written game engine that will ever exist!
+BE AMBITIOUS AND HAVE FUN". It is the engine Treaty is rebuilt on (`ROADMAP.md`, "Treaty on
+Accord"). The name is mine, and his to change: in French an accord is both a chord and an agreement,
+the engine of a game called Treaty. "The shape" below still holds as the law it carries. "The
+language" and "Sonido is the sound", further down, are history where this disagrees with them._
+
+1. **One clock, and it is musical.**
+   - The sound card's count of samples is the only clock. The world steps every 800 samples, 60
+     times a second, and every event is stamped with the sample it sounds on.
+   - Tempo comes from pitch: the day's pulse is the day's note eight octaves down. In C that is
+     261.63 / 256 = 1.022 Hz, or 61.32 a minute. So rhythm and pitch are one number.
+2. **Pitch is exact.**
+   - A note is a ratio of powers of 2, 3, 5 and 7, kept as four whole numbers (as `note.zig` has
+     it). Hertz exists only where Sonido needs it.
+   - The gap that ends the game is exact in the world: twelve fifths overshoot seven octaves by
+     3^12 / 2^19 = 531441 / 524288, which is 23.460 cents. Equal temperament, the older notes'
+     "treaty", is the agreement that shares it out.
+3. **The harmony is the world's state.** Each step works out, once, home, the chord under Hum, and
+   every note's standing to it. Everything reads the standing.
+4. **A thing is a note with a body.**
+   - A kind is data: a form, a material, a Sonido patch, and the shared reactions it answers by
+     standing. No kind has code of its own.
+   - Reactions answer the chord under them now, never a timer. Solids hide and stop.
+5. **One event, two senses.**
+   - Whatever happens raises one event. Sonido sounds it and the light draws it, from the same note
+     and the same overtones.
+   - The light can follow the voice's real level, read back from Sonido each frame (its modal bank
+     already reports one). What you see is what you hear.
+6. **Sonido is the world's voice.**
+   - Each family is a Sonido instrument made of the thing's own overtones. Hum and Drip sing
+     through a Sonido vowel voice.
+   - Each place's room is Sonido's pitch-aware reverb, set to the day's chord. It has an open-fifth
+     mode, so the Garden rings in open fifths.
+   - On the speaker the mix is shaped for one small driver. In headphones it is stereo, placed by
+     where things are.
+7. **The theory lives in Sonido.**
+   - The game's music module becomes `sonido-theory`. Sonido had no tuning code, and this is what
+     it lacked.
+   - Its synth can play in Treaty's tuning, and the game keeps asking Sonido for more.
+8. **Live.** Kinds, places, patches, captions and the bench's numbers are data files, reloaded while
+   the game runs: on the laptop, and on the black over the cable.
+9. **Fast by design.**
+   - Things are kept as columns and stepped in tight loops, four abreast where it counts. A Rust
+     array of four was measured as fast as Zig's on the black
+     (`game/results/rust/modes-bench-2026-12-06.txt`).
+   - Lines are expanded on the graphics chip, one draw for each kind of line, with three passes at
+     most.
+   - The world steps on one core while the last step is drawn on another, and the sound has its own
+     core. The sound thread never asks for memory and never waits.
+   - The target: the evening drawn every 16.67 ms on the black with 15% to spare, so that the purple
+     holds it too.
+10. **Two consoles, later.** The world takes its maths from the `libm` crate, as Sonido does. That
+    is one maths for the family, and two consoles sharing a world agree without anything checking
+    it.
+
+| part | what | where |
+|---|---|---|
+| `accord-plat` | SDL2 loaded at run time: the screen and its mode near 60 Hz, the GL context, buttons and sticks, the jack, the sound thread. Later it moves into `../handy` and SDL goes | `accord/plat/` |
+| `sonido-theory` | exact notes, keys, chords, changes, the wheel and the pulse, with a test on every table | `../sonido-bridge/crates/sonido-theory/` |
+| `accord-world` | the clock, the harmony, things as columns, kinds as data, the reactions, bodies, solids, the eye, events, saves and takes | `accord/world/` |
+| `accord-draw` | lines of light and black solids on GL ES 3, light that follows the voice, captions and menus in a line font | `accord/draw/` |
+| `accord-sound` | events played on Sonido, rooms, the speaker's shaping, stereo for headphones, voice levels read back | `accord/sound/` |
+| `treaty` | the program: the loop on three cores, live reload, headless runs with frame dumps and a WAV, the pack for the handheld | `treaty/` |
+| `content/` | Treaty's world as data: kinds, places, patches, captions, the bench's numbers. All rights reserved (`NOTICE`) | `content/` |
+
+**Not chosen: Bevy.** Considered on 2026-12-06. It opens its window through winit, which needs X11
+or Wayland, and the black's system has neither. Its renderer had never run on this chip. Morgan:
+"nah man".
+
 ## The short answer
 
 - **Yes to both.** The world needs one shared way of reacting, and it does not have one. And things
@@ -690,6 +762,10 @@ This is leg 0 of `ROADMAP.md`, where each step is written out.
 
 ## The language
 
+_History since 2026-12-06. Kept: Rust, Sonido, and the reasons for both. Dropped on Morgan's word
+that day: the move as an exact match, the judge, the carried maths and the gates below. See
+"Accord" at the top._
+
 _Added 2026-12-05 by Claude. Morgan, that day: "I almost wish we would have started this project in
 rust because of my project 'Sonido'... idk it was Claude's suggestion to go with Zig and I kinda
 just let it happen... maybe it's still the best option?" And earlier that day, of another technical
@@ -824,6 +900,10 @@ the queue of cues, where `Cue` is already laid out for C. Step 0.13 is worth hav
   say.
 
 ## Sonido is the sound
+
+_Since 2026-12-06: no switch on the bench and no exact match. Sonido is the voice from Treaty's
+first
+build, and the theory moves into Sonido. See "Accord" at the top._
 
 _Added 2026-12-06 by Claude, from Morgan's words that day. Spoken, and written down by a machine
 that heard "Sonido" as other words once; the bracket marks it._

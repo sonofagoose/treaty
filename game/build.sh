@@ -9,7 +9,6 @@
 #   ./build.sh handheld fast build: gameguy-aarch64 + same-take-aarch64 into dist/ports/
 #   ./build.sh push     handheld + push binaries & launcher to Black dev unit (UNIT=134)
 #   ./build.sh laptop   tests + headless runs, same-take, ears, beauty, replay/save (~2 min)
-#   ./build.sh rust-proof  the Rust build against the Zig over every f32 there is, and its lints
 #   ./build.sh clips    cut tracked design/listen/32..41.wav from build/evening.wav (CLIPS=1 in full)
 # Needs Zig at ../.tools/zig/zig: it is the compiler for both machines and translates the C headers.
 set -euo pipefail
@@ -91,23 +90,9 @@ maths_checks() {
   fi
 }
 
-# The Rust build (../crates), a crate at a time. Each of its tests hands the Rust and the Zig game
-# the same numbers and wants the same bits back (docs/engine.md, "The language"). These are the
-# quick ones; "./build.sh rust-proof" runs the ones that take every f32 there is.
-rust_tests() {
-  command -v cargo > /dev/null || { echo "   (no cargo here: the Rust build's tests were not run)"; return 0; }
-  if ! ( cd .. && cargo test --release --workspace ) > build/rust-tests.out 2>&1; then
-    echo "the tests failed (the Rust build against the Zig):"
-    grep -E "FAILED|panicked|^error|rust 0x" build/rust-tests.out | head -20
-    exit 1
-  fi
-  echo "   the Rust build: $(grep -c -E '^test .* ok$' build/rust-tests.out) tests passed, each against the Zig game's own"
-}
-
 finish_tests() {
   local failed=0
   maths_checks
-  rust_tests
   wait "$TESTS" || failed=1
   wait "$EARS_TESTS" || failed=1
   tail -1 build/tests.out
@@ -152,15 +137,6 @@ case "$TARGET" in
     echo "   ($((SECONDS - LAST)) s; $SECONDS s in all)"
     exit 0
     ;;
-  rust-proof)
-    phase "the Rust build against the Zig, in full: every f32 there is, and the lints"
-    ( cd .. && cargo clippy --release --workspace --all-targets -- -D warnings ) > build/rust-clippy.out 2>&1 || { echo "the lints refuse the Rust build:"; tail -30 build/rust-clippy.out; exit 1; }
-    echo "   the lints pass"
-    ( cd .. && cargo test --release --workspace -- --include-ignored ) > build/rust-proof.out 2>&1 || { echo "the Rust build is not the Zig's:"; grep -E "FAILED|panicked|^error|rust 0x" build/rust-proof.out | head -20; exit 1; }
-    grep -E '^test .* (ok|FAILED)$' build/rust-proof.out | sed 's/^/   /'
-    echo "   ($((SECONDS - LAST)) s; $SECONDS s in all)"
-    exit 0
-    ;;
   push|handheld|console)
     phase "handheld fast build (aarch64, Cortex-A35)"
     [ "${TESTS:-0}" = 1 ] && start_tests
@@ -180,7 +156,7 @@ case "$TARGET" in
     echo "   built dist/ports/gameguy/{gameguy-aarch64,gameguy-chords-aarch64,same-take-aarch64}"
     if [ "$TARGET" = push ] || [ "${2:-}" = push ]; then
       UNIT=${UNIT:-134}
-      CRADLE_HOST="${R36S_CRADLE:-../../r36s-cradle}/tools/cradle-host"
+      CRADLE_HOST="${R36S_CRADLE:-../../handy}/tools/cradle-host"
       [ -x "$CRADLE_HOST" ] || CRADLE_HOST="../probe/tools/r36s.sh"
       phase "pushing to R36S handheld unit $UNIT via $(basename "$CRADLE_HOST")"
       "$CRADLE_HOST" ssh "$UNIT" 'mkdir -p /roms/ports/gameguy/room'

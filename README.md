@@ -1,12 +1,13 @@
-# gameguy
+# Treaty
 
 An original musical game for two R36S-clone handhelds (Rockchip RK3326, 640×480), designed for this
 exact hardware. The circle of fifths is the world and the main tool: you are Hum, you hum one note,
 and the chord you put under it changes what you are and what the world does.
 
-On 2026-11-26 Morgan, who decides what the game is, said of its design: "this is absolutely 100% the
-direction". The build is at the start of that direction: `PROGRESS.md` says what it does today, and
-`ROADMAP.md` gives the order of everything still to build.
+It is being rebuilt in Rust on an engine of its own, Accord, with Morgan's Sonido as its voice
+(`docs/engine.md`, "Accord"; `ROADMAP.md`, "Treaty on Accord"). The Zig game in `game/`, Gameguy,
+is frozen and stays playable until Treaty is ahead in his hands. Morgan decides what the game is;
+what his hands and ears have said yes to is in `HELD.md`.
 
 Start here:
 
@@ -17,11 +18,13 @@ Start here:
 | `design/the-wormhole.md` | part three: what the teaching of Jaron Lopez adds; outside the key is a wormhole; melody is the main character |
 | `design/the-pulse.md` | part four: time tuned as pitch is (a beat is a note slowed down), Drip, the Garden's spigot, the third's two faces, and what every land is |
 | `design/in-one-page.md` | the whole game on one page, as a session starts with it |
+| `HELD.md` | what Morgan's hands and ears said yes to; nothing in it changes unless he asks |
 | `ROADMAP.md` | the order the game gets built in: nine legs from the build as it stands to the whole game, and where every part of the design is built |
 | `docs/engine.md` | the engine: an audit of what is built (why things are see-through and can be walked through, how the world reacts), what the field of data sonification adds, and the shape the engine takes |
 | `PROGRESS.md` | what the build does today, what is on the handhelds, which steps of the road are in |
 | `CLAUDE.md` | the standing notes for a working session: which source wins, the hardware, the commands, the rules |
-| `game/` | the game's code (built to the older specification; see `game/README.md`) |
+| `accord/`, `treaty/`, `content/` | Accord, the engine; `treaty`, the game's program; and Treaty's world as data |
+| `game/` | Gameguy, the Zig game, frozen at the tag `zig-reference` (see `game/README.md`) |
 | `docs/hardware-target.md` | measured hardware numbers to design against |
 | `docs/fable-handoff.md` | the platform, how to build for it, the laptop ↔ handheld deploy loop |
 | `docs/other-platforms.md` | PC, other consoles and phones: what travels, what doesn't |
@@ -38,3 +41,9 @@ Start here:
 Not in git (see `.gitignore`): `.tools/` holds the cross-compiler, the Rockchip loader, the SSH key
 for the handhelds, the firmware download, the golden image and the full backups of both units'
 original systems.
+
+## Licence
+
+The code is free software under the GNU Affero General Public License, version 3 or any later
+version (`LICENSE`). Treaty's world (its name, characters, story, words, design and data) is all
+rights reserved (`NOTICE`). Copyright 2026 Morgan Espitia.

@@ -23,5 +23,3 @@ __pycache__/
 
 # the Rust build
 /target/
-/crates/gg-bench-sonido/target/
-/crates/gg-bench-sonido/Cargo.lock

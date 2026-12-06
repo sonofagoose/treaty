@@ -237,72 +237,76 @@ answers by one law._
   the mix; the path from a press to its sound. Each is measured, and the same-take check is run
   again.
 
-### The move to Rust
+### Treaty on Accord
 
-_Added 2026-12-05. Morgan asked that day whether the game should have been Rust, "because of my
-project 'Sonido'". `docs/engine.md`, "The language", holds the decision, which is Claude's under his
-grant and his to overrule, the reasons, and the table of what an exact match has to get past. The
-Zig build stays the game that is played, unchanged in what it does, until 0.18. No new game work
-goes into Zig after 0.13: the opening and everything after it are built in Rust, once his hands have
-said the two builds are one game. Steps 0.3, 0.11 and 0.12, never done, are done after 0.18 too.
-Each step below is done when its comparison passes, and not before._
+_Added 2026-12-06, in place of "The move to Rust" (steps 0.13 to 0.20, written 2026-12-05). Morgan,
+that day: "I am committed to rust only and full commitment to sonido as the audio engine"; "does the
+world have to be equal? ... a more rapid development/iteration cycle"; "I want the most powerfully
+elegant, performant, and beautifully music-theory/sound/sonido-integrated Rust-written game engine
+that will ever exist! BE AMBITIOUS AND HAVE FUN"; and "make sure the plan's order of operations is
+as empowering as possible". The game is rebuilt as a redesign on Accord (`docs/engine.md`,
+"Accord"),
+and nothing is matched byte for byte. Step 0.13 was done: the Zig game is tagged `zig-reference`.
+The rest of the old steps are replaced by what follows. The order is mine, at his asking, and his to
+change._
 
-- **0.13 The judge, made exact.** In Zig. All maths goes through plain functions, so the reference
-  works out what its source says and the compiler cannot join a sine to a cosine or fold a constant
-  its own way. Min, max and clamp are defined once, with the sign of nought settled. The bench's
-  table and the try-out's switches are set back at every start. Three tools: every field of the
-  world after every step; the sound's raw samples; a hash of everything handed to the graphics chip
-  in each frame. Proven when the 77 same-take lines have not moved on the laptop or on the black and
-  the tests pass. Then the commit is tagged, and that build is the reference.
-- **0.14 The maths and the music.** (Since 2026-12-06 a routine is carried when something being
-  carried calls it, and the sound of 0.15 goes ahead of the rest: Morgan asked whether all the maths
-  had to come first, and it did not. What is carried and proved so far is in `PROGRESS.md`.)
-  `gg-math`: Zig's own sine, cosine, tangent, exponential, logarithms, arc tangent, power and arc
-  sine, carried across in both widths. `gg-music`: the note, the wheel, the day, the change, the
-  pulse. Proven when each one-number f32 function is equal over every one of its 2^32 inputs, on the
-  laptop and on a handheld; the f64 and two-number ones over ten thousand million random inputs and
-  every branch; every written constant bit for bit; and every table the Zig tests check, the 576
-  changes among them.
-- **0.15 The sound is Sonido.** (Rewritten 2026-12-06 on Morgan's word: "consider sonido the whole
-  sound engine for this project". `docs/engine.md`, "Sonido is the sound". This step was the Zig's
-  own bank carried across sample for sample; that is not done.) A layer in Rust takes the queue of
-  cues the world already hands the sound and plays Sonido from it: the families of the game's sounds
-  (bell, bar, string, pipe, skin, fork, Hum's voice, the held tones) each on a Sonido instrument,
-  tuned in hertz from the game's notes. It is linked into today's game behind a switch on the bench
-  first, so that his ears set the old sound beside the new on the handheld, and it is the Rust
-  game's sound when that is whole. Proven by ear, his: the open fifths, the hum's level, the ways
-  home, and whether it is better. Proven by machine: the same samples on the laptop and on a
-  handheld for every Sonido kernel it uses; one core's half of a buffer kept, measured on both
-  units; nothing asked of the system's memory on the sound's thread. What it finds wanting in Sonido
-  is written down for him as it is found.
-- **0.16 The world.** `gg-core`: law, body, form, place, world, keep and the scripted player. Proven
-  when every field is equal after every step, for both scripted runs, for the 19 kept takes and for
-  random hands; when a world kept at a step and opened again ends the same; and when Rust's
-  same-take prints the 77 lines on the laptop and on both units. The lines that none of those reach
-  are listed.
-- **0.17 The drawing.** `gg-draw`. Proven when a hash of everything handed to the graphics chip is
-  equal for every frame of the scripted evening; when the pixels are equal on the laptop's software
-  path and by reading them back on one unit; and when the line bench on both units is no slower.
-- **0.18 The loop, and his hands.** The whole game in Rust, still on SDL, so that the language is
-  the only thing that has changed. Measured over 900 frames on both units: the work in a frame, the
-  time between frames, late cues, and the time from a press to its sound, none of them worse. Then
-  Morgan plays the two builds without being told which is which, on what his hands have already
-  judged: the opening, letting go on the tick, the camera, the hum's level, the right stick while
-  singing. On his word the Rust build becomes the game, and the Zig source is set aside with its
-  traces kept.
-- **0.19 The handheld's own layer.** `r36s-plat`: the screen through the kernel's own interface with
-  its mode set by its timing, the speaker through ALSA, the buttons from the input devices. No SDL.
-  It is proved first under Handy, and then under the game. A frame every 16.67 ms; the press to its
-  sound again; and how it feels again. (This is experiment 1 of `../r36s-cradle/PLAN.md`. Since
-  2026-12-06 the crate's home is `r36s-cradle`, where the hardware is known once for Handy, the game
-  and the console's own menu.)
-- **0.20 Sonido in.** Ways into its instruments by a pitch in hertz, since its plucked string takes
-  a note number today; its standard-library feature off; a test for every kernel the game uses that
-  a render is bit for bit the same on the laptop and on a handheld. Then each instrument is measured
-  for its cost and heard by him. From here a land's great instrument can be made of Sonido. (Since
-  2026-12-06 the first of this is 0.15. What is left here is the lands' own instruments, each a
-  Sonido patch that can be shaped by ear in Handy on the same console and loaded by the game: a
-  proposal.)
+The rule: each step leaves him more able to shape the game himself than the step before.
+
+- His own tools come first.
+- Then his own opening.
+- Then everything Gameguy has today.
+
+Gameguy stays playable on the black all the while, so he never has less than he has now. Each step
+ends on the black.
+
+- **A0 Ground.**
+  - The records: `CLAUDE.md`, `HELD.md`, `LICENSE` and `NOTICE`.
+  - Sonido's worktree, `../sonido-bridge` on the branch `game-bridge`.
+  - The workspace: `accord/` (plat, world, draw, sound), `treaty/` and `content/`.
+  - The repositories renamed: `gameguy` to `treaty`, `r36s-cradle` to `handy`, and the synth
+    `handy` to `sonido-r36s`.
+- **A1 His tools: the shell, the sound and the live loop.**
+  - A black screen at the mode near 60, and the buttons.
+  - Sonido plays Treaty's first palette: R1 rings, and L1 and L2 step a chord in exact ratios from
+    `sonido-theory`.
+  - A change on the laptop reaches the black without a restart.
+  - The bench, in the pause menu, can set any number in `content/` by hand on the handheld, the
+    patches' numbers among them, and saves it to the card. A value he sets that way comes home with
+    `dev.sh pull` and counts as held: his hands write the held list.
+- **A2 His opening, as he told it.** Steps 1.41 to 1.48 below, built on Accord.
+  - `material/the-opening.md` is read whole and never retold.
+  - The page seen from above, drops falling in time on the day's pulse, the spigot, and Drip
+    hanging at its lip.
+  - Captions with his words only.
+  - R1 calls, then a bar of four calls on Drip's beat, then R2 humming with him and letting go on
+    his tick. "Oh. You're in."
+  - The page stands up into the Garden, and Drip lands on Hum's head.
+
+  Everything in `HELD.md` that it touches is carried into it. It is the whole engine, small.
+- **A3 The Garden and the evening.** Everything Gameguy has after its opening:
+  - the Garden crossed on three chords in open fifths;
+  - the spigot worked with lift and home, the knots, the release, the river, the island and the
+    eight bars;
+  - the second evening, under the Garden;
+  - the songbook and the wheel.
+
+  He plays it beside Gameguy and says where it is off. Gameguy is retired on his word.
+- **A4 Onward.** Leg 1 and the legs after it, on Accord, with Sonido growing at each land's great
+  instrument. The old step 0.19, the console's own layer with no SDL, moves into `../handy` as the
+  crate the synth shares.
+
+How it is built. Each step from A1 is a workflow of agents.
+
+- The session that orchestrates builds, checks, pushes to the black and commits. Only it touches a
+  handheld.
+- Implementers run on Opus, each owning one part.
+- At most 10 run at once (his rule).
+
+| step | agents | parts |
+|---|---|---|
+| A1 | 6 | `accord-plat` (SDL2 at run time, the mode near 60, the GL context, buttons, the jack, the sound thread); `treaty` with live reload, `dev.sh` and headless frame dumps; `accord-draw` base with a line font and the bench's screen; `sonido-theory`, in the worktree; one designer at the highest effort for Treaty's palette, a patch for each family and a room for each place, as `content/`; `accord-sound` |
+| A2 | 4, then 1 reader | `accord-world` core (the clock, the harmony, things as columns, kinds as data, the reactions, Hum's body, solids, the eye from above to standing); the opening's world, from his words; the opening's drawing; the voices in the worktree (a vowel voice for Hum and Drip, the drops, hertz ways in). The reader, once: the sound thread and every `unsafe` |
+| A3 | 5 | the Garden and its kinds as data; the spigot's working, the knots and the release; the river, the island and the eight bars; under the Garden; the songbook and the wheel |
 
 ## Leg 1. An evening
 

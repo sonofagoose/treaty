@@ -1,0 +1,16 @@
+[package]
+name = "accord-draw"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+# It talks to the system or the graphics chip, so it may say unsafe; every block says why.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # rustc's linker for the handhelds: the pinned Zig, aimed at their C library (glibc 2.30), which is
-# how the Zig game itself is built. (Handy does the same: ../handy/scripts/zig-cc-aarch64.sh.)
+# how the Zig game itself is built. (The synth does the same: ../sonido-r36s/scripts/zig-cc-aarch64.sh.)
 set -euo pipefail
 ZIG="${ZIG:-$(cd "$(dirname "$0")/../.." && pwd)/.tools/zig/zig}"
 [ -x "$ZIG" ] || { echo "zig-cc-aarch64: no compiler at $ZIG" >&2; exit 1; }

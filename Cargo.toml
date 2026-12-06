@@ -1,24 +1,30 @@
-# The Rust build of the game (docs/engine.md, "The language"; ROADMAP.md, steps 0.13 to 0.20).
-# It grows a crate at a time, each proved against the Zig build in game/, which stays the game
-# until Morgan's hands have compared the two. The crates' names are working names.
+# Treaty, on Accord (docs/engine.md, "Accord"; ROADMAP.md, "Treaty on Accord").
+# The engine's crates are in accord/, the game's program is in treaty/, and Treaty's world as data
+# is in content/. Sonido comes from ../sonido-bridge, a worktree of it on the branch game-bridge.
 [workspace]
 resolver = "3"
-members = ["crates/gg-bench", "crates/gg-math", "crates/gg-sqrt", "crates/gg-zig-reference"]
+members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty"]
 
 [workspace.package]
 edition = "2024"
-version = "0.0.0"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+authors = ["Morgan Espitia"]
 publish = false
 
-# The rules of the core, kept by the compiler. A crate that needs to break one says so in its own
-# Cargo.toml and is not part of the core.
+[workspace.dependencies]
+accord-plat = { path = "accord/plat" }
+accord-world = { path = "accord/world" }
+accord-draw = { path = "accord/draw" }
+accord-sound = { path = "accord/sound" }
+sonido-core = { path = "../sonido-bridge/crates/sonido-core" }
+sonido-synth = { path = "../sonido-bridge/crates/sonido-synth" }
+sonido-theory = { path = "../sonido-bridge/crates/sonido-theory" }
+libm = "0.2"
+
+# Only accord-plat and accord-draw, which talk to the system and the graphics chip, may say unsafe.
 [workspace.lints.rust]
 unsafe_code = "deny"
 
-[workspace.lints.clippy]
-# `as` wraps, pins and drops bits without a word. Conversions go through checked helpers.
-as_conversions = "deny"
-
-# The Zig game is built ReleaseSafe: it stops on an overflow. So does this.
 [profile.release]
 overflow-checks = true

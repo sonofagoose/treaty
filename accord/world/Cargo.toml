@@ -9,6 +9,8 @@ publish.workspace = true
 [dependencies]
 sonido-theory = { workspace = true }
 libm = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.8", features = ["preserve_order"] }
 
 [lints]
 workspace = true

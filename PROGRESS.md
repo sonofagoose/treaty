@@ -4,7 +4,7 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**On the black: A1, A2, and the whole first evening.** Pick "Treaty" in the console's apps; it opens
+**On the black: A1, A2, and both evenings.** Pick "Treaty" in the console's apps; it opens
 with his opening and goes on into the evening. (A1's wheel alone is `--shell`; the bench is Start.)
 
 - **A2, his opening,** beat by beat as he told it (`material/the-opening.md`). Drip's hello and his
@@ -23,13 +23,18 @@ with his opening and goes on into the evening. (A1's wheel alone is `--shell`; t
     third is found, the chords turn warm, the water comes;
   - lie down in the pool: the river carries Hum to the island as night falls, and the day comes back
     as eight bars of the chords he played, the last home and warm;
-  - the eye follows as Gameguy's did.
-- **Measured:** the bot plays the whole evening on the black at a frame every 16.74 ms, the slowest
-  sound buffer 830 us of 2,667 (`game/results/treaty/a3-black-evening-knots-2026-12-06.txt`). On the
-  laptop its sound is 4.5% rough by the ears, no rough stretch over 0.43 s.
+  - the eye follows as Gameguy's did;
+  - the second evening: the Garden again, the water running down a well in the pool. Standing in
+    it, going under home takes Hum down the shaft; under the Garden the ground sings A2 and E4 and
+    his own C4 is the third between them; Drip ticks five against three over the cave's A; the
+    stone lights in A and E as the room rings; three still pools show the first evening as it was
+    played. Over brings him back up.
+- **Measured:** the bot plays both evenings on the black at a frame every 16.74 ms, 1.5 to 1.9 ms of
+  work a frame, the slowest sound buffer 875 us of 2,667
+  (`game/results/treaty/a3-black-second-evening-2026-12-06.txt`). On the laptop its sound is 5.6%
+  rough by the ears, no rough stretch over 0.43 s; the cave while Hum hums, 1.6%.
 - **Not yet in his hands or ears:** all of it. The staging and the sounds are Claude's bets.
-- **Next in A3:** the second evening (follow the water down; under the Garden his own note is the
-  third, and the pools show yesterday); the songbook.
+- **Next in A3:** the songbook; lines passing close to the eye drawn softer.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

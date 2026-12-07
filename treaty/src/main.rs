@@ -119,10 +119,7 @@ fn main() {
         }
     };
     let mut log = app::Log(a.log.as_ref().and_then(|p| std::fs::File::create(p).ok()));
-    log.line(&format!(
-        "Treaty, on Accord (step A3), {}",
-        env!("CARGO_PKG_VERSION")
-    ));
+    log.line(&format!("Treaty {}, on Accord", env!("CARGO_PKG_VERSION")));
     let dir = content_dir(&a);
     let content = match Content::load(&dir) {
         Ok(c) => c,

@@ -22,6 +22,14 @@ send_content() {
     "$HOST" ssh "$UNIT" "mkdir -p $ON/content/$(dirname "$f")" < /dev/null
     "$HOST" push "$UNIT" "$from/$f" "$ON/content/$f" < /dev/null
   done
+  # what content/ no longer has goes from the unit too; its hand.toml always stays
+  local here
+  here=$(cd "$from" && find . -type f ! -name hand.toml | sed 's|^\./||' | sort)
+  "$HOST" ssh "$UNIT" "cd $ON/content && find . -type f ! -name hand.toml | sed 's|^\./||' | sort" < /dev/null \
+    | comm -13 <(echo "$here") - | while read -r f; do
+      "$HOST" ssh "$UNIT" "rm -f '$ON/content/$f'" < /dev/null
+      echo "   removed from unit $UNIT: content/$f (no longer in content/)"
+    done
   echo "   content sent to unit $UNIT (its hand.toml left as it is)"
 }
 

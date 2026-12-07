@@ -1,0 +1,443 @@
+# Treaty's sounds, on Sonido: what every sound in the game is, and how loud. All rights reserved
+# (NOTICE).
+#
+# Claude's design of 2026-12-06, made under Morgan's grant. Every number is his to change on the
+# bench; a value he sets there is kept in hand.toml and counts as held (HELD.md). The numbers called
+# measured were measured on the laptop, with the designer's scratch prototype on Sonido's kernels
+# and the ears tool. Nothing here has been heard on a handheld yet.
+#
+# How to read it:
+# - Pitch is exact. `ratio = [num, den]` is a ratio of 2, 3, 5 and 7 over the note an event carries;
+#   `mult` is a body's own out-of-tune mode, not a note. Hertz exist only where Sonido is called.
+# - Seconds, unless a key says ms or samples. Samples are at 48 kHz.
+# - Sonido's envelope times are time constants: a level moves 63% of the way in that time.
+# - The day's note is the note a place is in: C, 261.63 Hz, in the Garden and in the shell.
+# - A partial with `opens = 5` sounds only once the third is found, and one with `opens = 7` only
+#   once the seventh is. Hum's voice opens them, and every sound in the world changes with it.
+# - Choices are numbers, and the comment beside each says what each number means.
+# - The families are numbered as the game's events name them: bell 0, string 1, open pipe 2,
+#   stopped pipe 3, bar 4, skin 5, fork 6, fork with octave 7, tone 8.
+
+[tuning]
+c4_hz = 261.63                # the hertz of C, the day's note in the Garden (Gameguy's land.note)
+minor = 0                     # 1 in a minor place: a bell's third is then 6/5, and its 5/2 is 12/5
+
+[open]                        # what of Hum's voice is open: 1, or 0 for not yet
+third = 0                     # partials with `opens = 5` sound, and the chord takes its third
+seventh = 0                   # partials with `opens = 7` sound
+
+[levels]                      # Gameguy's, carried, so that the world's strengths keep their meaning
+voice = 0.35                  # Hum's own sounds at full strength
+answer = 0.22                 # a thing rung at full strength
+hum = 0.34                    # Hum's held hum, as a part of `voice`: held (HELD.md); 0.119 in all
+drip_along = 0.5              # Drip humming along, as a part of `voice`: 0.175 in all
+call = 0.857                  # the call, as a part of `voice`: 0.30 in all
+
+[speaker]                     # the handheld's one small driver, which says little under 400 Hz
+floor_hz = 400.0              # a partial under this is played softer, by (f / floor)^2
+to_octave = 0.6               # of what the note itself loses there: this much to its octave,
+to_twelfth = 0.4              # and this to its twelfth; a higher partial gives all to its octave
+cut_hz = 180.0                # a two-pole Butterworth high pass, last before the limit
+pipe_lift = 4.0               # a held pipe under floor_hz / 2 sounds this many times higher,
+pipe_lift_gain = 0.316        # and this much softer (10 dB)
+
+[headphones]                  # stereo, placed
+spread = 1.0                  # a thing at the side is panned this far (equal power)
+chord_spread = 0.25           # the chord's lowest tone this far left, its highest this far right
+
+[limit]                       # the last thing before the sound leaves; in A1 it never acts
+kind = 0                      # 0: Gameguy's soft knee, what he heard; 1: Sonido's true-peak
+                              # limiter, which looks 48 samples ahead (1.1 ms of delay)
+knee = 0.7                    # kind 0: straight up to here, then bending toward 1
+ceiling_db = -1.0             # kind 1: the ceiling, in dB true peak
+release_ms = 80.0             # kind 1
+
+# R1 tapped: the call. A soft beater on a glass bowl tuned to the chord: a round, clear attack, then
+# a long singing ring of the note, its octave and its fifth, fading over two to three seconds. In the
+# shell it blooms into a small dark room. Octaves and fifths only until the third is found; then its
+# fifth harmonic, the pure third two octaves up, opens, and the call changes with the world. Every
+# partial is a harmonic, so nothing in it beats against the pure chord. Measured on the speaker: a
+# peak of -10.2 dBFS; each call has fallen 22.6 dB by the next beat, so a bar of four stays clear.
+[call]
+fold = [1, 1]                 # struck on the chord's root, moved by octaves into [fold, 2 fold)
+                              # of the day's note: C4 to B4 in the Garden
+level = 0.633                 # mallet velocity per unit of event gain: 0.30 makes 0.19
+hardness = 0.35               # Sonido's mallet, 0 soft felt to 1 hard: here a 0.7 ms pulse
+ring = 4.37                   # a partial m times the note rings ring (2 max(m, 1/2))^-tilt
+tilt = 0.75                   # seconds: the note 2.6 s, its octave 1.5 s, its twelfth 1.1 s
+voices = 6                    # struck round in turn, each strike a fresh voice (16 at most)
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [2, 1], gain = 0.50 },
+  { ratio = [3, 1], gain = 0.36 },
+  { ratio = [4, 1], gain = 0.20 },
+  { ratio = [5, 1], gain = 0.12, opens = 5 },
+  { ratio = [6, 1], gain = 0.12 },
+  { ratio = [8, 1], gain = 0.05 },
+  { ratio = [12, 1], gain = 0.03 },
+]
+
+# R2 held: Hum's hum. Gameguy's voice, carried by its numbers onto Sonido: a closed-mouth "mm" on
+# the day's note, warm. On the speaker its second and third harmonics are lifted so that the small
+# driver can say it. Measured equal to Gameguy's to four digits: on the speaker an RMS of 0.0558
+# (-25.1 dBFS), on headphones 0.0728. Its level, `levels.hum`, is held.
+[hum]
+vowel = 0                     # 0 mm, 1 oh, 2 ah, 3 oo
+note = [1, 1]                 # of the day's note
+
+# Drip humming along with Hum (from A2): an "oh" on the fifth over him. Together they make a third
+# note, their difference, that neither is singing: measured equal to Gameguy's duet.
+[drip]
+vowel = 1                     # 0 mm, 1 oh, 2 ah, 3 oo
+note = [3, 2]                 # of the day's note
+
+# Sung voices: a pulse at the note through a few resonances that are the vowel (Gameguy's way, its
+# numbers exact). Each resonance has its hertz, its width in hertz, its level on headphones, and its
+# level on the speaker. Voices 0 and 1 sing the vowels of [hum] and [drip]; voices 2 and 3 sing ah
+# and oo.
+[voice]
+ease = 0.0015                 # a voice moves this part of the way to its level each sample
+breath = 0.004                # noise in the pulses
+out = 6.0                     # the resonances' sum is made this much louder
+pulses = 0                    # 0: a whole-sample pulse each period (Gameguy's, held with the duet);
+                              # 1: each pulse shared between two samples by where it falls
+difference = 0.70             # the square of the voices' sum, added back: two voices make a third
+difference_settle = 0.002     # note between them; its standing part is followed and taken out
+mm = [                        # Hum, mouth closed. The fourth resonance, on the speaker only,
+                              # carries what the floor takes from the first
+  { hz = 280.0, width = 70.0, level = 1.0, speaker = 0.49 },
+  { hz = 1050.0, width = 110.0, level = 0.22, speaker = 0.22 },
+  { hz = 2300.0, width = 160.0, level = 0.08, speaker = 0.08 },
+  { hz = 640.0, width = 300.0, level = 0.0, speaker = 0.85 },
+]
+oh = [                        # Drip
+  { hz = 520.0, width = 80.0, level = 1.0, speaker = 1.0 },
+  { hz = 860.0, width = 100.0, level = 0.45, speaker = 0.45 },
+  { hz = 2500.0, width = 170.0, level = 0.10, speaker = 0.10 },
+]
+ah = [
+  { hz = 720.0, width = 90.0, level = 1.0, speaker = 1.0 },
+  { hz = 1120.0, width = 110.0, level = 0.50, speaker = 0.50 },
+  { hz = 2600.0, width = 180.0, level = 0.12, speaker = 0.12 },
+]
+oo = [
+  { hz = 320.0, width = 70.0, level = 1.0, speaker = 0.64 },
+  { hz = 800.0, width = 100.0, level = 0.30, speaker = 0.30 },
+  { hz = 2300.0, width = 160.0, level = 0.06, speaker = 0.06 },
+  { hz = 660.0, width = 300.0, level = 0.0, speaker = 0.75 },
+]
+
+# L1 and L2: the chord held under everything, stepped a fifth round the wheel. Sonido's JUNO WARM
+# made exact: a saw and a triangle at one pure pitch, through Sonido's lowpass, with no detune to
+# beat against the pure tuning. Each new note opens bright and settles warm within half a second; a
+# note two chords share holds perfectly still; a soft root walks underneath in fifths. Measured: open
+# fifths 0% rough, triads 2.0 to 2.5%; held on the speaker 4 to 5 dB under the hum.
+[chord]
+voicing = 0                   # 0: close, its tones in the window over a ground; 1: the root's own
+                              # overtones (the ground, 3 times it and 5 times it), Claude's, to hear
+window = [3, 2]               # its tones moved by octaves into [window, 2 window) of the day's note
+ground = [1, 2]               # its root again, as the ground, in [ground, 2 ground)
+gain = 0.075                  # each tone, times its role:
+root = 1.0
+fifth = 0.88
+third = 0.72
+ground_gain = 0.06
+saw = 0.55                    # Sonido's PolyBLEP saw and triangle, at the same exact pitch
+triangle = 0.45
+track = 3.0                   # the lowpass at rest, as a multiple of the tone's own pitch
+bloom = 4.0                   # how many multiples higher it opens when a tone begins
+bloom_ms = 450.0              # and how slowly it settles
+cutoff_floor_hz = 600.0       # the lowpass never closes under this
+resonance = 0.8
+attack_ms = 15.0
+decay_ms = 600.0
+sustain = 0.75
+release_ms = 200.0
+ground_release_ms = 120.0
+voices = 8                    # at most 8
+
+# Held tones: standing water singing, a pipe held sounding. They swell in over a twentieth of a
+# second and hold. A plain tone is one partial; a stopped pipe has its odd partials only, hollow
+# like a clarinet; an open pipe has them all.
+[tone]
+slots = 16                    # at most 16
+ease = 0.0004                 # a tone moves this part of the way to its level each sample (52 ms)
+plain = [
+  { ratio = [1, 1], gain = 1.0 },
+]
+stopped = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [3, 1], gain = 0.333 },
+  { ratio = [5, 1], gain = 0.2, opens = 5 },
+  { ratio = [7, 1], gain = 0.143, opens = 7 },
+  { ratio = [9, 1], gain = 0.111 },
+]
+open = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [2, 1], gain = 0.5 },
+  { ratio = [3, 1], gain = 0.333 },
+  { ratio = [4, 1], gain = 0.25 },
+  { ratio = [5, 1], gain = 0.2, opens = 5 },
+  { ratio = [6, 1], gain = 0.167 },
+]
+
+# The nine families: what a thing rung in the world sounds like (from A2). Each is a Sonido modal
+# bank, struck. For every family:
+# - a partial m times the note rings ring (2 max(m, 1/2))^-tilt seconds, never under 0.05 s, where
+#   ring is the event's own, or the family's `ring` when the event gives none;
+# - distance makes each partial duller, by 1 / (1 + dull (max(m, 1) - 1)), as in Gameguy;
+# - `exciter` is what strikes it: 0 Sonido's mallet; 1 a burst of noise fading to nothing over
+#   `burst` samples (Gameguy's strike); 2 a breath of noise under a raised cosine `breath` samples
+#   long;
+# - `level` is the strike per unit of event gain: the mallet's velocity, or the noise's size. Each
+#   was measured so that the family is as loud as Gameguy's for the same event (at C5, ring 1, over
+#   300 ms), so that the world's strengths keep their meaning.
+
+[family.bell]                 # a made bell ringing its own chord; before the third is found, a
+exciter = 0                   # hollow bell of fifths. In a minor place its third is 6/5
+hardness = 0.55
+level = 1.67
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 2], gain = 0.30 },
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [5, 4], minor = [6, 5], gain = 0.45, opens = 5 },
+  { ratio = [3, 2], gain = 0.35 },
+  { ratio = [2, 1], gain = 0.55 },
+  { ratio = [5, 2], minor = [12, 5], gain = 0.20, opens = 5 },
+  { ratio = [3, 1], gain = 0.22 },
+  { ratio = [4, 1], gain = 0.10 },
+]
+
+[family.string]               # Gameguy's pluck: a bright noisy edge, every harmonic
+exciter = 1
+burst = 96                    # samples (2 ms)
+level = 0.5
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [2, 1], gain = 0.50 },
+  { ratio = [3, 1], gain = 0.33 },
+  { ratio = [4, 1], gain = 0.25 },
+  { ratio = [5, 1], gain = 0.20, opens = 5 },
+  { ratio = [6, 1], gain = 0.16 },
+  { ratio = [7, 1], gain = 0.14, opens = 7 },
+  { ratio = [8, 1], gain = 0.12 },
+]
+
+[family.open_pipe]            # a pan pipe: a breathy onset, then round. Breathed, and its partials
+exciter = 2                   # fall faster than a string's (Claude's change from Gameguy)
+breath = 480                  # samples (10 ms) under a raised cosine
+level = 0.195
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [2, 1], gain = 0.45 },
+  { ratio = [3, 1], gain = 0.22 },
+  { ratio = [4, 1], gain = 0.12 },
+  { ratio = [5, 1], gain = 0.08, opens = 5 },
+  { ratio = [6, 1], gain = 0.05 },
+  { ratio = [7, 1], gain = 0.035, opens = 7 },
+  { ratio = [8, 1], gain = 0.025 },
+]
+
+[family.stopped_pipe]         # hollow, like a clarinet. It stops at its 9th partial: its 11th and
+exciter = 2                   # 13th are not ratios of 2, 3, 5 and 7 (Claude's change from Gameguy)
+breath = 480
+level = 0.18
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [3, 1], gain = 0.33 },
+  { ratio = [5, 1], gain = 0.20, opens = 5 },
+  { ratio = [7, 1], gain = 0.14, opens = 7 },
+  { ratio = [9, 1], gain = 0.11 },
+]
+
+# A xylophone: the twelfth rings over the note. A made bar, tuned in fifths (Claude's change from
+# Gameguy, whose free-free modes were 1, 2.756, 5.404, 8.933, 13.34 and 18.64 at 1, .45, .25, .12,
+# .06 and .03: the 2.756 mode is loud and off the note, and his ears called that bar a tick).
+[family.bar]
+exciter = 0
+hardness = 0.6
+level = 1.78
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [3, 1], gain = 0.42 },
+  { ratio = [6, 1], gain = 0.15 },
+  { mult = 9.93, gain = 0.06 },
+]
+
+[family.skin]                 # a hand on a drum
+exciter = 1
+burst = 96
+level = 0.5
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { mult = 1.593, gain = 0.55 },
+  { mult = 2.136, gain = 0.40 },
+  { mult = 2.295, gain = 0.30 },
+  { mult = 2.653, gain = 0.25 },
+  { mult = 2.917, gain = 0.18 },
+  { mult = 3.156, gain = 0.12 },
+  { mult = 3.501, gain = 0.10 },
+]
+
+[family.fork]                 # a pure tine with a quick clang
+exciter = 0
+hardness = 0.65
+level = 1.71
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { mult = 6.27, gain = 0.22 },
+]
+
+[family.fork_octave]          # the same, fuller: a strike timed by the hands
+exciter = 0
+hardness = 0.65
+level = 1.68
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+  { ratio = [2, 1], gain = 0.6 },
+  { mult = 6.27, gain = 0.22 },
+  { mult = 12.54, gain = 0.12 },
+]
+
+[family.tone]                 # a pure struck sine
+exciter = 0
+hardness = 0.3
+level = 1.82
+tilt = 0.5
+ring = 1.0
+partial = [
+  { ratio = [1, 1], gain = 1.0 },
+]
+
+# A drop landing (A2's opening): Drip's kind, the first time kept in the game. A small water plink
+# sliding up into its note, as a drop falling into water rises in pitch while its bubble closes. It
+# lands at 0.82 of its pitch and is in tune by 20 ms. The one of a bar is higher and the rest lower,
+# as Morgan asked of the metronome. Measured: a peak of -19.7 dBFS (the one -18.2), all of it in the
+# speaker's band.
+[drop]
+note = [3, 1]                 # of the day's note: Drip's note an octave up (G5)
+one = [6, 1]                  # the one of a bar, an octave higher again (G6)
+gain = 0.10                   # the event gain of a drop,
+one_gain = 0.12               # and of the one
+level = 1.0                   # mallet velocity per unit of event gain
+hardness = 0.9
+rise_from = 0.82              # it lands this far under its note and rises into it,
+rise_ms = 4.3                 # with this time constant
+partial = [                   # here `ring` is each partial's own time to fall 60 dB
+  { ratio = [1, 1], gain = 1.0, ring = 0.16 },
+  { ratio = [2, 1], gain = 0.18, ring = 0.06 },
+]
+
+# Rooms. Every sound reaches the room through its stream's send: call, hum (the sung voices), chord,
+# answer (things struck in the world), beat (Drip's ticks), drop, tone (held tones) and shell (the
+# menu's cues). A room's `kind` is how it is made: 0 four damped combs into two allpasses, the page
+# toy's own room on Sonido's comb and allpass; 1 Sonido's harmonic habitat. `colour` puts the
+# habitat's six resonances on the room's output, at the day's note times `centre`, in `mode` (0
+# neutral, 1 major, 2 minor, 3 open fifth), turning to `mode_warm` once the third is found.
+[room]
+which = 0                     # where A1 rings: 0 shell, 1 garden, 2 garden_light
+
+# A small dark wooden room at night: short, close and warm. The page toy's own room, which Morgan
+# heard; the lightest measured (73 ns a sample on the laptop). Measured: rings about 0.9 s.
+[room.shell]
+kind = 0
+combs = [1423, 1553, 1699, 1867]  # samples
+comb_spread = 23              # the right channel's combs this many samples longer
+size = 1.0                    # the combs' lengths are multiplied by this
+feedback = 0.80               # about 0.9 s to fall 60 dB
+damping = 0.35
+passes = [241, 83]            # samples
+pass_spread = 7               # the right channel's allpasses this many samples longer
+pass_feedback = 0.6
+colour = 0.0                  # percent: none
+mode = 3
+mode_warm = 1
+centre = [1, 1]
+return = 1.0
+send_call = 0.70              # measured: the wet 10 dB under the call, 14 under the hum and chord
+send_hum = 0.15               # a held tone excites the combs unevenly: the hum came back 9 dB
+send_chord = 0.50             # hotter than the call at the same send
+send_answer = 0.5             # from here down, estimates
+send_beat = 0.3
+send_drop = 0.5
+send_tone = 0.3
+send_shell = 0.3
+
+# A cathedral of asters, the room itself sounding the open fifth under everything (A2's Garden).
+# Sonido's harmonic habitat. Sonido cannot yet be told its centre (it follows what it hears), so
+# here its own following is off and Accord puts the habitat's six resonances, told the day's note,
+# on its output, at `colour` percent. Measured with the centre told, on a scratch copy: rings 3.2 s,
+# 3.5% rough in open fifths and 7.6% as triads (the room remembers home).
+[room.garden]
+kind = 1
+size = 75.0                   # the habitat's room size, decay and damping, in percent
+decay = 75.0                  # about 3.2 s
+damping = 45.0
+predelay_ms = 35.0
+width = 100.0                 # percent
+colour = 40.0                 # percent: the habitat's harmonicity
+mode = 3
+mode_warm = 1
+centre = [1, 1]               # of the day's note: it rings C4, G4, C5, G5, C6 and G6
+return = 5.47
+send_call = 0.56              # measured: the wet 5 dB under the call, 9 under the hum, 8 under
+send_hum = 0.37               # the chord
+send_chord = 0.32
+send_answer = 0.6             # from here down, estimates
+send_beat = 0.4
+send_drop = 0.6
+send_tone = 0.4
+send_shell = 0.3
+
+# The Garden's room if the habitat is too heavy on the black: the page room made large, with the
+# habitat's six open-fifth resonances on its output. Measured: rings 3.05 s; 112 ns a sample on the
+# laptop against 322 for the habitat. Its return and sends are not calibrated yet: estimates.
+[room.garden_light]
+kind = 0
+combs = [1423, 1553, 1699, 1867]
+comb_spread = 23
+size = 1.6
+feedback = 0.90               # about 3.0 s
+damping = 0.35
+passes = [241, 83]
+pass_spread = 7
+pass_feedback = 0.6
+colour = 40.0
+mode = 3
+mode_warm = 1
+centre = [1, 1]
+return = 1.0
+send_call = 0.6
+send_hum = 0.2
+send_chord = 0.5
+send_answer = 0.6
+send_beat = 0.4
+send_drop = 0.6
+send_tone = 0.4
+send_shell = 0.3
+
+# The shell's own cues: every cue has a sound and a light, so the pause menu and the bench sound
+# quietly, from the families. `family` by number (bell 0 to tone 8), `ratio` of the day's note, the
+# event gain, and its ring in seconds.
+[shell]
+move = { family = 8, ratio = [4, 1], gain = 0.02, ring = 0.10 }      # moving: a tone at C6
+confirm = { family = 7, ratio = [2, 1], gain = 0.05, ring = 0.5 }    # A: a fork with octave, C5
+back = { family = 6, ratio = [3, 2], gain = 0.035, ring = 0.3 }      # B: a fork at G4
+up = { family = 8, ratio = [4, 1], gain = 0.025, ring = 0.15 }       # a value nudged up: C6
+down = { family = 8, ratio = [3, 1], gain = 0.025, ring = 0.15 }     # and down: G5

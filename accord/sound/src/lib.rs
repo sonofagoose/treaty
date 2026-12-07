@@ -1,6 +1,18 @@
-//! The voice: every [`accord_world::Event`] played on Sonido. Each family is a Sonido instrument
-//! made of the thing's own overtones; each place has a room tuned to the day's chord; the mix is
-//! shaped for the speaker, and stereo in headphones. Voice levels are read back for the light.
+//! The voice: every event of the world played on Sonido. Each family is a Sonido instrument made of
+//! the thing's own overtones; Hum and Drip sing; a chord is held under everything; each place has a
+//! room; the mix is shaped for the speaker, and is stereo in headphones. The levels of the voices
+//! are read back for the light. Its numbers are `content/sound/palette.toml`, designed for A1
+//! (`target/a1-x.txt` holds the designer's account of every one).
 //!
-//! Built from step A1. It runs on the sound thread, so after it is made it never asks for memory
-//! and never waits.
+//! It runs on the sound thread: once made, it never asks for memory, never frees, never waits.
+
+mod engine;
+pub mod message;
+pub mod palette;
+pub mod partials;
+pub mod struck;
+
+pub use engine::{Control, Levels, Room, Voice, engine};
+pub use message::{Call, Droplet, Held, Message, Stream};
+pub use palette::Cue;
+pub use palette::Palette;

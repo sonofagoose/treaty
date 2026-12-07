@@ -11,6 +11,17 @@ accord-world = { workspace = true }
 sonido-core = { workspace = true }
 sonido-synth = { workspace = true }
 sonido-theory = { workspace = true }
+# The harmonic habitat, the Garden's room.
+sonido-effects = { path = "../../../sonido-bridge/crates/sonido-effects" }
+libm = { workspace = true }
+# Two wait-free rings between the main thread and the sound thread.
+rtrb = "0.4"
+serde = { version = "1", features = ["derive"] }
 
+[dev-dependencies]
+# Counts every allocation, for the test that the sound thread never asks for memory.
+stats_alloc = "0.1"
+
+# Its own program, so that nothing else allocates while it counts.
 [lints]
 workspace = true

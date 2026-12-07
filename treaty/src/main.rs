@@ -1,4 +1,5 @@
-//! Treaty, on Accord. Step A1: the shell, Sonido, the live loop and the bench
+//! Treaty, on Accord: his opening and both evenings (steps A2 and A3), the songbook and the bench,
+//! the live loop, and A1's shell on `--shell`.
 //! (ROADMAP.md, "Treaty on Accord").
 //!
 //! Run on the handheld by its launcher. On a laptop, only ever headless:
@@ -422,7 +423,7 @@ fn main() {
         }
     };
     let mut log = Log(a.log.as_ref().and_then(|p| std::fs::File::create(p).ok()));
-    log.line(&format!("Treaty, on Accord (step A1), {}", env!("CARGO_PKG_VERSION")));
+    log.line(&format!("Treaty, on Accord (step A3), {}", env!("CARGO_PKG_VERSION")));
     let dir = content_dir(&a);
     let content = match Content::load(&dir) {
         Ok(c) => c,

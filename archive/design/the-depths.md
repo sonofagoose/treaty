@@ -1,5 +1,8 @@
 # The depths
 
+> **History from 2026-12-07.** `DESIGN.md` wins wherever this differs. Kept for its detail. Every
+> metronome here is gone: Drip is the only metronome, and the tempo is free.
+
 > **Status, 2026-11-26: the direction,** with `the-game.md` and `the-wormhole.md` (Morgan: "this is
 > absolutely 100% the direction"). Read `the-game.md` first. Part four, `the-pulse.md` (2026-12-05),
 > corrects three things here; each is marked where it stands.

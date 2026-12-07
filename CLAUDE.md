@@ -1,15 +1,15 @@
 # Treaty
 
 An original musical game for two R36S-clone handhelds, on an engine of its own, Accord, with
-Morgan's Sonido as its voice. What the game is: `design/the-game.md`, then its parts two, three and
-four: `design/the-depths.md`, `design/the-wormhole.md` and `design/the-pulse.md`. What his hands and
-ears said yes to: `HELD.md`. The order it gets built in: `ROADMAP.md`, "Treaty on Accord". The
-engine: `docs/engine.md`, "Accord". What the build does today: `PROGRESS.md`. The consoles:
-`../handy/`. The sound: `../sonido-bridge/`, Sonido on the branch `game-bridge`.
+Morgan's Sonido as its voice. What the game is: `DESIGN.md`. What his hands and ears said yes to:
+`HELD.md`. The order it gets built in: `ROADMAP.md`. The engine, and how the code is kept:
+`docs/engine.md`. What the build does today: `PROGRESS.md`. The consoles: `../handy/`. The sound:
+`../sonido-bridge/`, Sonido on the branch `game-bridge`. The older direction and notes are history,
+in `archive/`.
 
 A session starts already holding the game: `.claude/settings.json` runs `.claude/ground.sh` when a
-session starts and after a conversation is compacted, and it prints `design/in-one-page.md`. That
-page is a digest. When the direction changes, change it too.
+session starts and after a conversation is compacted, and it prints `DESIGN.md`. When the game
+changes, change it too.
 
 ## How we work (Morgan, 2026-12-06)
 
@@ -46,8 +46,8 @@ On 2026-11-26 Morgan said of the first three documents: "this is absolutely 100%
 grant you creative and architectural decision making - be ambitious." Part four was written under
 that grant. On 2026-12-06: "BE AMBITIOUS AND HAVE FUN".
 
-- **Read the four parts in order.** A later part corrects an earlier one, and each correction is
-  marked where it stands.
+- **The four parts are history from 2026-12-07** (`archive/design/`). The game now is `DESIGN.md`,
+  which wins wherever they differ. Read them for their detail.
 - **The creative and architectural calls are Claude's to make,** by that grant. Make them, say why,
   mark them as Claude's where they land, and keep them his to change. Do not hand him a list of
   questions in place of a decision.
@@ -63,21 +63,21 @@ that grant. On 2026-12-06: "BE AMBITIOUS AND HAVE FUN".
   JJ's idea, a secret in each place, is JJ's.
 - **The opening is his, and it was nearly lost.** He told it to another model on 2026-11-27, and no
   file here held it until 2026-12-05. His words are in `material/the-opening.md`, and the direction
-  follows them beat by beat in `the-pulse.md`, "The opening, as Morgan told it". Never retell it
-  from memory or shorter than he did: read the file.
-- `the-game.md`, "What the older notes had, and where each stands", gives the status of every piece
-  of the older design: kept, changed, dropped, or open.
+  follows them beat by beat in `archive/design/the-pulse.md`, "The opening, as Morgan told it".
+  Never retell it from memory or shorter than he did: read the file.
+- `archive/design/the-game.md`, "What the older notes had, and where each stands", gives the status
+  of every piece of the design before it: kept, changed, dropped, or open.
 
 ## Which source wins
 
 1. Morgan, in the session.
-2. `HELD.md`, and the four parts of the direction.
+2. `HELD.md`, and `DESIGN.md`.
 3. Measured facts: `docs/hardware-target.md`, the units' logs, and
    `../handy/library/hardware-facts.md`.
-4. Morgan's own words, as material: `material/`, his answers inline in `SCRATCH.md`, the poem
-   (Appendix A of `r36s-game-brainstorm.md`).
+4. Morgan's own words, as material: `material/`, his answers inline in `archive/SCRATCH.md`, the
+   poem (Appendix A of `archive/r36s-game-brainstorm.md`).
 5. History:
-   - `SPEC.md`, `spec/`, `DECISIONS.md`, the rest of `design/`, `r36s-game-brainstorm.md`;
+   - everything in `archive/`, listed in `archive/README.md`;
    - the Zig game in `game/`, Gameguy, frozen at the tag `zig-reference`. Read it for the numbers
      his hands liked, and never cite it as a decision.
 
@@ -116,7 +116,7 @@ game/build.sh push                # Gameguy, the frozen Zig game, onto the black
 ../handy/tools/cradle-host ssh 134 'COMMAND'
 ../handy/tools/cradle-host pull 134 /roms/ports/gameguy/results/ game/results/
 game/build/ears FILE.wav          # roughness of a sound (48 kHz input)
-python3 spec/tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
+python3 tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 ```
 
 - `dev.sh` (`run`, `push`, `live`, `pull`, `test`) arrives with step 1 of "Treaty on Accord".

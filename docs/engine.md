@@ -7,7 +7,7 @@
 > see-through/clippy right? audit and design the ultimate engine shape for this endeavor." And then:
 > "I think you should do some research on the modern art of sonifying data - might inspire". The
 > technical calls here are mine to make and to explain. What the game is stays in
-> `design/the-game.md` and its two parts. Where this file touches what the game is, it says so and
+> `archive/design/the-game.md` and its two parts. Where this file touches what the game is, it says so and
 > marks it as a proposal. Its order of work is leg 0 of `ROADMAP.md`.
 
 _Written by Claude. For the audit I ran the laptop build with no screen from three saved starts and
@@ -516,7 +516,7 @@ kind leaf_on_water
   it is on which day.
 - **The Garden's kinds get written this way first:** aster, bell, reed, blade, clover, crumb, leaf,
   puddle, spigot, drop. As each is, its own code in `world.zig` goes. (The hose was in this list
-  until 2026-12-05, when it left the Garden: `design/the-pulse.md`.)
+  until 2026-12-05, when it left the Garden: `archive/design/the-pulse.md`.)
 
 ### 7. Forms
 

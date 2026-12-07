@@ -1,6 +1,6 @@
 //! Treaty, on Accord: his opening and both evenings (steps A2 and A3), the songbook and the bench,
 //! the live loop, and A1's shell on `--shell`.
-//! (ROADMAP.md, "Treaty on Accord").
+//! (archive/ROADMAP.md, "Treaty on Accord").
 //!
 //! Run on the handheld by its launcher. On a laptop, only ever headless:
 //! SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy treaty --headless [--frames N] [--dump DIR]

@@ -1,5 +1,7 @@
 # Treaty, on one page
 
+> **History from 2026-12-07.** Replaced by `DESIGN.md`, which wins wherever this differs.
+
 _A digest, printed into every new session and again after a conversation is compacted
 (`.claude/ground.sh`). The four parts of the direction win over it: `the-game.md`, `the-depths.md`,
 `the-wormhole.md` and `the-pulse.md`. When one of them changes, this page is changed with it._

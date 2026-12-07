@@ -6,7 +6,7 @@
 > - reflash a unit: off → hold VOL+ → power on (good USB-C data cable, right port), then
 >   `probe/tools/flash-emmc-usb.sh .tools/images/r36s-arkos4clone-gameguy-v2.img [--parts 1,3]`;
 > - talk to a unit: `probe/tools/r36s.sh list | ssh | push | pull | run | run-detached`.
-> See `docs/fable-handoff.md` and brainstorm §28–§31.
+> See `archive/fable-handoff.md` and brainstorm §28–§31.
 
 Written 2026-11-12. Each part says what you do and what Claude does, then lists the things that can
 go wrong and what to do about each. Parts A–D are the plan; Part E is optional tuning.

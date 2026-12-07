@@ -177,7 +177,7 @@ GAMEGUY. Measured on the purple with the card fresh:
 - **Nothing mounts the card by itself.** `/etc/fstab` has no entry for it. ArkOS's own "Switch to
   SD2 for Roms" would add one and move the whole menu to the card; it is not used.
 - The page toy's book wrote a 76.5 s recording (7.3 MB) to the card during a session with no sound
-  gaps and 2 frames one frame late (`design/the-card.md`).
+  gaps and 2 frames one frame late (`archive/design/the-card.md`).
 
 ## Render passes cost a fixed amount (measured 2026-11-17)
 
@@ -270,7 +270,7 @@ the sound, and the loudest sample so far.
   `world.step(hands, frame time, sound clock)`. Replaying a toy session would need those two clocks
   for every frame as well. A game that steps at a fixed rate needs only the hands.
   - A simulated twenty-minute day of hands packs to about 0.1 MB, or 0.25 MB with the clocks
-    (`design/the-card.md`).
+    (`archive/design/the-card.md`).
   - The sticks rest at exactly zero (see Controls), so real hands should pack smaller still.
 
 ## CPU and memory
@@ -346,7 +346,7 @@ the sound, and the loudest sample so far.
   buttons are GPIO-driven.
 - One probe log from the purple (2026-11-12, `probe-9b4d0e-20260413-163420.txt`) recorded its left
   stick turned a quarter: up on the first axis and right on the second. The black's was normal. It
-  has not been rechecked by hand; the room (`SPEC.md`, section 21) asks for it.
+  has not been rechecked by hand; the room (`archive/SPEC.md`, section 21) asks for it.
 
 ## Thermal and power (10 min, all cores + RAM + GPU at full load, unplugged)
 

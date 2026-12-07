@@ -1,5 +1,8 @@
 # The game
 
+> **History from 2026-12-07.** `DESIGN.md` wins wherever this differs. Kept for its detail. Every
+> metronome here is gone: Drip is the only metronome, and the tempo is free.
+
 > **Status, 2026-11-26: the direction.** Morgan, of this document and its parts two and three: "this
 > is absolutely 100% the direction". Part four, `the-pulse.md`, was added on 2026-12-05 under his
 > grant of that day, and corrects five things here; each is marked where it stands. The rest of the

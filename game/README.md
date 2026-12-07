@@ -2,23 +2,23 @@
 
 The game's code.
 
-- **What the game is to become:** `../design/the-game.md`, with its parts two and three,
-  `../design/the-depths.md` and `../design/the-wormhole.md`. Morgan, 2026-11-26: "this is
+- **What the game is to become:** `../archive/design/the-game.md`, with its parts two and three,
+  `../archive/design/the-depths.md` and `../archive/design/the-wormhole.md`. Morgan, 2026-11-26: "this is
   absolutely 100% the direction".
-- **What this code is:** it was built to `../SPEC.md` between 2026-11-19 and 23, and that
+- **What this code is:** it was built to `../archive/SPEC.md` between 2026-11-19 and 23, and that
   specification is history now. Its comments cite `SPEC.md`, `spec/` and older design documents for
   where an idea came from, not for what the game is. Names in it come from the older design: the
   wheel's `Mood` values (lift, bind, drive, flow, remember, strike, darkest) are the old mood
   wheel's seven powers.
-- **What it does today:** `../PROGRESS.md`, "Now". **What is built next, and in what order:**
-  `../ROADMAP.md`. **The shape this code is being moved to,** with an audit of how it is laid out
+- **What it does today:** `../archive/PROGRESS.md`, "Now". **What is built next, and in what order:**
+  `../archive/ROADMAP.md`. **The shape this code is being moved to,** with an audit of how it is laid out
   now: `../docs/engine.md`.
 
 ## What is here so far
 
 The workshop, and the first evening as it was built to the specification. The code also holds
 knots, a fight, the hose opening and the four ways home, but knots are switched off, so none of
-that can be reached by playing (`../PROGRESS.md`, "Now").
+that can be reached by playing (`../archive/PROGRESS.md`, "Now").
 
 - **The chords try-out** (`--chords`, `chordStep` and `wakeKin` in `src/world/world.zig`): the
   direction's first step. L1 and L2 step the chord among the lift, home and the lean wherever Hum
@@ -38,7 +38,7 @@ The left stick walks, the right stick looks, and Select and Start together leave
 - **The asters** (`src/world/asters.zig`, `src/draw/aster_lines.zig`): a field of 67 asters as tall
   as cathedrals, one to a hundred. A call climbs every stalk, and the bells of a crown are heard
   late by their height. Stand still at a foot and the view leans back.
-- **The sky** (`spec/sky.md`): the dawn at your feet; the horn over the lake, each ring lit when the
+- **The sky** (`../archive/spec/sky.md`): the dawn at your feet; the horn over the lake, each ring lit when the
   sun reaches it and heard when its note has crossed the water; stars; the sun as a figure.
 - **The Garden's ground** (`src/world/ground.zig`): lawn sheds dew behind you, fallen leaves ring
   underfoot each in its own note, moss halves your call and dims you, clover is a roof.
@@ -62,12 +62,12 @@ The left stick walks, the right stick looks, and Select and Start together leave
   kernel's codes, never from a controller database's names. `--controls` reports what was found
   without opening a window.
 - **Witnesses** (`src/world/witness.zig`): the world notes when a promise's moment happens
-  (`../spec/promises.md`).
+  (`../archive/spec/promises.md`).
 - **The room** (`src/room.zig`): where a person's ears, eyes and hands answer and every answer is
   logged. It asks who is holding the handheld (A Morgan, B JJ, Y someone else); then the ear
   check; then the walk puts them in each promise that has a scene and asks its one question; then
   three checks (a tone, the backlight following a swell, the left stick); then the 31 listening
-  clips from `design/listen/`. A is yes, B is no, Y again, R1 and L1 move on and back.
+  clips from `../archive/design/listen/`. A is yes, B is no, Y again, R1 and L1 move on and back.
 - **The loop** the specification asks for: the sound card's sample count is the only clock, and a
   step of the world is 800 samples.
 
@@ -105,7 +105,7 @@ SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy game/build/gameguy-x86_64 --head
 3. Ten minutes of the dark and the walk to the great aster give the same fingerprints as the
    handheld's last run (`results/same-take-aarch64.txt`). After a change to the rules or the sound,
    run `same-take-aarch64 10` on the handheld again and keep its lines there.
-4. The promise book (`../spec/promises.md`) was retired as a frame on 2026-11-25. The build still
+4. The promise book (`../archive/spec/promises.md`) was retired as a frame on 2026-11-25. The build still
    runs `promises.py --zig` to write `src/world/promise_list.zig`, the list the world's witness code
    reads.
 

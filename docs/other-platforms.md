@@ -97,7 +97,7 @@ the world, one of the sound, and the loudest sample. Built in other ways, it giv
 - **R36S:** 640×480, 4:3, 3.5 inches, 229 pixels per inch.
 - **Elsewhere:** 16:10 (Deck), 16:9 (TVs and most PCs), about 20:9 (phones), 4:3 (iPads).
 - **Compose for 4:3.** A wider screen shows more sky and water at the sides, never more information.
-- **Lines of light redraw at any resolution** (Walt's poster in `design/the-card.md`), so a bigger
+- **Lines of light redraw at any resolution** (Walt's poster in `archive/design/the-card.md`), so a bigger
   screen gets finer lines, not blurrier ones.
 - **Faster screens** (90 to 144 Hz): the world still steps 60 times a second, and the picture is
   drawn between steps. Takes don't change.
@@ -116,7 +116,7 @@ the world, one of the sound, and the loudest sample. Built in other ways, it giv
 
 ## Together, elsewhere
 
-The design in `design/together.md`, on other machines:
+The design in `archive/design/together.md`, on other machines:
 
 - **Two devices on one network** (two Decks, two Switches, two phones on the same Wi-Fi) do what the
   cable does, with a few milliseconds where the cable has half of one. Visits work unchanged.
@@ -149,7 +149,7 @@ The design in `design/together.md`, on other machines:
 5. **The same-take test on every build,** on every platform, before every release. A mismatch is a
    bug, and so is a test that can pass on silence: it prints the loudest sample for that reason.
 6. **Takes are documented files:** little-endian, versioned, and marked with the game version that
-   wrote them (`design/the-card.md`).
+   wrote them (`archive/design/the-card.md`).
 7. **OpenGL ES 3.0, which is WebGL 2.** Nothing from 3.1 or 3.2 without a fallback, even though the
    Mali-G31 has them.
 8. **Composed for 4:3, shown at any width.**
@@ -157,7 +157,7 @@ The design in `design/together.md`, on other machines:
 10. **One line of text at most,** as already ruled.
 11. **Files behind one door.** The card is one place to keep the world and the book; a phone or a PC
     keeps the same files somewhere else.
-12. **Together-play is call and response first** (`design/together.md`).
+12. **Together-play is call and response first** (`archive/design/together.md`).
 13. **The platform layer stays small.** In the toys it is one file, `toys/common/platform.zig` (288
     lines), which loads SDL2 and OpenGL ES at run time. A move to SDL3, or to Metal and Vulkan
     through SDL3's own GPU layer, changes that file and the drawing code and nothing in the world.

@@ -443,7 +443,7 @@ up = { family = 8, ratio = [4, 1], gain = 0.025, ring = 0.15 }       # a value n
 down = { family = 8, ratio = [3, 1], gain = 0.025, ring = 0.15 }     # and down: G5
 
 # Under the Garden: stone and still water, long and dark. The room itself sounds only the open fifth
-# on A, A and E, so that Hum's own note is what makes the place minor (design/the-pulse.md, "The
+# on A, A and E, so that Hum's own note is what makes the place minor (archive/design/the-pulse.md, "The
 # third has two faces"); it stays open when the third is found above. Rings about 4.3 s. Estimates,
 # for the ear.
 [room.cave]

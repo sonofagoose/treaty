@@ -1,5 +1,9 @@
 # The pulse
 
+> **History from 2026-12-07.** `DESIGN.md` wins wherever this differs. Kept for its detail. Its
+> beat tuned to pitch, the polyrhythms against the day, and the Seam's Metronome are gone: Drip is
+> the only metronome, and the tempo is free.
+
 > **Status, 2026-12-05: part four of the direction.** Read `the-game.md`, `the-depths.md` and
 > `the-wormhole.md` first. Morgan, that day: "whatever is best for the game and player,
 > holistically... and I mean that, I grant you creative and architectural decision making - be

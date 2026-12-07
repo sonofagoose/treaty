@@ -1,4 +1,4 @@
-//! The Garden's instrument: the spigot, worked with the chords (design/the-pulse.md, "The Garden,
+//! The Garden's instrument: the spigot, worked with the chords (archive/design/the-pulse.md, "The Garden,
 //! told again").
 //!
 //! - Near it, the lift raises the handle and home brings it down: an amen is one stroke.

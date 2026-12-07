@@ -1,4 +1,4 @@
-//! The opening, as Morgan told it (`material/the-opening.md`; `design/the-pulse.md`, "The opening,
+//! The opening, as Morgan told it (`material/the-opening.md`; `archive/design/the-pulse.md`, "The opening,
 //! as Morgan told it"), followed beat by beat:
 //!
 //! 1. Black, then Hum wakes, seen from above on what looks like a flat page.

@@ -1,5 +1,5 @@
 //! The songbook, on Start: the world waits while it is open (Gameguy's songbook, carried; and
-//! design/the-depths.md, "Endless composition"). A page for each thing Hum can do, drawn in lines
+//! archive/design/the-depths.md, "Endless composition"). A page for each thing Hum can do, drawn in lines
 //! of light without words: the moment it belongs to, drawn small, and the handheld by its layout
 //! with the control's place lit in the rhythm the thing wants. A page is drawn whole once Hum has
 //! done its thing and half drawn before; the book opens on the page the moment asks for. After

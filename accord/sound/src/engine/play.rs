@@ -297,7 +297,7 @@ mod tests {
         let p = palette();
         let (_control, mut voice) = engine(48_000, p.clone());
         // which pad holds which pitch (in equal cents) once `cell` is held
-        let mut held = |voice: &mut Voice, cell: Cell| {
+        let held = |voice: &mut Voice, cell: Cell| {
             voice.chord(&p.chord(0, Some(Key::C.chord_on(cell)), Note::C, 1));
             let mut pads: Vec<(i64, usize)> = voice
                 .pads

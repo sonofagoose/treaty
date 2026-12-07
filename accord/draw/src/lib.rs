@@ -31,6 +31,9 @@ pub fn colour_of(fifths: i32) -> [f32; 4] {
 }
 
 /// Hum's own colour, bone-white.
+/// How near the eye, in metres along its gaze, a line's middle starts to be drawn softer, and where
+/// it is gone.
+const NEAR_SOFT: [f32; 2] = [0.6, 2.2];
 pub const HUM: [f32; 4] = [0.93, 0.90, 0.82, 1.0];
 
 /// Drip's teal.
@@ -316,6 +319,14 @@ impl Draw {
             let t = (near - cb[3]) / (ca[3] - cb[3]);
             cb = lerp4(cb, ca, t);
         }
+        // a line whose middle passes close to the eye is drawn softer, and not at all within a hand's
+        // breadth, so that nothing the eye brushes past fills the screen with its light
+        let middle = 0.5 * (ca[3] + cb[3]);
+        let k = ((middle - NEAR_SOFT[0]) / (NEAR_SOFT[1] - NEAR_SOFT[0])).clamp(0.0, 1.0);
+        let soft = k * k * (3.0 - 2.0 * k);
+        if soft <= 0.0 {
+            return;
+        }
         let (w, h) = (self.size.0 as f32, self.size.1 as f32);
         let screen = |c: [f32; 4]| [(c[0] / c[3] + 1.0) * 0.5 * w, (1.0 - c[1] / c[3]) * 0.5 * h, (c[2] / c[3] + 1.0) * 0.5];
         let (pa, pb) = (screen(ca), screen(cb));
@@ -323,7 +334,7 @@ impl Draw {
         let px = (width * focal * 2.0 / (ca[3] + cb[3])).max(0.8);
         // a hair toward the eye, so that a solid's own outline is not hidden by the solid
         let bias = 5e-5;
-        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3], pa[2] - bias, pb[2] - bias]);
+        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3] * soft, pa[2] - bias, pb[2] - bias]);
     }
 
     /// A ring of light lying flat at `centre`, in the world.

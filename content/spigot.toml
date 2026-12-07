@@ -4,7 +4,7 @@
 # voice gains them. The staging is Claude's; every number is a bet for the bench.
 
 near = 9.0                # Hum works it from this near its foot, in metres
-window = 0.15             # a stroke this near a beat is in time, in seconds
+window = 0.22             # a stroke this near a beat is in time, in seconds (0.15 was hard)
 climb = 2                 # strokes in time for each rung of its ladder
 pipe = [1, 2]             # its note: the day's, an octave down
 gain = 0.06               # how loud it sounds

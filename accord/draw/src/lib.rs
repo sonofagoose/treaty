@@ -340,6 +340,19 @@ impl Draw {
         self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3] * soft * self.dim, pa[2] - bias, pb[2] - bias]);
     }
 
+    /// Where a point of the world falls on the screen, in pixels from the top left, through this
+    /// frame's camera; `None` with no camera or behind the eye.
+    #[must_use]
+    pub fn project(&self, p: [f32; 3]) -> Option<[f32; 2]> {
+        self.camera?;
+        let c = mul(&self.vp, p);
+        if c[3] < 1e-3 {
+            return None;
+        }
+        let (w, h) = (self.size.0 as f32, self.size.1 as f32);
+        Some([(c[0] / c[3] + 1.0) * 0.5 * w, (1.0 - c[1] / c[3]) * 0.5 * h])
+    }
+
     /// A ring of light lying flat at `centre`, in the world.
     pub fn ground_ring(&mut self, centre: [f32; 3], radius: f32, width: f32, colour: [f32; 4]) {
         let n = 40;

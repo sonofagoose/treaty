@@ -42,6 +42,7 @@ pub struct Captions {
 #[serde(deny_unknown_fields)]
 pub struct Prompt {
     pub call: String,
+    pub bar: String,
     pub hum: String,
 }
 
@@ -55,6 +56,8 @@ pub struct Page {
     pub close: f32,
     pub fov: f32,
     pub stop_within: f32,
+    pub before_drip: f32,
+    pub on_drip: f32,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -68,8 +71,7 @@ pub struct Time {
     pub called: f32,
     pub bar: u32,
     pub window: f32,
-    pub hold_least: f32,
-    pub tick_window: f32,
+    pub hum_bar: u32,
     pub inside: f32,
     pub stand: f32,
 }
@@ -386,6 +388,14 @@ pub struct Opening {
     pub count: u32,
     last_beat: Option<u64>,
     hum_since: u64,
+    /// Which beat of every four is the one of the bar Hum is making: Drip's accent follows him.
+    bar_one: u64,
+    /// The first beat of the bar Hum and Drip are humming together.
+    hum_bar_from: Option<u64>,
+    /// Drip is singing with Hum.
+    drip_singing: bool,
+    /// Where Hum stood as the frame began to close on Drip.
+    close_from: [f32; 2],
     pub humming: bool,
     /// The caption showing, and since when.
     pub caption: Option<(String, u64)>,
@@ -478,6 +488,10 @@ impl Opening {
             count: 0,
             last_beat: None,
             hum_since: 0,
+            bar_one: 0,
+            hum_bar_from: None,
+            drip_singing: false,
+            close_from: [0.0; 2],
             humming: false,
             caption: None,
             prompt: None,
@@ -524,6 +538,9 @@ impl Opening {
     fn go(&mut self, phase: Phase, now: u64) {
         self.phase = phase;
         self.since = now;
+        if phase == Phase::Close {
+            self.close_from = [self.body.x, self.body.z];
+        }
         let say = |s: &str| if s.is_empty() { None } else { Some((s.to_string(), now)) };
         match phase {
             Phase::Hello => self.caption = say(&self.n.captions.hello),
@@ -534,7 +551,8 @@ impl Opening {
             _ => {}
         }
         self.prompt = match phase {
-            Phase::AskCall | Phase::Bar => Some(self.n.prompt.call.clone()),
+            Phase::AskCall => Some(self.n.prompt.call.clone()),
+            Phase::Bar => Some(self.n.prompt.bar.clone()),
             Phase::AskHum => Some(self.n.prompt.hum.clone()),
             _ => None,
         };
@@ -611,7 +629,16 @@ impl Opening {
             self.humming = true;
             self.hum_since = now;
             if self.phase == Phase::AskHum {
+                // Drip sings with him, and they hum a bar together from the beat it began on (or
+                // the next): Drip's accent moves to make that beat the one
                 out.push(Sound::Drip { at: now, on: true });
+                self.drip_singing = true;
+                let past = now.saturating_sub(self.origin);
+                let next = past.div_ceil(self.beat);
+                let just = next.saturating_sub(1);
+                let from = if past >= just * self.beat && secs(past - just * self.beat) <= tm.window { just } else { next };
+                self.hum_bar_from = Some(from);
+                self.bar_one = from % 4;
                 self.go(Phase::Humming, now);
             }
         }
@@ -620,18 +647,14 @@ impl Opening {
                 out.push(Sound::Hum { at: now, on: false });
             }
             self.humming = false;
-            if self.phase == Phase::Humming {
+            if self.drip_singing {
                 out.push(Sound::Drip { at: now, on: false });
-                let held = secs(now - self.hum_since);
-                let (_, off) = self.nearest_beat(now);
-                if held >= tm.hold_least && off <= tm.tick_window {
-                    let home = Key::C.chord(Degree::Tonic);
-                    self.garden.cell = sonido_theory::Cell::major(0);
-                    out.push(Sound::Chord { at: now, chord: Some(home) });
-                    self.go(Phase::Inside, now);
-                } else {
-                    self.go(Phase::AskHum, now);
-                }
+                self.drip_singing = false;
+            }
+            if self.phase == Phase::Humming {
+                // let go before the bar was hummed through: Drip waits to be asked again
+                self.hum_bar_from = None;
+                self.go(Phase::AskHum, now);
             }
         }
         if self.phase == Phase::Bar {
@@ -758,9 +781,23 @@ impl Opening {
                 let foot = self.foot();
                 let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
                 let near = (dx * dx + dz * dz).sqrt() < self.spigot.n.near;
-                let (k, off) = self.nearest_beat(now);
+                let (_, off) = self.nearest_beat(now);
                 let mut said = Vec::new();
-                self.spigot.step(near, Key::C.chord_degree(before), Key::C.chord_degree(self.garden.cell), self.humming, hands.hum_up, now, off, k % 4 == 0, self.day, &mut said);
+                self.spigot.step(near, Key::C.chord_degree(before), Key::C.chord_degree(self.garden.cell), self.humming, now, off, self.day, &mut said);
+                // away from home near it, the spigot drips on the day's beat, the beat a stroke
+                // comes home on: the drops that were the first metronome, back while it is worked
+                let away = Key::C.chord_degree(self.garden.cell) != Some(Degree::Tonic);
+                if near && away && !self.spigot.flowing && now >= self.origin {
+                    let beats_now = (now - self.origin) / self.beat;
+                    self.next_drop = self.next_drop.max(beats_now + 1);
+                    while self.origin + self.next_drop * self.beat <= now + self.beat {
+                        let lands = self.origin + self.next_drop * self.beat;
+                        let one = self.next_drop % 4 == 0;
+                        self.drops.push(Drop { born: lands - self.beat, lands, one });
+                        out.push(Sound::Drop { at: lands, one });
+                        self.next_drop += 1;
+                    }
+                }
                 for o in said {
                     match o {
                         spigot::Out::Pipe { at, note, gain } => out.push(Sound::Pipe { at, note, gain }),
@@ -835,13 +872,25 @@ impl Opening {
             }
             while self.origin + self.next_theme * self.beat <= now + self.beat / 2 {
                 let at = self.origin + self.next_theme * self.beat;
-                out.push(Sound::Theme { at, one: self.next_theme % 4 == 0 });
+                out.push(Sound::Theme { at, one: (self.next_theme + 4 - self.bar_one % 4) % 4 == 0 });
                 self.next_theme += 1;
             }
         }
         if let Some((_, since)) = &self.caption {
             if secs(now.saturating_sub(*since)) > self.n.captions.seconds {
                 self.caption = None;
+            }
+        }
+        // as the frame closes on Drip, Hum walks the last steps to stand before him, facing him
+        if self.phase == Phase::Close {
+            let k = ease(t / tm.close.max(0.1));
+            let m = self.mouth();
+            let mark = [m[0], m[2] + self.n.page.before_drip];
+            self.body.x = self.close_from[0] + (mark[0] - self.close_from[0]) * k;
+            self.body.z = self.close_from[1] + (mark[1] - self.close_from[1]) * k;
+            let (dx, dz) = (m[0] - self.body.x, m[2] - self.body.z);
+            if dx * dx + dz * dz > 1e-4 {
+                self.body.face = libm::atan2f(dx, -dz);
             }
         }
         // the beats of the scene
@@ -870,6 +919,13 @@ impl Opening {
                 self.go(Phase::Bar, now);
             }
             Phase::Bar if self.count >= tm.bar => self.go(Phase::AskHum, now),
+            // a bar hummed together lands on its own, on the beat after it: the home chord blooms
+            Phase::Humming if self.hum_bar_from.is_some_and(|k0| now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat) => {
+                let home = Key::C.chord(Degree::Tonic);
+                self.garden.cell = sonido_theory::Cell::major(0);
+                out.push(Sound::Chord { at: now, chord: Some(home) });
+                self.go(Phase::Inside, now);
+            }
             Phase::Inside if t >= tm.inside => {
                 out.push(Sound::Room { which: 1 });
                 self.drip_fall = Some(now + samples(tm.stand * 0.5));
@@ -879,6 +935,10 @@ impl Opening {
                 self.stand = ease(t / tm.stand.max(0.1));
                 if t >= tm.stand {
                     self.stand = 1.0;
+                    if self.drip_singing {
+                        out.push(Sound::Drip { at: now, on: false });
+                        self.drip_singing = false;
+                    }
                     self.go(Phase::Garden, now);
                 }
             }
@@ -1117,6 +1177,43 @@ impl Opening {
         self.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
     }
 
+    /// The bar Hum is making, for the light: how many of its beats are done, of how many. The bar
+    /// of calls on Drip's beat, and the bar hummed with him.
+    #[must_use]
+    pub fn marks(&self, now: u64) -> Option<(u32, u32)> {
+        let tm = self.n.time;
+        match self.phase {
+            Phase::Bar => Some((self.count.min(tm.bar), tm.bar)),
+            Phase::AskHum => Some((0, tm.hum_bar)),
+            Phase::Humming => {
+                let done = self.hum_bar_from.map_or(0, |k0| (0..u64::from(tm.hum_bar)).filter(|i| self.origin + (k0 + i) * self.beat <= now).count() as u32);
+                Some((done, tm.hum_bar))
+            }
+            Phase::Inside => Some((tm.hum_bar, tm.hum_bar)),
+            _ => None,
+        }
+    }
+
+    /// How far through the bar hummed with Drip, 0 to 1, smoothly; 1 once it has landed.
+    #[must_use]
+    pub fn hum_through(&self, now: u64) -> f32 {
+        match (self.phase, self.hum_bar_from) {
+            (Phase::Humming, Some(k0)) => {
+                let from = self.origin + k0 * self.beat;
+                let bar = u64::from(self.n.time.hum_bar.max(1)) * self.beat;
+                (now.saturating_sub(from) as f32 / bar as f32).clamp(0.0, 1.0)
+            }
+            (Phase::Inside | Phase::Rise, _) => 1.0,
+            _ => 0.0,
+        }
+    }
+
+    /// Whether the beat `k` (counted from the origin) is the one of the bar Hum is making.
+    #[must_use]
+    pub fn is_one(&self, k: u64) -> bool {
+        (k + 4 - self.bar_one % 4) % 4 == 0
+    }
+
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
     pub fn wheel_open(&self, now: u64) -> bool {
         self.phase == Phase::Garden && self.wheel_since.is_some_and(|t| secs(now.saturating_sub(t)) >= self.n.view.wheel_after)
@@ -1178,6 +1275,9 @@ impl Opening {
             return;
         }
         self.count = if self.last_beat.is_some_and(|b| b + 1 == k) { self.count + 1 } else { 1 };
+        if self.count == 1 {
+            self.bar_one = k % 4;
+        }
         self.last_beat = Some(k);
     }
 
@@ -1222,8 +1322,9 @@ impl Opening {
         let lip = self.lay(m);
         let hum = [self.body.x, self.body.z];
         // at first Hum is low on the page, the commotion above him; closing, the frame holds both
-        let cx = hum[0] + (0.5 * (hum[0] + lip[0]) - hum[0]) * closing;
-        let cz = (hum[1] - page.frame * 0.22) + (0.5 * (hum[1] + lip[2]) - (hum[1] - page.frame * 0.22)) * closing;
+        // closing, it centres near Drip, Hum below him: `on_drip` of the way from Drip to Hum
+        let cx = hum[0] + (lip[0] + (hum[0] - lip[0]) * page.on_drip - hum[0]) * closing;
+        let cz = (hum[1] - page.frame * 0.22) + (lip[2] + (hum[1] - lip[2]) * page.on_drip - (hum[1] - page.frame * 0.22)) * closing;
         let fov = page.fov.to_radians();
         let height = frame * 0.5 / libm::tanf(fov * 0.5);
         let above = Eye { eye: [cx, height, cz + 0.001], look: [cx, 0.0, cz], up: [0.0, 0.0, -1.0], fov_deg: page.fov };
@@ -1302,6 +1403,24 @@ mod tests {
             Cave::from_content(&c).unwrap(),
             0,
         )
+    }
+
+    #[test]
+    fn a_call_a_little_off_drips_beat_still_counts_and_the_marks_show_it() {
+        let mut o = opening();
+        o.phase = Phase::Bar;
+        o.origin = 0;
+        let late = (o.n.time.window * 0.75 * RATE as f32) as u64;
+        let mut out = Vec::new();
+        for k in 1..=4u64 {
+            // a little after each beat, as a person's thumb comes
+            let at = k * o.beat + late;
+            o.step(&Hands { call: true, ..Hands::default() }, at, &mut out);
+            if k < 4 {
+                assert_eq!(o.marks(at), Some((k as u32, o.n.time.bar)), "beat {k}");
+            }
+        }
+        assert_eq!(o.count, 4);
     }
 
     #[test]
@@ -1454,14 +1573,19 @@ mod tests {
         assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
         step(&mut o, Hands { hum_down: true, ..Hands::default() }, &mut out, &mut now);
         assert_eq!(o.phase, Phase::Humming);
-        // hold at least a second, let go on a tick
-        let (k, _) = o.nearest_beat(now);
-        let tick = o.origin + (k + 2) * o.beat;
-        while now + 800 <= tick {
+        // held, it lands on its own once a bar has been hummed together, however it was begun
+        let mut beats = 0;
+        while o.phase == Phase::Humming {
             step(&mut o, Hands::default(), &mut out, &mut now);
+            beats = beats.max(o.marks(now).map_or(0, |m| m.0));
+            assert!(now < 20 * u64::from(RATE) * 6, "the hum never landed");
         }
+        assert_eq!(o.phase, Phase::Inside, "a bar hummed together lands it");
+        assert_eq!(beats, o.n.time.hum_bar);
+        assert!(out.iter().any(|s| matches!(s, Sound::Chord { chord: Some(_), .. })));
+        // letting go after, Drip stops singing too
         step(&mut o, Hands { hum_up: true, ..Hands::default() }, &mut out, &mut now);
-        assert_eq!(o.phase, Phase::Inside, "letting go on the tick lands it");
+        assert!(matches!(out.last(), Some(Sound::Drip { on: false, .. })));
         while o.phase != Phase::Garden {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }

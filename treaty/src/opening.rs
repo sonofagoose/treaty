@@ -467,7 +467,18 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             1.0
         };
         let swell = if o.phase == Phase::Hang { ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0) } else { 1.0 };
-        let r = 0.3 * pulse * (0.6 + 0.4 * swell);
+        // while he asks, he is the one to look at: larger, and every beat ripples out of him the way
+        // the drops rippled when they landed, wider on the one of the bar Hum is making
+        let asking = asking(o.phase);
+        let r = if asking { 0.45 } else { 0.3 } * pulse * (0.6 + 0.4 * swell);
+        if asking && now >= o.origin {
+            let bp = o.beat_part(now);
+            let k = (now - o.origin) / o.beat.max(1);
+            let one = o.is_one(k);
+            let at = lay(p);
+            let grow = if one { 3.2 } else { 2.2 };
+            d.ground_ring([at[0], 0.01, at[2]], 0.5 + grow * bp, if one { 0.09 } else { 0.06 }, with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)));
+        }
         let asleep = o.phase == Phase::Garden && o.drip_against.is_none();
         let glow = if asleep { 0.35 } else { (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0) };
         for k in 0..12 {
@@ -506,6 +517,26 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
     d.line3(lay([bx, 0.5 + by, bz]), lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]), 0.05, hc);
     d.ground_ring([bx, 0.01 + by.min(0.0), bz], 1.3, 0.05, with(HUM, 0.12 * awake));
+    // humming together: the shape of the fifth they sing, three by two, drawn on the page between
+    // them a quarter of it with each beat of the bar, whole when it lands
+    let through = o.hum_through(now);
+    if through > 0.0 && o.stand < 0.5 && o.drip_shown() {
+        let a = o.lay(o.drip(now));
+        let c = [(a[0] + bx) * 0.5, 0.02, (a[2] + bz) * 0.5];
+        let span = ((a[2] - bz).abs() * 0.3).max(0.6);
+        let wide = 1.0;
+        let n = 120usize;
+        let shown = ((n as f32 * through) as usize).min(n);
+        let turn = now as f32 / RATE as f32 * 0.5;
+        let glow = (0.5 + 5.0 * (hum_level + levels.get(DRIP_SOURCE))).min(1.0);
+        let point = |j: usize| {
+            let th = j as f32 / n as f32 * std::f32::consts::TAU;
+            [c[0] + wide * (3.0 * th + turn).sin(), 0.02, c[2] + span * (2.0 * th).sin()]
+        };
+        for j in 0..shown {
+            d.line3(point(j), point(j + 1), 0.05, with(DRIP, glow));
+        }
+    }
     // the calls: a ring of light from where Hum stood, as bright as the call sounds
     let garden = o.phase == Phase::Garden;
     let reach = g.kinds.first().map_or(34.0, |k| k.1.reach);
@@ -550,26 +581,66 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             d.ring(at, radius * 0.2, 2.5, HUM);
         }
     }
-    // the words: Drip's captions, and the soft line asking for a button
+    // the words and the asks sit by Drip, the one who speaks and keeps the beat: his line above
+    // him, the handheld beside him with the shoulder he asks for lit (R1 flashing on his beat, R2
+    // glowing to be held), and under him the marks of the bar being made
     let (w, h) = d.size();
     let (w, h) = (w as f32, h as f32);
+    let by_drip = if o.drip_shown() && o.stand < 0.01 { d.project(o.lay(o.drip(now))) } else { None };
+    let anchor = by_drip.map_or([w * 0.5, h * 0.3], |a| [a[0].clamp(w * 0.25, w * 0.75), a[1].clamp(h * 0.18, h * 0.7)]);
+    d.set_camera(None);
     if let Some((text, since)) = &o.caption {
         let s = (now.saturating_sub(*since)) as f32 / RATE as f32;
         let fade = (s / 0.3).min(1.0) * ((o.n.captions.seconds - s) / 0.4).clamp(0.0, 1.0);
-        let size = 16.0;
+        let size = 17.0;
         let tw = Draw::text_width(size, text);
-        d.text([(w - tw) * 0.5, h * 0.82], size, with(DRIP, fade), text);
+        let y = if by_drip.is_some() { (anchor[1] - 78.0).max(h * 0.04) } else { h * 0.82 };
+        d.text([((anchor[0] - tw * 0.5).clamp(12.0, w - tw - 12.0)), y], size, with(DRIP, fade), text);
     }
-    if let Some(p) = &o.prompt {
-        let size = 12.0;
-        let tw = Draw::text_width(size, p);
-        let breathe = 0.35 + 0.25 * (-o.beat_part(now) * 5.0).exp();
-        d.text([(w - tw) * 0.5, h * 0.92], size, with(HUM, breathe), p);
+    let shoulder = match o.phase {
+        Phase::AskCall | Phase::Bar => Some(accord_draw::hud::Control::R1),
+        Phase::AskHum | Phase::Humming => Some(accord_draw::hud::Control::R2),
+        _ => None,
+    };
+    // the handheld and the marks stand to the right of the spigot, clear of its outline
+    let side = [(anchor[0] + w * 0.25).min(w - 70.0), anchor[1]];
+    if let Some(c) = shoulder {
+        let bp = if now >= o.origin { o.beat_part(now) } else { 1.0 };
+        let glow = if c == accord_draw::hud::Control::R1 { (-bp * 5.0).exp() } else { 0.6 + 0.4 * f32::from(u8::from(o.humming)) };
+        let scale = 0.55;
+        let at = [side[0] - 50.0 * scale, side[1] - 120.0 * scale];
+        accord_draw::hud::handheld(d, at, scale, &[c], glow, 0.95);
+        let label = match o.phase {
+            Phase::AskCall => o.n.prompt.call.as_str(),
+            Phase::Bar => o.n.prompt.bar.as_str(),
+            _ => o.n.prompt.hum.as_str(),
+        };
+        let size = 13.0;
+        let lw = Draw::text_width(size, label);
+        d.text([(side[0] - lw * 0.5).min(w - lw - 8.0), side[1] + 44.0], size, with(accord_draw::hud::LIT, 0.55 + 0.45 * glow), label);
+    }
+    if let Some((done, of)) = o.marks(now) {
+        let of = of.max(1);
+        for i in 0..of {
+            let x = side[0] + (i as f32 - (of - 1) as f32 * 0.5) * 20.0;
+            let y = side[1] + 76.0;
+            if i < done {
+                d.ring([x, y], 6.0, 2.6, with(DRIP, 1.0));
+                d.ring([x, y], 2.0, 2.0, with(DRIP, 1.0));
+            } else {
+                d.ring([x, y], 6.0, 1.4, with(HUM, 0.35));
+            }
+        }
     }
 }
 
+/// Whether Drip is asking something of Hum: the bar of calls and the hum together.
+fn asking(p: Phase) -> bool {
+    matches!(p, Phase::AskCall | Phase::Called | Phase::What | Phase::Bar | Phase::AskHum | Phase::Humming | Phase::Inside)
+}
+
 /// Plays the opening through, as the world's test does: walks up to the pipe, answers Drip, calls
-/// a bar on the beat, hums and lets go on the tick, then walks the Garden. For headless runs and
+/// a bar on the beat, hums a bar with Drip, then walks the Garden. For headless runs and
 /// measurements on the handheld with no one at the buttons.
 pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
     let mut h = Hands::default();
@@ -588,7 +659,7 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
         Phase::AskCall if (now - o.since) > RATE as u64 => h.call = true,
         Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
         Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = true,
-        Phase::Humming if (now - o.since) as f32 / RATE as f32 > o.n.time.hold_least => h.hum_up = beat_near(o),
+        Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.humming => h.hum_up = true,
         Phase::Garden if o.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
             let p = o.pool();
@@ -619,7 +690,9 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
             let fsub = sonido_theory::Cell::major(11);
             let g = sonido_theory::Cell::major(1);
             if s.flowing {
-                // turn the view round to the water with the right stick, then walk to the pool
+                // let the hum go once the water comes; turn the view round to the water with the
+                // right stick, then walk to the pool
+                h.hum_up = o.humming;
                 let since = now.saturating_sub(s.flowing_since) as f32 / RATE as f32;
                 if (1.0..2.25).contains(&since) {
                     h.look = [1.0, 0.0];

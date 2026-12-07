@@ -12,17 +12,20 @@ help = ""                 # Drip asking for help: his to write
 seconds = 3.0             # how long a line stays
 
 [prompt]
-call = "R1"               # asked for the way the page toy asks: one soft line, only while needed
-hum = "R2"
+call = "R1"               # asked for the way the page toy asks: one soft line, only while needed,
+bar = "R1 on his beat"    # beside a drawing of the handheld with that shoulder lit
+hum = "hold R2"
 
 [page]
 spigot = [0.0, -9.0]      # where the spigot stands, from where Hum wakes
 tall = 10.0               # a slightly raised garden spigot, at the size of a one-metre Hum
 spout_out = 3.0           # its spout reaches this far toward Hum before it bends down
 frame = 20.0              # metres of the page seen top to bottom at first
-close = 9.0               # and once the frame closes on Drip
+close = 11.0              # and once the frame closes on Drip
 fov = 50.0                # degrees
 stop_within = 4.0         # Hum stopping this near where the drops land stops them
+before_drip = 2.0         # as the frame closes, Hum walks the last steps to stand this far before where the drops landed
+on_drip = 0.4             # and the frame centres this far from Drip toward Hum, so Drip is near the middle
 
 [time]
 dark = 2.0                # black, before Hum wakes
@@ -32,9 +35,8 @@ hang = 1.2                # the last drop swelling at the lip
 close = 2.0               # the frame closing on Drip
 called = 2.6              # the call ringing out, and appreciated
 bar = 4                   # calls on the beat in a row that earn the hum
-window = 0.12             # how near a beat a call must fall to count
-hold_least = 1.0          # the hum held at least this long
-tick_window = 0.12        # letting go this near Drip's tick lands it
+window = 0.2              # how near a beat a call must fall to count (Morgan's first play: 0.12 was hard)
+hum_bar = 4               # beats hummed together with Drip that land the hum, on the beat after them
 inside = 2.5              # "Oh, you're in." before the page stands
 stand = 3.5               # the page standing up
 

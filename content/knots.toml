@@ -7,7 +7,7 @@
 
 dusk = 0.25               # how dark dusk falls once they come out, 0 to 1
 reach = 14.0              # a knot pulls at the strokes from this near, in metres
-narrow = 0.5              # each pulling knot narrows the strokes' window by this part
+narrow = 0.15             # each pulling knot narrows the strokes' window by this part (0.5 made three knots nearly impossible)
 fall_in_within = 8.0      # this near, with its root chord under Hum, it falls in on the next one
 gain = 0.03               # its strands' pulses
 deepen = 0.15             # how much a knot fallen in deepens the groove

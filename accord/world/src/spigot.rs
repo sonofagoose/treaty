@@ -5,8 +5,11 @@
 //! - Kept in time, each stroke holds what the last one raised, and the pipe's note climbs its own
 //!   ladder: the root, then the twelfth. Out of time, it sinks back. Nobody is told they missed.
 //! - Each stroke in time cuts the groove deeper: it is the bed the water will run in.
-//! - The last stroke is the game's oldest gesture: lean, hold your breath, step home, and let go
-//!   on the one. The pipe sounds its fifth overtone, a note Hum has never had, and the water comes.
+//! - The last stroke is the game's oldest gesture made easy: lean, hum, and step home on the beat.
+//!   The pipe sounds its fifth overtone, a note Hum has never had, and the water comes. (It asked
+//!   Hum to let go on the one; Morgan, of Gameguy's: "I often find myself impatiently waiting to
+//!   let go of R2 right on a slow-tempo downbeat".)
+//! - Out of time, a stroke only knocks: nothing climbed is lost.
 //!
 //! Its numbers are `content/spigot.toml`.
 
@@ -67,7 +70,7 @@ pub struct Spigot {
     pub flowing: bool,
     pub flowing_since: u64,
     leaned: bool,
-    stepped_home: bool,
+
     /// How much of its window a stroke has now: the knots narrow it, 1 when none pull.
     pub narrow: f32,
     /// The pipe sounds until this sample, then rings out.
@@ -76,7 +79,7 @@ pub struct Spigot {
 
 impl Spigot {
     pub fn new(n: Numbers) -> Spigot {
-        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, stepped_home: false, narrow: 1.0, sounding_until: None }
+        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, narrow: 1.0, sounding_until: None }
     }
 
     fn pipe_note(&self, day: Note, overtone: u32) -> Note {
@@ -86,10 +89,9 @@ impl Spigot {
     }
 
     /// One step. `was` and `now_degree` are the chord's place in the day before and after this
-    /// step; `beat_off` is how far `now` is from the nearest beat, in seconds; `one` whether that
-    /// beat is the one of a bar.
+    /// step; `beat_off` is how far `now` is from the nearest beat, in seconds.
     #[allow(clippy::too_many_arguments)]
-    pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, humming: bool, released: bool, now: u64, beat_off: f32, one: bool, day: Note, out: &mut Vec<Out>) {
+    pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, humming: bool, now: u64, beat_off: f32, day: Note, out: &mut Vec<Out>) {
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
         // the pipe breathes with the strokes: it sounds as the handle comes down and rings out
         if self.sounding_until.is_some_and(|t| now >= t) {
@@ -101,18 +103,14 @@ impl Spigot {
         }
         let changed = was != now_degree;
         let last_rung = self.n.ladder.len() - 1;
-        // the last stroke: lean, hold your breath, step home, let go on the one
+        // the last stroke: lean, hum, and step home on the beat while humming
         if self.rung == last_rung {
             if changed && now_degree == Some(Degree::Dominant) {
                 self.leaned = true;
-                self.stepped_home = false;
             }
-            if changed && now_degree == Some(Degree::Tonic) && self.leaned && humming {
-                self.stepped_home = true;
-                return;
-            }
-            if released {
-                if self.stepped_home && one && beat_off <= self.n.window {
+            if changed && now_degree == Some(Degree::Tonic) && self.leaned {
+                self.leaned = false;
+                if humming && beat_off <= self.n.window * self.narrow {
                     self.rung = last_rung + 1;
                     self.flowing = true;
                     self.flowing_since = now;
@@ -120,9 +118,9 @@ impl Spigot {
                     out.push(Out::Pipe { at: now, note, gain: self.n.gain * 1.3 });
                     self.sounding_until = Some(now + (self.n.ring * 2.0 * crate::RATE as f32) as u64);
                     out.push(Out::Third { at: now });
+                } else {
+                    out.push(Out::Knock { at: now, note: self.pipe_note(day, 1), gain: self.n.knock });
                 }
-                self.leaned = false;
-                self.stepped_home = false;
                 return;
             }
         }
@@ -147,7 +145,8 @@ impl Spigot {
                     self.strokes = 0;
                 }
             } else {
-                self.rung = self.rung.saturating_sub(1);
+                // out of time: a knock, and the strokes toward the next rung begin again; nothing
+                // climbed is lost
                 self.strokes = 0;
             }
             out.push(Out::Knock { at: now, note: self.pipe_note(day, 1), gain: self.n.knock });
@@ -171,20 +170,20 @@ mod tests {
 
     /// One amen, lift then home, the home landing `off` seconds from a beat.
     fn amen(s: &mut Spigot, off: f32, out: &mut Vec<Out>) {
-        s.step(true, Some(Degree::Tonic), Some(Degree::Subdominant), false, false, 0, 0.5, false, Note::C, out);
-        s.step(true, Some(Degree::Subdominant), Some(Degree::Tonic), false, false, 0, off, false, Note::C, out);
+        s.step(true, Some(Degree::Tonic), Some(Degree::Subdominant), false, 0, 0.5, Note::C, out);
+        s.step(true, Some(Degree::Subdominant), Some(Degree::Tonic), false, 0, off, Note::C, out);
     }
 
     #[test]
-    fn strokes_in_time_climb_the_ladder_and_out_of_time_sink_back() {
+    fn strokes_in_time_climb_the_ladder_and_out_of_time_lose_nothing() {
         let mut s = spigot();
         let mut out = Vec::new();
         amen(&mut s, 0.02, &mut out);
         amen(&mut s, 0.03, &mut out);
         assert_eq!(s.rung, 1, "two in time: the root sounds");
-        amen(&mut s, 0.4, &mut out);
-        assert_eq!(s.rung, 0, "out of time: it sinks back");
-        for _ in 0..4 {
+        amen(&mut s, 0.45, &mut out);
+        assert_eq!(s.rung, 1, "out of time: a knock, and nothing climbed is lost");
+        for _ in 0..2 {
             amen(&mut s, 0.01, &mut out);
         }
         assert_eq!(s.rung, 2, "the twelfth");
@@ -195,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn the_last_stroke_is_lean_breath_home_and_let_go_on_the_one() {
+    fn the_last_stroke_is_lean_hum_and_home_on_the_beat() {
         let mut s = spigot();
         let mut out = Vec::new();
         for _ in 0..4 {
@@ -203,16 +202,19 @@ mod tests {
         }
         assert_eq!(s.rung, 2);
         let d = Note::C;
-        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), false, false, 0, 0.5, false, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Dominant), true, false, 0, 0.5, false, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, false, 0, 0.5, false, d, &mut out);
-        // let go off the one: nothing yet
-        s.step(true, Some(Degree::Tonic), Some(Degree::Tonic), false, true, 0, 0.01, false, d, &mut out);
+        // lean and come home on the beat without humming: a knock, nothing more
+        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), false, 0, 0.5, d, &mut out);
+        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), false, 0, 0.02, d, &mut out);
         assert!(!s.flowing);
-        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), false, false, 0, 0.5, false, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, false, 0, 0.5, false, d, &mut out);
-        s.step(true, Some(Degree::Tonic), Some(Degree::Tonic), false, true, 0, 0.02, true, d, &mut out);
-        assert!(s.flowing, "on the one, the water comes");
+        // humming, but home off the beat: a knock, nothing lost
+        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), true, 0, 0.5, d, &mut out);
+        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.45, d, &mut out);
+        assert!(!s.flowing);
+        assert_eq!(s.rung, 2);
+        // lean, hum, and home on the beat
+        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), true, 0, 0.5, d, &mut out);
+        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.03, d, &mut out);
+        assert!(s.flowing, "lean, hum, home on the beat: the water comes");
         assert!(out.iter().any(|o| matches!(o, Out::Third { .. })));
         let third = out.iter().rev().find_map(|o| if let Out::Pipe { note, .. } = o { Some(*note) } else { None }).unwrap();
         assert_eq!(Some(third), Note::from_ratio(5, 2), "the pipe sounds its fifth overtone: the pure third");

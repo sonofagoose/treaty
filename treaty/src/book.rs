@@ -286,21 +286,27 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
             s.hands(d, &[Control::R1], g, drawn);
         }
         Page::Hum => {
-            // R2 held three beats with Drip, let go on his fourth tick: the figure between them
-            // turns while both hum
-            let g = held(4.0, 0.0, 3.0, beat_s, t);
-            hum(d, s, [110.0, 250.0], 12.0 + 4.0 * g, g, drawn);
-            drip(d, s, [230.0, 250.0], g, drawn);
-            if g > 0.0 {
-                let (cx, cy) = (170.0, 250.0);
-                for k in 0..60 {
-                    let a0 = k as f32 / 60.0 * std::f32::consts::TAU;
-                    let a1 = (k + 1) as f32 / 60.0 * std::f32::consts::TAU;
-                    s.line(d, [cx + 30.0 * (3.0 * a0 + t).sin(), cy + 24.0 * (2.0 * a0).sin()], [cx + 30.0 * (3.0 * a1 + t).sin(), cy + 24.0 * (2.0 * a1).sin()], 1.4, with(DRIP, 0.7 * drawn));
-                }
+            // R2 held with Drip: the shape of the fifth they sing draws itself between them a
+            // quarter with each beat, and on the beat after the bar it lands on its own
+            let at = (t % (5.0 * beat_s)) / beat_s;
+            let through = (at / 4.0).min(1.0);
+            let landed = at >= 4.0;
+            hum(d, s, [110.0, 250.0], 12.0 + if landed { 4.0 } else { 2.0 }, 1.0, drawn);
+            drip(d, s, [230.0, 250.0], 1.0, drawn);
+            let (cx, cy) = (170.0, 250.0);
+            let n = 60;
+            let shown = (n as f32 * through) as usize;
+            for k in 0..shown {
+                let a0 = k as f32 / n as f32 * std::f32::consts::TAU;
+                let a1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
+                s.line(d, [cx + 30.0 * (3.0 * a0 + t * 0.5).sin(), cy + 24.0 * (2.0 * a0).sin()], [cx + 30.0 * (3.0 * a1 + t * 0.5).sin(), cy + 24.0 * (2.0 * a1).sin()], if landed { 2.2 } else { 1.4 }, with(DRIP, (if landed { 1.0 } else { 0.7 }) * drawn));
+            }
+            if landed {
+                let u = at - 4.0;
+                s.ring(d, [cx, cy], 30.0 + 90.0 * u, 2.0, with(colour_of(0), (1.0 - u) * drawn));
             }
             ticks(d, s, 4.0, beat_s, t, drawn);
-            s.hands(d, &[Control::R2], g, drawn);
+            s.hands(d, &[Control::R2], 1.0, drawn);
         }
         Page::Chords => {
             // L1 the lift (F), L2 the lean (G), back home between: the asters of the chord wake,
@@ -325,12 +331,19 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
             s.hands(d, &lit, 1.0, drawn);
         }
         Page::Stroke => {
-            // near the spigot, L1 on a beat lifts the handle and L2 on the next brings it home: in
-            // time, the pipe sounds and climbs
+            // near the spigot, L1 lifts the handle and the spout drips on the beat; L2 on a drop
+            // brings it home: in time, the pipe sounds and climbs
             let at = (t % (2.0 * beat_s)) / beat_s;
             let lift_on = at < 1.0;
             let lift = if lift_on { (at * 3.0).min(1.0) } else { 1.0 - ((at - 1.0) * 4.0).min(1.0) };
             spigot(d, s, [200.0, 310.0], lift, 0.8, drawn);
+            if lift_on {
+                let fall = at * at;
+                s.line(d, [234.0, 268.0 + 40.0 * fall], [234.0, 272.0 + 40.0 * fall], 2.2, with(DRIP, drawn));
+            } else if at < 1.5 {
+                let u = (at - 1.0) * 2.0;
+                s.ring(d, [234.0, 312.0], 4.0 + 18.0 * u, 1.6, with(DRIP, (1.0 - u) * drawn));
+            }
             ladder(d, s, o, [290.0, 300.0], t, drawn);
             hum(d, s, [120.0, 310.0], 10.0, 0.4, drawn);
             if !lift_on {
@@ -343,16 +356,15 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
             s.hands(d, lit, 1.0, drawn);
         }
         Page::Third => {
-            // the last stroke: lean on two, hum, step home on four, let go on the one, and the
-            // water comes
+            // the last stroke: lean, hum, and step home on the beat while humming: the water comes
             let at = (t % (4.0 * beat_s)) / beat_s;
-            let humming = (1.3..4.0).contains(&at);
+            let humming = (1.3..3.6).contains(&at);
             let leaning = (1.0..3.0).contains(&at);
             spigot(d, s, [200.0, 310.0], 0.0, if leaning { 1.0 } else { 0.8 }, drawn);
             ladder(d, s, o, [290.0, 300.0], t, drawn);
             hum(d, s, [120.0, 310.0], 10.0 + if humming { 3.0 } else { 0.0 }, if humming { 1.0 } else { 0.3 }, drawn);
-            if at < 0.8 {
-                let w = at / 0.8;
+            if (3.0..3.8).contains(&at) {
+                let w = (at - 3.0) / 0.8;
                 for k in 0..4 {
                     let x = 234.0 + k as f32 * 12.0;
                     s.line(d, [x, 270.0 + 40.0 * w], [x + 4.0, 280.0 + 40.0 * w], 2.0, with(DRIP, (1.0 - w) * drawn));

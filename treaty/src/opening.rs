@@ -23,6 +23,11 @@ pub fn hands(input: &Input, sounded: bool) -> Hands {
         hum_down: input.pressed.has(Buttons::R2),
         hum_up: input.released.has(Buttons::R2),
         sprint: input.held.has(Buttons::RIGHT),
+        flat: input.pressed.has(Buttons::L1),
+        sharp: input.pressed.has(Buttons::L2),
+        under: input.pressed.has(Buttons::DPAD_DOWN),
+        over: input.pressed.has(Buttons::DPAD_UP),
+        jump: input.pressed.has(Buttons::BOTTOM),
         sounded,
     }
 }
@@ -58,7 +63,7 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
-                    family: Family::Fork,
+                    family: Family::Tone,
                     voice: Stream::Beat as u8,
                     source: THEME_SOURCE,
                     note,
@@ -68,6 +73,17 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 }));
             }
             Sound::Chord { at, chord } => out.push(palette.chord(at, chord, day, CHORD).into()),
+            Sound::Strike(st) => out.push(Message::Event(Event {
+                at: st.at,
+                what: What::Strike,
+                family: st.family,
+                voice: Stream::Answer as u8,
+                source: st.source,
+                note: st.note,
+                gain: st.gain,
+                ring: 0.0,
+                dull: st.dull,
+            })),
             Sound::Room { which } => {
                 *palette = palette.in_room(which);
                 out.push(Message::Palette(Box::new(palette.clone())));
@@ -89,16 +105,25 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let hum_level = levels.get(HUM_SOURCE);
     let call_level = levels.get(CALL);
     let (bx, bz) = (o.body.x, o.body.z);
-    // the asters: dark on the page, as tall as cathedrals once it stands
-    for a in &o.n.aster {
-        let c = with(colour_of(a.fifths), 0.05 + 0.85 * o.stand);
-        let foot = [a.at[0], 0.0, a.at[1]];
-        let top = [a.at[0], a.tall, a.at[1]];
+    let by = o.body.y;
+    // the asters: dark on the page, as tall as cathedrals once it stands, awake when their note
+    // is in the chord, flashing when a call reaches them
+    let g = &o.garden;
+    let t = &g.things;
+    for i in 0..t.len() {
+        let kind = g.kinds[t.kind[i]].1;
+        let flash = if now >= t.rang[i] && t.rang[i] > 0 { (-((now - t.rang[i]) as f32 / RATE as f32) * 2.5).exp() } else { 0.0 };
+        let light = (t.light[i] + 1.2 * flash).min(1.6) * (0.06 + 0.94 * o.stand);
+        let c = with(colour_of(i32::from(t.cell[i])), light);
+        let top_y = t.tall[i] + t.rise[i];
+        let foot = [t.x[i], 0.0, t.z[i]];
+        let top = [t.x[i], top_y, t.z[i]];
         d.line3(lay(foot), lay(top), 0.35, c);
-        let petals = 12;
+        let petals = kind.petals.max(3);
+        let head = t.head[i] * (1.0 + 0.15 * flash);
         for k in 0..petals {
-            let t = k as f32 / petals as f32 * std::f32::consts::TAU;
-            let tip = [a.at[0] + a.head * t.cos(), a.tall + a.head * 0.25, a.at[1] + a.head * t.sin()];
+            let a = k as f32 / petals as f32 * std::f32::consts::TAU;
+            let tip = [t.x[i] + head * a.cos(), top_y + head * 0.25, t.z[i] + head * a.sin()];
             d.line3(lay(top), lay(tip), 0.25, c);
         }
     }
@@ -190,24 +215,29 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         for k in 0..n {
             let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-            d.line3(lay([bx + r * t0.cos(), y, bz + r * t0.sin()]), lay([bx + r * t1.cos(), y, bz + r * t1.sin()]), 0.05, hc);
+            d.line3(lay([bx + r * t0.cos(), y + by, bz + r * t0.sin()]), lay([bx + r * t1.cos(), y + by, bz + r * t1.sin()]), 0.05, hc);
         }
     }
     for k in 0..4 {
         let t = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
-        d.line3(lay([bx + 0.35 * t.cos(), 0.02, bz + 0.35 * t.sin()]), lay([bx + 0.3 * t.cos(), 1.0, bz + 0.3 * t.sin()]), 0.05, hc);
+        d.line3(lay([bx + 0.35 * t.cos(), 0.02 + by, bz + 0.35 * t.sin()]), lay([bx + 0.3 * t.cos(), 1.0 + by, bz + 0.3 * t.sin()]), 0.05, hc);
     }
     let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
-    d.line3(lay([bx, 0.5, bz]), lay([bx + 0.7 * fx, 0.5, bz + 0.7 * fz]), 0.05, hc);
+    d.line3(lay([bx, 0.5 + by, bz]), lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]), 0.05, hc);
     d.ground_ring([bx, 0.01, bz], 1.3, 0.05, with(HUM, 0.12 * awake));
     // the calls: a ring of light from where Hum stood, as bright as the call sounds
-    let span = (RATE as f32 * 2.6) as u64;
+    let garden = o.phase == Phase::Garden;
+    let reach = g.kinds.first().map_or(34.0, |k| k.1.reach);
+    let speed = g.faces.sound_speed;
+    let span = if garden { (RATE as f32 * reach / speed) as u64 } else { (RATE as f32 * 2.6) as u64 };
+    let root = i32::from(g.chord().root.cell());
     for &(at, p) in &o.rings {
         if now < at || now - at > span {
             continue;
         }
         let t = (now - at) as f32 / span as f32;
-        d.ground_ring([p[0], 0.02, p[1]], 0.6 + 14.0 * t, 0.12, with(colour_of(0), (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)));
+        let r = if garden { 0.6 + reach * t } else { 0.6 + 14.0 * t };
+        d.ground_ring([p[0], 0.02, p[1]], r, if garden { 0.25 } else { 0.12 }, with(colour_of(if garden { root } else { 0 }), (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)));
     }
     // the words: Drip's captions, and the soft line asking for a button
     let (w, h) = d.size();
@@ -252,6 +282,14 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
             let t = step as f32 / 60.0;
             h.stick = [0.25 * (t * 0.5).sin(), -0.3];
             h.call = step % 150 == 0;
+            // walk the three chords, three seconds each: lift (with a leap), home, lean, home
+            match step % 720 {
+                0 => h.flat = true,
+                30 => h.jump = true,
+                180 | 360 => h.sharp = true,
+                540 => h.flat = true,
+                _ => {}
+            }
         }
         _ => {}
     }

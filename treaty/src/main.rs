@@ -184,13 +184,14 @@ impl Game {
             if let Ok(l) = Legs::from_content(content) {
                 o.legs = l;
             }
+            o.garden.renew(content);
         }
     }
 
     /// The root and the day, for the hands' own sounds.
     fn root_day(&self) -> (Note, Note) {
         match &self.opening {
-            Some(o) => (o.day, o.day),
+            Some(o) => (o.call_root(), o.day),
             None => (self.shell.chord().root, self.shell.day()),
         }
     }
@@ -332,7 +333,13 @@ fn main() {
         None
     } else {
         match (scene::Numbers::from_content(&content), Legs::from_content(&content)) {
-            (Ok(n), Ok(l)) => Some(Box::new(Opening::new(n, l, 0))),
+            (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
+                Ok(g) => Some(Box::new(Opening::new(n, l, g, 0))),
+                Err(e) => {
+                    log.line(&format!("the Garden: {e}"));
+                    std::process::exit(1);
+                }
+            },
             (Err(e), _) | (_, Err(e)) => {
                 log.line(&format!("the opening: {e}"));
                 std::process::exit(1);

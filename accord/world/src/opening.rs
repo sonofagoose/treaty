@@ -21,6 +21,7 @@ use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
 
 use crate::RATE;
 use crate::body::{Body, Legs};
+use crate::garden::{Garden, Strike};
 use crate::content::Content;
 
 #[derive(Deserialize, Clone, Debug)]
@@ -87,17 +88,8 @@ pub struct View {
     pub shoulder: f32,
     pub look_height: f32,
     pub fov: f32,
-}
-
-/// An aster of the Garden: where it stands, how tall, how wide its head, and its note in fifths up
-/// from home.
-#[derive(Deserialize, Clone, Copy, Debug)]
-#[serde(deny_unknown_fields)]
-pub struct Aster {
-    pub at: [f32; 2],
-    pub tall: f32,
-    pub head: f32,
-    pub fifths: i32,
+    pub reveal_look: f32,
+    pub reveal_settle: f32,
 }
 
 /// The opening's numbers.
@@ -110,7 +102,6 @@ pub struct Numbers {
     pub time: Time,
     pub theme: Theme,
     pub view: View,
-    pub aster: Vec<Aster>,
 }
 
 impl Numbers {
@@ -133,6 +124,14 @@ pub struct Hands {
     pub hum_up: bool,
     /// The right face held: a sprint.
     pub sprint: bool,
+    /// L1 and L2 went down: the chord a fifth flatward or sharpward. Down and up on the D-pad: under
+    /// to the minor chord, and back.
+    pub flat: bool,
+    pub sharp: bool,
+    pub under: bool,
+    pub over: bool,
+    /// The bottom face went down: a jump.
+    pub jump: bool,
     /// The call and the hum have sounded already, started on the sound thread at the press: the
     /// opening does everything else a press does, and asks for no sound of them.
     pub sounded: bool,
@@ -148,6 +147,8 @@ pub enum Sound {
     Theme { at: u64, one: bool },
     Chord { at: u64, chord: Option<Chord> },
     Room { which: usize },
+    /// A thing answering, or Hum's body on the ground.
+    Strike(Strike),
 }
 
 /// Where the opening stands.
@@ -221,6 +222,8 @@ pub struct Opening {
     pub drip_fall: Option<u64>,
     /// The day's note.
     pub day: Note,
+    /// The Garden, waiting under the page until it stands.
+    pub garden: Garden,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -238,7 +241,7 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    pub fn new(n: Numbers, legs: Legs, now: u64) -> Opening {
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -264,7 +267,13 @@ impl Opening {
             look: [0.0, 0.0],
             drip_fall: None,
             day,
+            garden,
         }
+    }
+
+    /// The note a call strikes: the chord's root in the Garden, the day's note before it.
+    pub fn call_root(&self) -> Note {
+        if matches!(self.phase, Phase::Garden) { self.garden.chord().root } else { self.day }
     }
 
     /// The beats a minute of the day's pulse.
@@ -333,9 +342,14 @@ impl Opening {
         // the hands: a call rings whenever Hum is awake; a hum is his own
         if self.phase != Phase::Dark && hands.call {
             if !hands.sounded {
-                out.push(Sound::Call { at: now, root: self.day });
+                out.push(Sound::Call { at: now, root: self.call_root() });
             }
             self.rings.push((now, [self.body.x, self.body.z]));
+            if self.phase == Phase::Garden {
+                let mut answers = Vec::new();
+                self.garden.answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
+                out.extend(answers.into_iter().map(Sound::Strike));
+            }
             match self.phase {
                 Phase::AskCall => self.go(Phase::Called, now),
                 Phase::Bar => self.count_call(now),
@@ -364,6 +378,7 @@ impl Opening {
                 let (_, off) = self.nearest_beat(now);
                 if held >= tm.hold_least && off <= tm.tick_window {
                     let home = Key::C.chord(Degree::Tonic);
+                    self.garden.cell = sonido_theory::Cell::major(0);
                     out.push(Sound::Chord { at: now, chord: Some(home) });
                     self.go(Phase::Inside, now);
                 } else {
@@ -381,13 +396,51 @@ impl Opening {
             }
         }
         // the body: free on the page and in the Garden, held while Drip speaks
-        if matches!(self.phase, Phase::Walk | Phase::Garden) {
-            let yaw = if self.phase == Phase::Garden { self.look[0] } else { 0.0 };
-            self.body.step(&self.legs, hands.stick, hands.sprint, yaw);
+        if self.phase == Phase::Walk {
+            self.body.step(&self.legs, hands.stick, hands.sprint, 0.0);
+        }
+        if matches!(self.phase, Phase::Rise | Phase::Garden) {
+            self.garden.react();
+        }
+        if self.phase == Phase::Garden {
+            let before = self.garden.cell;
+            if hands.flat {
+                self.garden.cell = self.garden.cell.turned(-1);
+            }
+            if hands.sharp {
+                self.garden.cell = self.garden.cell.turned(1);
+            }
+            if hands.under && self.garden.cell.ring == sonido_theory::Ring::Major {
+                self.garden.cell = self.garden.cell.relative();
+            }
+            if hands.over && self.garden.cell.ring == sonido_theory::Ring::Minor {
+                self.garden.cell = self.garden.cell.relative();
+            }
+            if self.garden.cell != before {
+                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+            }
+            let feel = self.garden.feel();
+            let f = self.garden.faces;
+            if hands.jump {
+                self.body.jump(f.jump_height, f.jump_air);
+            }
+            let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
+            if let Some(speed) = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity) {
+                // landing: the chord's root under him, low and short, as hard as he came down
+                let root = self.garden.chord().root;
+                out.push(Sound::Strike(Strike {
+                    at: now,
+                    family: crate::event::Family::Tone,
+                    note: root.checked_down(sonido_theory::Note::OCTAVE).unwrap_or(root),
+                    gain: (speed / 60.0).min(0.08),
+                    dull: 0.0,
+                    source: 90,
+                }));
+            }
         }
         if self.phase == Phase::Garden {
             self.look[0] += hands.look[0] * 2.5 / 60.0;
-            self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.3, 1.4);
+            self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.9, 1.4);
         }
         // the drops: one to a beat, from the mouth, landing on the beat
         if matches!(self.phase, Phase::Walk) {
@@ -521,15 +574,22 @@ impl Opening {
         }
         let v = self.n.view;
         let yaw = self.look[0];
-        let pitch = self.look[1];
+        // the reveal: as the page stands the eye looks up at the asters' heads, then settles
+        let gaze = match self.phase {
+            Phase::Rise => v.reveal_look * self.stand,
+            Phase::Garden => v.reveal_look * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1))),
+            _ => 0.0,
+        };
+        let pitch = self.look[1] - gaze;
         let (s, c) = (libm::sinf(yaw), libm::cosf(yaw));
         // behind Hum as the view faces (-z turned by yaw), a little to his right
         let back = [s * v.back, 0.0, c * v.back];
         let right = [c * v.shoulder, 0.0, -s * v.shoulder];
         let rise = v.up + v.back * libm::sinf(pitch.max(0.0));
+        let up_look = v.back * libm::tanf((-pitch).clamp(0.0, 1.2));
         let behind = Eye {
-            eye: [self.body.x + back[0] + right[0], rise, self.body.z + back[2] + right[2]],
-            look: [self.body.x + right[0], v.look_height, self.body.z + right[2]],
+            eye: [self.body.x + back[0] + right[0], rise + self.body.y, self.body.z + back[2] + right[2]],
+            look: [self.body.x + right[0], v.look_height + up_look + self.body.y, self.body.z + right[2]],
             up: [0.0, 1.0, 0.0],
             fov_deg: v.fov,
         };
@@ -553,7 +613,7 @@ mod tests {
     fn opening() -> Opening {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
         let c = Content::load(dir).unwrap();
-        Opening::new(Numbers::from_content(&c).unwrap(), Legs::from_content(&c).unwrap(), 0)
+        Opening::new(Numbers::from_content(&c).unwrap(), Legs::from_content(&c).unwrap(), Garden::from_content(&c).unwrap(), 0)
     }
 
     #[test]

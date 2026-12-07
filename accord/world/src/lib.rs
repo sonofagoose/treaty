@@ -8,6 +8,7 @@
 pub mod body;
 pub mod content;
 pub mod event;
+pub mod garden;
 pub mod opening;
 
 pub use content::Content;

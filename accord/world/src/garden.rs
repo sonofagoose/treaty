@@ -1,0 +1,296 @@
+//! The Garden: things as columns, kinds as data, and the one way they answer the chord under Hum
+//! (docs/engine.md, "Accord", 3 and 4). What is in the chord is awake; the chord's root shines; an
+//! awake head lifts. A call travels out at the speed of sound, and each thing it reaches answers in
+//! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
+
+use serde::Deserialize;
+use sonido_theory::{Cell, Chord, Degree, Key, Note, Voicing};
+
+use crate::content::Content;
+use crate::event::Family;
+
+/// A kind: data made of the shared reactions.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Kind {
+    pub family: u8,
+    pub petals: u32,
+    pub awake_light: f32,
+    pub resting_light: f32,
+    pub root_glow: f32,
+    pub awake_rise: f32,
+    pub ease: f32,
+    pub answer: f32,
+    pub resting_answer: f32,
+    pub reach: f32,
+}
+
+/// What each chord makes of Hum's body.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Faces {
+    pub lift_pull: f32,
+    pub lean_speed: f32,
+    pub runs_speed: f32,
+    pub runs_slide: f32,
+    pub remembers_speed: f32,
+    pub aches_speed: f32,
+    pub jump_height: f32,
+    pub jump_air: f32,
+    pub sound_speed: f32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ThingFile {
+    kind: String,
+    at: [f32; 2],
+    tall: f32,
+    head: f32,
+    fifths: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GardenFile {
+    faces: Faces,
+    thing: Vec<ThingFile>,
+}
+
+/// Hum's body under a chord: how fast, how hard gravity pulls (1 at home), how far a stop slides.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Feel {
+    pub speed: f32,
+    pub pull: f32,
+    pub slide: f32,
+}
+
+impl Default for Feel {
+    fn default() -> Feel {
+        Feel { speed: 1.0, pull: 1.0, slide: 1.0 }
+    }
+}
+
+/// A thing struck, for the sound.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Strike {
+    pub at: u64,
+    pub family: Family,
+    pub note: Note,
+    pub gain: f32,
+    pub dull: f32,
+    pub source: u32,
+}
+
+/// Every thing of the Garden, a column each.
+#[derive(Clone, Debug, Default)]
+pub struct Things {
+    pub kind: Vec<usize>,
+    pub x: Vec<f32>,
+    pub z: Vec<f32>,
+    pub tall: Vec<f32>,
+    pub head: Vec<f32>,
+    pub note: Vec<Note>,
+    /// Its colour: its note's place on the wheel of fifths, 0 to 11.
+    pub cell: Vec<u8>,
+    pub light: Vec<f32>,
+    pub rise: Vec<f32>,
+    /// The sample it last answered on.
+    pub rang: Vec<u64>,
+}
+
+impl Things {
+    pub fn len(&self) -> usize {
+        self.x.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.x.is_empty()
+    }
+}
+
+/// The note `cell` fifths round the wheel from C, on the flat side past the tritone, in the octave
+/// over C.
+pub fn note_of_cell(fifths: i32) -> Note {
+    let k = fifths.rem_euclid(12);
+    let k = if k > 6 { k - 12 } else { k };
+    Note { fifths: k as i8, thirds: 0, sevenths: 0, octaves: 0 }.in_octave()
+}
+
+fn family_of(n: u8) -> Family {
+    match n {
+        1 => Family::String,
+        2 => Family::OpenPipe,
+        3 => Family::StoppedPipe,
+        4 => Family::Bar,
+        5 => Family::Skin,
+        6 => Family::Fork,
+        7 => Family::ForkOctave,
+        8 => Family::Tone,
+        _ => Family::Bell,
+    }
+}
+
+/// The Garden, as it is now.
+pub struct Garden {
+    pub kinds: Vec<(String, Kind)>,
+    pub faces: Faces,
+    pub things: Things,
+    /// The chord under Hum.
+    pub cell: Cell,
+    /// Whether Hum's voice has found the third.
+    pub third: bool,
+}
+
+impl Garden {
+    pub fn from_content(c: &Content) -> Result<Garden, String> {
+        let kinds_table: toml::Table = c.file("kinds.toml")?;
+        let mut kinds = Vec::new();
+        for (name, v) in kinds_table {
+            let k: Kind = v.try_into().map_err(|e| format!("kinds.toml: {name}: {e}"))?;
+            kinds.push((name, k));
+        }
+        let f: GardenFile = c.file("garden.toml")?;
+        let mut t = Things::default();
+        for (i, th) in f.thing.iter().enumerate() {
+            let k = kinds.iter().position(|(n, _)| *n == th.kind).ok_or_else(|| format!("garden.toml: thing {i}: no kind \"{}\"", th.kind))?;
+            t.kind.push(k);
+            t.x.push(th.at[0]);
+            t.z.push(th.at[1]);
+            t.tall.push(th.tall);
+            t.head.push(th.head);
+            t.note.push(note_of_cell(th.fifths));
+            t.cell.push(th.fifths.rem_euclid(12) as u8);
+            t.light.push(kinds[k].1.resting_light);
+            t.rise.push(0.0);
+            t.rang.push(0);
+        }
+        Ok(Garden { kinds, faces: f.faces, things: t, cell: Cell::major(0), third: false })
+    }
+
+    /// Takes new numbers, keeping what the things are doing.
+    pub fn renew(&mut self, c: &Content) {
+        if let Ok(mut g) = Garden::from_content(c) {
+            if g.things.len() == self.things.len() {
+                g.things.light = std::mem::take(&mut self.things.light);
+                g.things.rise = std::mem::take(&mut self.things.rise);
+                g.things.rang = std::mem::take(&mut self.things.rang);
+            }
+            g.cell = self.cell;
+            g.third = self.third;
+            *self = g;
+        }
+    }
+
+    /// The chord under Hum.
+    pub fn chord(&self) -> Chord {
+        Key::C.chord_on(self.cell)
+    }
+
+    /// What the chord makes of Hum's body: Gameguy's six bodies, and outside the day, its axis.
+    pub fn feel(&self) -> Feel {
+        let f = self.faces;
+        match Key::C.chord_degree(self.cell) {
+            Some(Degree::Subdominant) => Feel { pull: f.lift_pull, ..Feel::default() },
+            Some(Degree::Dominant) => Feel { speed: f.lean_speed, ..Feel::default() },
+            Some(Degree::Supertonic) => Feel { speed: f.runs_speed, pull: 0.85, slide: f.runs_slide },
+            Some(Degree::Submediant) => Feel { speed: f.remembers_speed, ..Feel::default() },
+            Some(Degree::Mediant) => Feel { speed: f.aches_speed, ..Feel::default() },
+            Some(Degree::Tonic) | None => Feel::default(),
+            Some(_) => Feel::default(),
+        }
+    }
+
+    /// The one way things answer the chord, each step.
+    pub fn react(&mut self) {
+        let chord = self.chord();
+        let members = chord.plain(if self.third { Voicing::TRIAD } else { Voicing::OPEN_FIFTH });
+        let cells = members.cells();
+        let root = chord.root.cell();
+        let t = &mut self.things;
+        for i in 0..t.x.len() {
+            let k = self.kinds[t.kind[i]].1;
+            let cell = t.note[i].cell();
+            let awake = cells.has(cell);
+            let light = if awake { k.awake_light + if cell == root { k.root_glow } else { 0.0 } } else { k.resting_light };
+            let rise = if awake { k.awake_rise * t.tall[i] } else { 0.0 };
+            t.light[i] += (light - t.light[i]) * k.ease;
+            t.rise[i] += (rise - t.rise[i]) * k.ease;
+        }
+    }
+
+    /// A call from where Hum stands: each thing in reach answers when the call reaches it, in its
+    /// own sound, louder if awake and nearer, duller further off.
+    pub fn answer(&mut self, at: u64, x: f32, z: f32, rate: u32, source: u32, out: &mut Vec<Strike>) {
+        let chord = self.chord();
+        let cells = chord.plain(if self.third { Voicing::TRIAD } else { Voicing::OPEN_FIFTH }).cells();
+        let t = &mut self.things;
+        for i in 0..t.x.len() {
+            let k = self.kinds[t.kind[i]].1;
+            let (dx, dz) = (t.x[i] - x, t.z[i] - z);
+            let d = (dx * dx + dz * dz).sqrt();
+            if d > k.reach {
+                continue;
+            }
+            let when = at + (d / self.faces.sound_speed * rate as f32) as u64;
+            let awake = cells.has(t.note[i].cell());
+            let near = 1.0 - d / k.reach;
+            let gain = k.answer * near * near * if awake { 1.0 } else { k.resting_answer };
+            t.rang[i] = when;
+            out.push(Strike { at: when, family: family_of(k.family), note: t.note[i], gain, dull: d / (k.reach * 4.0), source: source + i as u32 });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn garden() -> Garden {
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
+        Garden::from_content(&Content::load(dir).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn what_is_in_the_chord_wakes() {
+        let mut g = garden();
+        g.cell = Cell::major(0);
+        for _ in 0..200 {
+            g.react();
+        }
+        for i in 0..g.things.len() {
+            let in_c = matches!(g.things.cell[i], 0 | 1);
+            assert_eq!(g.things.light[i] > 0.5, in_c, "thing {i} at cell {}", g.things.cell[i]);
+        }
+    }
+
+    #[test]
+    fn the_lift_leaps_and_the_lean_runs() {
+        let mut g = garden();
+        g.cell = Cell::major(11);
+        assert!(g.feel().pull < 1.0, "F lifts");
+        g.cell = Cell::major(1);
+        assert!(g.feel().speed > 1.0, "G leans");
+        g.cell = Cell::major(0);
+        assert_eq!(g.feel(), Feel::default(), "C is home");
+    }
+
+    #[test]
+    fn a_call_reaches_the_near_first() {
+        let mut g = garden();
+        let mut out = Vec::new();
+        g.answer(0, 0.0, 0.0, 48_000, 100, &mut out);
+        assert!(!out.is_empty());
+        let near = out.iter().min_by_key(|s| s.at).unwrap();
+        let far = out.iter().max_by_key(|s| s.at).unwrap();
+        assert!(near.gain > far.gain);
+    }
+
+    #[test]
+    fn cells_are_their_fifths() {
+        assert_eq!(note_of_cell(1), Note::FIFTH);
+        assert_eq!(note_of_cell(11), Note::FOURTH);
+        assert_eq!(note_of_cell(0), Note::C);
+        assert_eq!(note_of_cell(2), Note::MAJOR_TONE);
+    }
+}

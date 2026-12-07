@@ -50,40 +50,5 @@ up = 1.6
 shoulder = 0.42
 look_height = 1.0
 fov = 60.0
-
-# The Garden's asters, tall as cathedrals, in open fifths round home (fifths up from C).
-[[aster]]
-at = [-14.0, -24.0]
-tall = 34.0
-head = 5.0
-fifths = 1
-[[aster]]
-at = [12.0, -30.0]
-tall = 42.0
-head = 6.0
-fifths = 0
-[[aster]]
-at = [-26.0, -6.0]
-tall = 28.0
-head = 4.0
-fifths = 11
-[[aster]]
-at = [22.0, -8.0]
-tall = 31.0
-head = 4.5
-fifths = 2
-[[aster]]
-at = [-6.0, -40.0]
-tall = 46.0
-head = 7.0
-fifths = 0
-[[aster]]
-at = [30.0, -26.0]
-tall = 24.0
-head = 3.5
-fifths = 1
-[[aster]]
-at = [-32.0, -30.0]
-tall = 38.0
-head = 5.5
-fifths = 11
+reveal_look = 0.62         # as the page stands the eye looks up this far (radians) at the asters' heads,
+reveal_settle = 4.0        # and settles back behind Hum over this many seconds in the Garden

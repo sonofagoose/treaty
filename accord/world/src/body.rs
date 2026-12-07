@@ -38,9 +38,47 @@ pub struct Body {
     pub z: f32,
     pub speed: f32,
     pub face: f32,
+    /// Height off the ground, and how fast it is rising.
+    pub y: f32,
+    pub vy: f32,
 }
 
 impl Body {
+    /// Leaves the ground for a jump `height` metres high and `air` seconds long at home. False if
+    /// already in the air.
+    pub fn jump(&mut self, height: f32, air: f32) -> bool {
+        if self.y > 0.0 {
+            return false;
+        }
+        self.vy = 4.0 * height / air.max(0.05);
+        self.y = 0.001;
+        true
+    }
+
+    /// One step of a sixtieth of a second. `stick` is the left stick (x right, y down); `yaw` turns
+    /// it into the world (0 on the page, the view's yaw when standing). `speed`, `slide` and `pull`
+    /// are what the chord makes of the body; `gravity` is home's. Returns the speed of a landing.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_feeling(&mut self, legs: &Legs, stick: [f32; 2], sprint: bool, yaw: f32, speed: f32, slide: f32, pull: f32, gravity: f32) -> Option<f32> {
+        let mut l = *legs;
+        l.run_speed *= speed;
+        l.sprint_speed *= speed;
+        l.stop_ease *= slide;
+        self.step(&l, stick, sprint, yaw);
+        if self.y > 0.0 {
+            let dt = 1.0 / 60.0;
+            self.vy -= gravity * pull * dt;
+            self.y += self.vy * dt;
+            if self.y <= 0.0 {
+                let landed = -self.vy;
+                self.y = 0.0;
+                self.vy = 0.0;
+                return Some(landed);
+            }
+        }
+        None
+    }
+
     /// One step of a sixtieth of a second. `stick` is the left stick (x right, y down); `yaw` turns
     /// it into the world (0 on the page, the view's yaw when standing).
     pub fn step(&mut self, legs: &Legs, stick: [f32; 2], sprint: bool, yaw: f32) {

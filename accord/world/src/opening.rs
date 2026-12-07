@@ -23,6 +23,7 @@ use crate::RATE;
 use crate::body::{Body, Legs};
 use crate::garden::{Garden, Strike};
 use crate::knots::{self, Knots};
+use crate::solid::{self, Solid};
 use crate::spigot::{self, Spigot};
 use crate::content::Content;
 
@@ -282,6 +283,12 @@ impl Sound {
     }
 }
 
+/// Hum's body as solids meet it: about as wide as he is drawn, and a metre tall.
+const HUM_BODY: solid::Body = solid::Body { reach: 0.42, tall: 1.0 };
+
+/// How far the eye keeps off a solid's skin, so that the screen's near edge never slices it.
+const EYE_CLEAR: f32 = 0.5;
+
 /// What Hum has done, for the songbook: each thing counted the first times it is done.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Done {
@@ -420,6 +427,8 @@ pub struct Opening {
     pub second: bool,
     /// What Hum has done, for the songbook.
     pub done: Done,
+    /// Hum was against a solid last step: a touch sounds as it begins.
+    touching: bool,
     /// Where Hum stood when he went under.
     descend_from: [f32; 2],
     /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
@@ -492,6 +501,7 @@ impl Opening {
             cave_since: 0,
             second: false,
             done: Done::default(),
+            touching: false,
             descend_from: [0.0; 2],
             wheel_since: None,
             pointing: None,
@@ -1017,7 +1027,35 @@ impl Opening {
             self.done.runs += 1;
         }
         let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
-        if let Some(speed) = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity) {
+        let (x0, z0) = (self.body.x, self.body.z);
+        let landed = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity);
+        // solids stop him: the step is pushed out of whatever it would end inside, and what it went
+        // in with is taken away; a touch sounds the solid as it begins, as hard as he came
+        let asked = [self.body.x - x0, self.body.z - z0];
+        let solids = self.solids();
+        let met = solid::against(&solids, [x0, z0], asked, self.body.y, HUM_BODY);
+        self.body.x = x0 + met.go[0];
+        self.body.z = z0 + met.go[1];
+        if met.against.is_some() {
+            let (a, g) = (asked[0].hypot(asked[1]), met.go[0].hypot(met.go[1]));
+            let came = self.body.speed;
+            if a > 1e-5 {
+                self.body.speed *= (g / a).min(1.0);
+            }
+            if !self.touching && came > 1.0 {
+                out.push(Sound::Strike(Strike {
+                    at: now,
+                    family: crate::event::Family::Bar,
+                    note: self.place_root(),
+                    gain: (came / 40.0).min(0.06),
+                    dull: 0.2,
+                    source: 91,
+                    ring: 0.0,
+                }));
+            }
+        }
+        self.touching = met.against.is_some();
+        if let Some(speed) = landed {
             // landing: the chord's root under him, low and short, as hard as he came down
             let root = self.garden.chord().root;
             out.push(Sound::Strike(Strike {
@@ -1045,6 +1083,25 @@ impl Opening {
             .and_then(|r| self.day.checked_up(r))
             .and_then(|n| n.checked_down(Note::OCTAVE))
             .unwrap_or(self.day)
+    }
+
+    /// The solids where Hum is: the spigot once the page has stood, the pillars under the Garden.
+    #[must_use]
+    pub fn solids(&self) -> Vec<Solid> {
+        match self.phase {
+            Phase::Cave => self.cave.pillars.iter().map(|p| Solid { x: p[0], z: p[1], r: 1.4, y0: 0.0, y1: self.cave.pillar_height }).collect(),
+            Phase::Garden if self.stand >= 0.99 => {
+                let f = self.foot();
+                let tall = self.n.page.tall;
+                vec![
+                    Solid { x: f[0], z: f[2], r: 0.9, y0: 0.0, y1: 0.7 * tall },
+                    Solid { x: f[0], z: f[2], r: 1.7, y0: 0.7 * tall, y1: 0.86 * tall },
+                    Solid { x: f[0], z: f[2], r: 0.18, y0: 0.86 * tall, y1: tall },
+                    Solid { x: f[0], z: f[2] + self.n.page.spout_out, r: 0.35, y0: 0.45 * tall, y1: 0.78 * tall },
+                ]
+            }
+            _ => Vec::new(),
+        }
     }
 
     /// One of the cave's ground notes, in the day's register.
@@ -1205,8 +1262,12 @@ impl Opening {
         let pull = v.run_back * self.view_run;
         let back = [back[0] * (1.0 + pull / v.back.max(0.1)), 0.0, back[2] * (1.0 + pull / v.back.max(0.1))];
         let rise = rise + v.run_up * self.view_run;
+        let wish = [self.body.x + back[0] + right[0], rise + self.body.y, self.body.z + back[2] + right[2]];
+        // never inside a solid nor behind one: pulled in along its line to Hum's middle
+        let middle = [self.body.x, self.body.y + 0.6, self.body.z];
+        let eye = solid::sight(&self.solids(), middle, wish, EYE_CLEAR);
         let behind = Eye {
-            eye: [self.body.x + back[0] + right[0], rise + self.body.y, self.body.z + back[2] + right[2]],
+            eye,
             look: [self.body.x + right[0], v.look_height + up_look + self.body.y, self.body.z + right[2]],
             up: [0.0, 1.0, 0.0],
             fov_deg: v.fov + v.run_wider * self.view_run,
@@ -1241,6 +1302,39 @@ mod tests {
             Cave::from_content(&c).unwrap(),
             0,
         )
+    }
+
+    #[test]
+    fn under_the_garden_a_pillar_stops_hum_and_the_eye() {
+        let mut o = opening();
+        o.phase = Phase::Cave;
+        o.stand = 1.0;
+        o.look = [0.0, 0.0];
+        let p = o.cave.pillars[0];
+        o.body.x = p[0] + 5.0;
+        o.body.z = p[1];
+        // walking at it for five seconds, the stick turned by the view as the eye follows him
+        let mut out = Vec::new();
+        for k in 0..300u64 {
+            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
+            let (c, sn) = (libm::cosf(o.look[0]), libm::sinf(o.look[0]));
+            let walk = Hands { stick: [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l], ..Hands::default() };
+            o.step(&walk, 1_000_000 + k * 800, &mut out);
+            let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
+            assert!((dx * dx + dz * dz).sqrt() >= 1.4 + 0.42 - 0.01, "inside the pillar at step {k}");
+        }
+        // and he did come against it, and it sounded as he did
+        let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
+        assert!((dx * dx + dz * dz).sqrt() < 1.4 + 0.42 + 0.3);
+        assert!(out.iter().any(|s| matches!(s, Sound::Strike(st) if st.source == 91)));
+        // the eye wishes to be behind him, which is inside the pillar: it is not
+        o.body.x = p[0];
+        o.body.z = p[1] - 2.3;
+        let e = o.eye(2_000_000).eye;
+        let (dx, dz) = (e[0] - p[0], e[2] - p[1]);
+        assert!((dx * dx + dz * dz).sqrt() >= 1.4 + 0.45, "the eye is in the pillar: {e:?}");
+        assert!(e[2] < p[1], "the eye went behind the pillar: {e:?}");
     }
 
     #[test]

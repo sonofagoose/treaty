@@ -15,6 +15,8 @@ pub const DROP_SOURCE: u32 = 6;
 pub const THEME_SOURCE: u32 = 7;
 pub const PIPE_SOURCE: u32 = 8;
 pub const GROUND_SOURCE: u32 = 94;
+/// A knock: a stroke of the handle, or Hum coming against a solid.
+pub const KNOCK_SOURCE: u32 = 91;
 
 /// The hands as the opening takes them.
 pub fn hands(input: &Input, sounded: bool) -> Hands {
@@ -177,7 +179,7 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let (bx, bz) = (o.body.x, o.body.z);
     let ring_of = |n: Option<sonido_theory::Note>| n.map_or(0, |n| i32::from(n.cell()));
     let (a_colour, e_colour) = (colour_of(ring_of(o.cave_note(0))), colour_of(ring_of(o.cave_note(1))));
-    let stone_light = (0.1 + 4.0 * hum + 3.0 * call).min(0.7) * fade;
+    let stone_light = (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(KNOCK_SOURCE)).min(0.8) * fade;
     for p in &c.pillars {
         let (x, z) = (p[0], p[1]);
         solid::stalk(d, [x, 0.0, z], [x, c.pillar_height, z], 1.4, 10, &|p| p);
@@ -277,7 +279,9 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
     };
     let pipe_level = levels.get(PIPE_SOURCE);
-    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand + 10.0 * pipe_level).min(1.0);
+    // its knock, a stroke's or Hum's coming against it, lights it as it sounds
+    let knock_level = levels.get(KNOCK_SOURCE);
+    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand + 10.0 * pipe_level + 12.0 * knock_level).min(1.0);
     let brass = with(colour_of(0), lit * dusk.max(0.3));
     let at = |h: f32| [f[0], tall * h, f[2]];
     let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];

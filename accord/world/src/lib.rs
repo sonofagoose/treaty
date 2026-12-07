@@ -12,6 +12,7 @@ pub mod event;
 pub mod garden;
 pub mod knots;
 pub mod opening;
+pub mod solid;
 pub mod spigot;
 
 pub use content::Content;

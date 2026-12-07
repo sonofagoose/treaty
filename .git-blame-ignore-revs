@@ -1,0 +1,2 @@
+# Commits that only reformat; git blame --ignore-revs-file .git-blame-ignore-revs skips them
+6e646cdd7194e7f51d7412df6b3e5d78d5a9b9b6

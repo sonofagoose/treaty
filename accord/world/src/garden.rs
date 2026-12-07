@@ -67,7 +67,11 @@ pub struct Feel {
 
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { speed: 1.0, pull: 1.0, slide: 1.0 }
+        Feel {
+            speed: 1.0,
+            pull: 1.0,
+            slide: 1.0,
+        }
     }
 }
 
@@ -116,7 +120,13 @@ impl Things {
 pub fn note_of_cell(fifths: i32) -> Note {
     let k = fifths.rem_euclid(12);
     let k = if k > 6 { k - 12 } else { k };
-    Note { fifths: k as i8, thirds: 0, sevenths: 0, octaves: 0 }.in_octave()
+    Note {
+        fifths: k as i8,
+        thirds: 0,
+        sevenths: 0,
+        octaves: 0,
+    }
+    .in_octave()
 }
 
 fn family_of(n: u8) -> Family {
@@ -149,13 +159,18 @@ impl Garden {
         let kinds_table: toml::Table = c.file("kinds.toml")?;
         let mut kinds = Vec::new();
         for (name, v) in kinds_table {
-            let k: Kind = v.try_into().map_err(|e| format!("kinds.toml: {name}: {e}"))?;
+            let k: Kind = v
+                .try_into()
+                .map_err(|e| format!("kinds.toml: {name}: {e}"))?;
             kinds.push((name, k));
         }
         let f: GardenFile = c.file("garden.toml")?;
         let mut t = Things::default();
         for (i, th) in f.thing.iter().enumerate() {
-            let k = kinds.iter().position(|(n, _)| *n == th.kind).ok_or_else(|| format!("garden.toml: thing {i}: no kind \"{}\"", th.kind))?;
+            let k = kinds
+                .iter()
+                .position(|(n, _)| *n == th.kind)
+                .ok_or_else(|| format!("garden.toml: thing {i}: no kind \"{}\"", th.kind))?;
             t.kind.push(k);
             t.x.push(th.at[0]);
             t.z.push(th.at[1]);
@@ -167,7 +182,13 @@ impl Garden {
             t.rise.push(0.0);
             t.rang.push(0);
         }
-        Ok(Garden { kinds, faces: f.faces, things: t, cell: Cell::major(0), third: false })
+        Ok(Garden {
+            kinds,
+            faces: f.faces,
+            things: t,
+            cell: Cell::major(0),
+            third: false,
+        })
     }
 
     /// Takes new numbers, keeping what the things are doing.
@@ -193,11 +214,27 @@ impl Garden {
     pub fn feel(&self) -> Feel {
         let f = self.faces;
         match Key::C.chord_degree(self.cell) {
-            Some(Degree::Subdominant) => Feel { pull: f.lift_pull, ..Feel::default() },
-            Some(Degree::Dominant) => Feel { speed: f.lean_speed, ..Feel::default() },
-            Some(Degree::Supertonic) => Feel { speed: f.runs_speed, pull: 0.85, slide: f.runs_slide },
-            Some(Degree::Submediant) => Feel { speed: f.remembers_speed, ..Feel::default() },
-            Some(Degree::Mediant) => Feel { speed: f.aches_speed, ..Feel::default() },
+            Some(Degree::Subdominant) => Feel {
+                pull: f.lift_pull,
+                ..Feel::default()
+            },
+            Some(Degree::Dominant) => Feel {
+                speed: f.lean_speed,
+                ..Feel::default()
+            },
+            Some(Degree::Supertonic) => Feel {
+                speed: f.runs_speed,
+                pull: 0.85,
+                slide: f.runs_slide,
+            },
+            Some(Degree::Submediant) => Feel {
+                speed: f.remembers_speed,
+                ..Feel::default()
+            },
+            Some(Degree::Mediant) => Feel {
+                speed: f.aches_speed,
+                ..Feel::default()
+            },
             Some(Degree::Tonic) | None => Feel::default(),
             Some(_) => Feel::default(),
         }
@@ -206,7 +243,11 @@ impl Garden {
     /// The one way things answer the chord, each step.
     pub fn react(&mut self) {
         let chord = self.chord();
-        let members = chord.plain(if self.third { Voicing::TRIAD } else { Voicing::OPEN_FIFTH });
+        let members = chord.plain(if self.third {
+            Voicing::TRIAD
+        } else {
+            Voicing::OPEN_FIFTH
+        });
         let cells = members.cells();
         let root = chord.root.cell();
         let t = &mut self.things;
@@ -214,7 +255,11 @@ impl Garden {
             let k = self.kinds[t.kind[i]].1;
             let cell = t.note[i].cell();
             let awake = cells.has(cell);
-            let light = if awake { k.awake_light + if cell == root { k.root_glow } else { 0.0 } } else { k.resting_light };
+            let light = if awake {
+                k.awake_light + if cell == root { k.root_glow } else { 0.0 }
+            } else {
+                k.resting_light
+            };
             let rise = if awake { k.awake_rise * t.tall[i] } else { 0.0 };
             t.light[i] += (light - t.light[i]) * k.ease;
             t.rise[i] += (rise - t.rise[i]) * k.ease;
@@ -223,9 +268,23 @@ impl Garden {
 
     /// A call from where Hum stands: each thing in reach answers when the call reaches it, in its
     /// own sound, louder if awake and nearer, duller further off.
-    pub fn answer(&mut self, at: u64, x: f32, z: f32, rate: u32, source: u32, out: &mut Vec<Strike>) {
+    pub fn answer(
+        &mut self,
+        at: u64,
+        x: f32,
+        z: f32,
+        rate: u32,
+        source: u32,
+        out: &mut Vec<Strike>,
+    ) {
         let chord = self.chord();
-        let cells = chord.plain(if self.third { Voicing::TRIAD } else { Voicing::OPEN_FIFTH }).cells();
+        let cells = chord
+            .plain(if self.third {
+                Voicing::TRIAD
+            } else {
+                Voicing::OPEN_FIFTH
+            })
+            .cells();
         let t = &mut self.things;
         for i in 0..t.x.len() {
             let k = self.kinds[t.kind[i]].1;
@@ -239,7 +298,15 @@ impl Garden {
             let near = 1.0 - d / k.reach;
             let gain = k.answer * near * near * if awake { 1.0 } else { k.resting_answer };
             t.rang[i] = when;
-            out.push(Strike { at: when, family: family_of(k.family), note: t.note[i], gain, dull: d / (k.reach * 4.0), source: source + i as u32, ring: 0.0 });
+            out.push(Strike {
+                at: when,
+                family: family_of(k.family),
+                note: t.note[i],
+                gain,
+                dull: d / (k.reach * 4.0),
+                source: source + i as u32,
+                ring: 0.0,
+            });
         }
     }
 }
@@ -262,7 +329,12 @@ mod tests {
         }
         for i in 0..g.things.len() {
             let in_c = matches!(g.things.cell[i], 0 | 1);
-            assert_eq!(g.things.light[i] > 0.5, in_c, "thing {i} at cell {}", g.things.cell[i]);
+            assert_eq!(
+                g.things.light[i] > 0.5,
+                in_c,
+                "thing {i} at cell {}",
+                g.things.cell[i]
+            );
         }
     }
 

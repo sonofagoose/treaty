@@ -11,7 +11,10 @@ use sonido_theory::{Cell, Key, Note};
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let speaker = args.get(1).is_none_or(|a| a != "phones");
-    let out_path = args.get(2).cloned().unwrap_or_else(|| "target/a1-sound/shell.wav".into());
+    let out_path = args
+        .get(2)
+        .cloned()
+        .unwrap_or_else(|| "target/a1-sound/shell.wav".into());
     let content = Content::load(std::path::Path::new("content")).expect("content/");
     let palette = accord_sound::Palette::from_content(&content).expect("the palette");
     let (mut control, mut voice) = engine(48_000, palette.clone());
@@ -20,20 +23,45 @@ fn main() {
     let s = |t: f64| (t * 48_000.0) as u64;
     let chord = |cell: Cell| Key::C.chord_on(cell);
     let mut script: Vec<Message> = vec![
-        palette.chord(s(0.0), Some(chord(Cell::major(0))), day, 1).into(),
-        palette.call(s(0.5), chord(Cell::major(0)).root, day, 2).into(),
-        palette.chord(s(2.0), Some(chord(Cell::major(1))), day, 1).into(),
-        palette.call(s(2.5), chord(Cell::major(1)).root, day, 2).into(),
+        palette
+            .chord(s(0.0), Some(chord(Cell::major(0))), day, 1)
+            .into(),
+        palette
+            .call(s(0.5), chord(Cell::major(0)).root, day, 2)
+            .into(),
+        palette
+            .chord(s(2.0), Some(chord(Cell::major(1))), day, 1)
+            .into(),
+        palette
+            .call(s(2.5), chord(Cell::major(1)).root, day, 2)
+            .into(),
         palette.hum(s(3.5), true, day, 3).into(),
-        palette.chord(s(5.0), Some(chord(Cell::major(0))), day, 1).into(),
-        palette.chord(s(6.5), Some(chord(Cell::major(11))), day, 1).into(),
-        palette.chord(s(8.0), Some(chord(Cell::minor(0))), day, 1).into(),
-        palette.chord(s(9.5), Some(chord(Cell::major(0))), day, 1).into(),
+        palette
+            .chord(s(5.0), Some(chord(Cell::major(0))), day, 1)
+            .into(),
+        palette
+            .chord(s(6.5), Some(chord(Cell::major(11))), day, 1)
+            .into(),
+        palette
+            .chord(s(8.0), Some(chord(Cell::minor(0))), day, 1)
+            .into(),
+        palette
+            .chord(s(9.5), Some(chord(Cell::major(0))), day, 1)
+            .into(),
         palette.hum(s(11.0), false, day, 3).into(),
     ];
     let beat = 60.0 / 61.32;
     for k in 0..4 {
-        script.push(palette.call(s(12.0 + beat * f64::from(k)), chord(Cell::major(0)).root, day, 2).into());
+        script.push(
+            palette
+                .call(
+                    s(12.0 + beat * f64::from(k)),
+                    chord(Cell::major(0)).root,
+                    day,
+                    2,
+                )
+                .into(),
+        );
     }
     for m in script {
         control.send(m);
@@ -59,7 +87,12 @@ fn main() {
         control.tidy();
     }
     let peak = out.iter().fold(0.0f32, |m, x| m.max(x.abs()));
-    let rms = (out.iter().map(|x| f64::from(*x) * f64::from(*x)).sum::<f64>() / out.len() as f64).sqrt();
+    let rms = (out
+        .iter()
+        .map(|x| f64::from(*x) * f64::from(*x))
+        .sum::<f64>()
+        / out.len() as f64)
+        .sqrt();
     let db = |x: f64| 20.0 * x.max(1e-12).log10();
     println!(
         "{}: peak {:.3} ({:.1} dBFS), RMS {:.1} dB over {seconds} s",

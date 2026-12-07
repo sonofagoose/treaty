@@ -68,7 +68,9 @@ pub fn against(solids: &[Solid], at: [f32; 2], go: [f32; 2], feet: f32, body: Bo
     let inside = |p: [f32; 2]| {
         solids.iter().any(|s| {
             let (dx, dz) = (p[0] - s.x, p[1] - s.z);
-            feet < s.y1 && feet + body.tall > s.y0 && (dx * dx + dz * dz).sqrt() < s.r + body.reach - 0.005
+            feet < s.y1
+                && feet + body.tall > s.y0
+                && (dx * dx + dz * dz).sqrt() < s.r + body.reach - 0.005
         })
     };
     if inside([at[0] + go[0], at[1] + go[1]]) && !inside(at) {
@@ -119,8 +121,17 @@ pub fn sight(solids: &[Solid], from: [f32; 3], to: [f32; 3], clear: f32) -> [f32
 mod tests {
     use super::*;
 
-    const POST: Solid = Solid { x: 0.0, z: 0.0, r: 1.0, y0: 0.0, y1: 10.0 };
-    const HUM: Body = Body { reach: 0.4, tall: 1.0 };
+    const POST: Solid = Solid {
+        x: 0.0,
+        z: 0.0,
+        r: 1.0,
+        y0: 0.0,
+        y1: 10.0,
+    };
+    const HUM: Body = Body {
+        reach: 0.4,
+        tall: 1.0,
+    };
 
     #[test]
     fn a_step_into_a_post_ends_at_its_skin() {

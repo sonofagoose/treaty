@@ -54,7 +54,9 @@ pub struct Levels {
 
 impl Levels {
     fn new() -> Levels {
-        Levels { slots: Arc::new(std::array::from_fn(|_| AtomicU64::new(0))) }
+        Levels {
+            slots: Arc::new(std::array::from_fn(|_| AtomicU64::new(0))),
+        }
     }
 
     /// The loudest voice of `source` now, about 0 to 1; 0 when nothing of it sounds.
@@ -87,11 +89,19 @@ impl Room {
     fn new(shape: &RoomShape) -> Room {
         let frame = shape.frame();
         let comb = |k: usize, extra: usize| {
-            let len = if k < frame.n_combs { frame.combs[k] + extra } else { 1 };
+            let len = if k < frame.n_combs {
+                frame.combs[k] + extra
+            } else {
+                1
+            };
             CombFilter::new(len)
         };
         let pass = |k: usize, extra: usize| {
-            let len = if k < frame.n_passes { frame.passes[k] + extra } else { 1 };
+            let len = if k < frame.n_passes {
+                frame.passes[k] + extra
+            } else {
+                1
+            };
             AllpassFilter::new(len)
         };
         let mut room = Room {
@@ -184,7 +194,11 @@ impl Sung {
             let level = if speaker { f.speaker } else { f.level };
             let r = libm::expf(-core::f32::consts::PI * f.width / rate);
             let w = core::f32::consts::TAU * f.hz / rate;
-            modes[k] = (f.hz, level * (1.0 - r) / libm::sinf(w), 6.907_755 / (core::f32::consts::PI * f.width));
+            modes[k] = (
+                f.hz,
+                level * (1.0 - r) / libm::sinf(w),
+                6.907_755 / (core::f32::consts::PI * f.width),
+            );
         }
         self.bank.set_partials(&modes[..vowel.len]);
     }
@@ -252,7 +266,15 @@ impl Pad {
         }
     }
 
-    fn start(&mut self, note: Note, f0: f32, gain: f32, pan: f32, release_ms: f32, shape: &ChordShape) {
+    fn start(
+        &mut self,
+        note: Note,
+        f0: f32,
+        gain: f32,
+        pan: f32,
+        release_ms: f32,
+        shape: &ChordShape,
+    ) {
         self.note = Some(note);
         self.f0 = f0;
         self.gain = gain;
@@ -288,7 +310,9 @@ impl Pad {
         }
         let bloom = self.bloom.advance();
         if self.count % 16 == 0 {
-            let cut = (self.f0 * (shape.track + shape.bloom * bloom)).max(shape.cutoff_floor_hz).min(16_000.0);
+            let cut = (self.f0 * (shape.track + shape.bloom * bloom))
+                .max(shape.cutoff_floor_hz)
+                .min(16_000.0);
             self.svf.set_cutoff(cut);
         }
         self.count = self.count.wrapping_add(1);
@@ -436,7 +460,10 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
     high_pass.set_coefficients(c.0, c.1, c.2, c.3, c.4, c.5);
     let limiter = TruePeakLimiter::new(rate, palette.limit.ceiling_db, palette.limit.release_ms);
     let speaker = true;
-    let mut sung = [Sung::new(rate, 0x1234_5678, palette.voice.sings[0]), Sung::new(rate, 0x8765_4321, palette.voice.sings[1])];
+    let mut sung = [
+        Sung::new(rate, 0x1234_5678, palette.voice.sings[0]),
+        Sung::new(rate, 0x8765_4321, palette.voice.sings[1]),
+    ];
     for s in &mut sung {
         s.tune(&palette.voice, speaker, rate);
     }
@@ -471,7 +498,14 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         chord: [[0.0; CHUNK]; 2],
         levels: levels.clone(),
     };
-    let control = Control { tx, back, rooms: rooms_tx, rooms_back, room_frame, levels };
+    let control = Control {
+        tx,
+        back,
+        rooms: rooms_tx,
+        rooms_back,
+        room_frame,
+        levels,
+    };
     (control, voice)
 }
 
@@ -574,8 +608,13 @@ impl Voice {
             self.leaving_left = (RING_OUT_SECONDS * self.rate) as u32;
         }
         self.room.tune(&self.palette.room);
-        let c = highpass_coefficients(self.palette.floor.cut_hz, core::f32::consts::FRAC_1_SQRT_2, self.rate);
-        self.high_pass.set_coefficients(c.0, c.1, c.2, c.3, c.4, c.5);
+        let c = highpass_coefficients(
+            self.palette.floor.cut_hz,
+            core::f32::consts::FRAC_1_SQRT_2,
+            self.rate,
+        );
+        self.high_pass
+            .set_coefficients(c.0, c.1, c.2, c.3, c.4, c.5);
         let rate = self.rate;
         for (k, s) in self.sung.iter_mut().enumerate() {
             s.vowel = self.palette.voice.sings[k];
@@ -636,8 +675,18 @@ impl Voice {
         }
     }
 
-    fn strike_with(&mut self, f0: f32, parts: &partials::Parts, exciter: crate::palette::Exciter, strength: f32, source: u32, stream: Stream) -> usize {
-        let free = (0..STRUCK).map(|k| (self.next_struck + k) % STRUCK).find(|&i| !self.struck[i].awake);
+    fn strike_with(
+        &mut self,
+        f0: f32,
+        parts: &partials::Parts,
+        exciter: crate::palette::Exciter,
+        strength: f32,
+        source: u32,
+        stream: Stream,
+    ) -> usize {
+        let free = (0..STRUCK)
+            .map(|k| (self.next_struck + k) % STRUCK)
+            .find(|&i| !self.struck[i].awake);
         let i = free.unwrap_or(self.next_struck);
         self.next_struck = (i + 1) % STRUCK;
         self.strikes = self.strikes.wrapping_add(1);
@@ -657,7 +706,14 @@ impl Voice {
                 if self.speaker {
                     partials::floor_rule(&mut parts, f0, &self.palette.floor);
                 }
-                self.strike_with(f0, &parts, inst.exciter, e.gain * inst.level, e.source, Stream::of_strike(e.voice));
+                self.strike_with(
+                    f0,
+                    &parts,
+                    inst.exciter,
+                    e.gain * inst.level,
+                    e.source,
+                    Stream::of_strike(e.voice),
+                );
             }
             What::VoiceOn | What::VoiceOff => {
                 let k = usize::from(e.voice).min(SUNG - 1);
@@ -695,7 +751,14 @@ impl Voice {
             partials::Pipe::Plain => shape.plain,
         };
         let f0 = self.hz(e.note);
-        let parts = partials::held(&list, pipe, f0, &self.palette.floor, self.speaker, self.open());
+        let parts = partials::held(
+            &list,
+            pipe,
+            f0,
+            &self.palette.floor,
+            self.speaker,
+            self.open(),
+        );
         let t = &mut self.tones[usize::from(e.voice) % TONES];
         t.n = parts.len;
         for k in 0..parts.len {
@@ -711,23 +774,46 @@ impl Voice {
         let open = self.open();
         let note = partials::fold(c.root, c.day, p.fold).unwrap_or(c.root);
         let f0 = self.hz(note);
-        let mut parts = partials::struck(&p.instrument, p.instrument.ring, 0.0, open, self.palette.minor);
+        let mut parts = partials::struck(
+            &p.instrument,
+            p.instrument.ring,
+            0.0,
+            open,
+            self.palette.minor,
+        );
         if self.speaker {
             partials::floor_rule(&mut parts, f0, &self.palette.floor);
         }
-        self.strike_with(f0, &parts, p.instrument.exciter, c.gain * p.instrument.level, c.source, Stream::Call);
+        self.strike_with(
+            f0,
+            &parts,
+            p.instrument.exciter,
+            c.gain * p.instrument.level,
+            c.source,
+            Stream::Call,
+        );
     }
 
     fn drop(&mut self, d: &Droplet) {
         let p = self.palette.drop;
         let open = self.open();
-        let note = d.day.checked_up(if d.one { p.one } else { p.note }).unwrap_or(d.day);
+        let note = d
+            .day
+            .checked_up(if d.one { p.one } else { p.note })
+            .unwrap_or(d.day);
         let f0 = self.hz(note);
         let mut parts = partials::struck(&p.instrument, 1.0, 0.0, open, false);
         if self.speaker {
             partials::floor_rule(&mut parts, f0, &self.palette.floor);
         }
-        let i = self.strike_with(f0, &parts, p.instrument.exciter, d.gain * p.instrument.level, d.source, Stream::Drop);
+        let i = self.strike_with(
+            f0,
+            &parts,
+            p.instrument.exciter,
+            d.gain * p.instrument.level,
+            d.source,
+            Stream::Drop,
+        );
         self.struck[i].rise(p.rise_from, p.rise_ms * self.rate / 1000.0);
     }
 
@@ -737,7 +823,11 @@ impl Voice {
         let mut want: [(Note, f32, f32, f32); 5] = [(Note::C, 0.0, 0.0, 0.0); 5];
         let mut n = 0;
         if let Some(chord) = h.chord {
-            let voicing = if open.third { Voicing::TRIAD } else { Voicing::OPEN_FIFTH };
+            let voicing = if open.third {
+                Voicing::TRIAD
+            } else {
+                Voicing::OPEN_FIFTH
+            };
             let members = chord.plain(voicing);
             let ground = partials::fold(chord.root, h.day, shape.ground).unwrap_or(chord.root);
             if shape.close {
@@ -751,7 +841,10 @@ impl Voice {
                         _ => 0.0,
                     };
                     if gain > 0.0 && m < 3 {
-                        tones[m] = (partials::fold(note, h.day, shape.window).unwrap_or(note), gain);
+                        tones[m] = (
+                            partials::fold(note, h.day, shape.window).unwrap_or(note),
+                            gain,
+                        );
                         m += 1;
                     }
                 }
@@ -761,19 +854,42 @@ impl Voice {
                         1 => 0.0,
                         2 => [-0.2, 0.2][i],
                         _ => [-0.25, 0.0, 0.25][i],
-                    } * self.palette.chord_spread / 0.25;
+                    } * self.palette.chord_spread
+                        / 0.25;
                     want[n] = (note, shape.gain * gain * h.gain, pan, shape.release_ms);
                     n += 1;
                 }
             } else {
                 // the root's own overtones: the ground, three times it and five times it
-                want[n] = (ground.up(Note::FIFTH).up(Note::OCTAVE), shape.gain * shape.fifth * h.gain, -0.2, shape.release_ms);
+                want[n] = (
+                    ground.up(Note::FIFTH).up(Note::OCTAVE),
+                    shape.gain * shape.fifth * h.gain,
+                    -0.2,
+                    shape.release_ms,
+                );
                 n += 1;
-                let third = if open.third { ground.up(Note::MAJOR_THIRD).up(Note::OCTAVE).up(Note::OCTAVE) } else { ground.up(Note::OCTAVE) };
-                want[n] = (third, shape.gain * if open.third { shape.third } else { shape.root } * h.gain, 0.2, shape.release_ms);
+                let third = if open.third {
+                    ground
+                        .up(Note::MAJOR_THIRD)
+                        .up(Note::OCTAVE)
+                        .up(Note::OCTAVE)
+                } else {
+                    ground.up(Note::OCTAVE)
+                };
+                want[n] = (
+                    third,
+                    shape.gain * if open.third { shape.third } else { shape.root } * h.gain,
+                    0.2,
+                    shape.release_ms,
+                );
                 n += 1;
             }
-            want[n] = (ground, shape.ground_gain * h.gain, 0.0, shape.ground_release_ms);
+            want[n] = (
+                ground,
+                shape.ground_gain * h.gain,
+                0.0,
+                shape.ground_release_ms,
+            );
             n += 1;
             self.chord_source = h.source;
         }
@@ -786,17 +902,21 @@ impl Voice {
             if self.pads.iter().any(|p| p.held() && p.note == Some(note)) {
                 continue;
             }
-            let i = self.pads.iter().position(|p| !p.amp.is_active()).unwrap_or_else(|| {
-                let mut best = 0;
-                let mut quiet = f32::MAX;
-                for (k, p) in self.pads.iter().enumerate() {
-                    if !p.held() && p.amp.level() < quiet {
-                        quiet = p.amp.level();
-                        best = k;
+            let i = self
+                .pads
+                .iter()
+                .position(|p| !p.amp.is_active())
+                .unwrap_or_else(|| {
+                    let mut best = 0;
+                    let mut quiet = f32::MAX;
+                    for (k, p) in self.pads.iter().enumerate() {
+                        if !p.held() && p.amp.level() < quiet {
+                            quiet = p.amp.level();
+                            best = k;
+                        }
                     }
-                }
-                best
-            });
+                    best
+                });
             let f0 = self.hz(note);
             self.pads[i].start(note, f0, gain, pan, release, &shape);
         }
@@ -881,12 +1001,18 @@ impl Voice {
                 wr += gr * self.leaving_wet;
             }
             let (l, r) = if self.speaker {
-                let mono = self.high_pass.process(dry + (cl + cr) * 0.5 + (wl + wr) * 0.5);
+                let mono = self
+                    .high_pass
+                    .process(dry + (cl + cr) * 0.5 + (wl + wr) * 0.5);
                 (mono, mono)
             } else {
                 (dry + cl + wl, dry + cr + wr)
             };
-            let (l, r) = if limit.soft { (knee(l, limit.knee), knee(r, limit.knee)) } else { self.limiter.process(l, r) };
+            let (l, r) = if limit.soft {
+                (knee(l, limit.knee), knee(r, limit.knee))
+            } else {
+                self.limiter.process(l, r)
+            };
             out[2 * i] = l;
             out[2 * i + 1] = r;
         }
@@ -902,10 +1028,12 @@ impl Voice {
 
     fn publish(&mut self) {
         for (k, v) in self.struck.iter().enumerate() {
-            self.levels.set(k, v.source, if v.awake { v.level } else { 0.0 });
+            self.levels
+                .set(k, v.source, if v.awake { v.level } else { 0.0 });
         }
         for (k, p) in self.pads.iter().enumerate() {
-            self.levels.set(STRUCK + k, self.chord_source, p.amp.level() * p.gain);
+            self.levels
+                .set(STRUCK + k, self.chord_source, p.amp.level() * p.gain);
         }
         for (k, s) in self.sung.iter().enumerate() {
             self.levels.set(STRUCK + PADS + k, s.source, s.level);

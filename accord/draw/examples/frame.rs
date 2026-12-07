@@ -4,8 +4,13 @@
 use accord_draw::{Draw, HUM, hud};
 
 fn main() {
-    let out = std::env::args().nth(1).unwrap_or_else(|| "target/a1-draw/frame.png".into());
-    let config = accord_plat::Config { headless: true, ..accord_plat::Config::default() };
+    let out = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "target/a1-draw/frame.png".into());
+    let config = accord_plat::Config {
+        headless: true,
+        ..accord_plat::Config::default()
+    };
     let plat = accord_plat::Plat::open(&config, Box::new(|_, _| {})).expect("open");
     let mut d = Draw::new(plat.gl(), plat.size()).expect("draw");
     for frame in 0..3 {
@@ -13,11 +18,31 @@ fn main() {
         hud::wheel(&mut d, [190.0, 240.0], 150.0, &[(0, 1.0), (12, 0.5)]);
         let c = hud::cell_centre([190.0, 240.0], 150.0, 0);
         d.ring(c, 30.0 + 20.0 * frame as f32, 3.0, [0.4, 1.0, 0.4, 0.8]);
-        d.text([20.0, 440.0], 14.0, HUM, "Treaty, on Accord: lines of light.");
+        d.text(
+            [20.0, 440.0],
+            14.0,
+            HUM,
+            "Treaty, on Accord: lines of light.",
+        );
         let rows = [
-            hud::Row { key: "sound/palette.toml:call.level", value: 0.633, by_hand: false, integer: false },
-            hud::Row { key: "sound/palette.toml:call.ring", value: 4.37, by_hand: true, integer: false },
-            hud::Row { key: "sound/palette.toml:chord.voices", value: 8.0, by_hand: false, integer: true },
+            hud::Row {
+                key: "sound/palette.toml:call.level",
+                value: 0.633,
+                by_hand: false,
+                integer: false,
+            },
+            hud::Row {
+                key: "sound/palette.toml:call.ring",
+                value: 4.37,
+                by_hand: true,
+                integer: false,
+            },
+            hud::Row {
+                key: "sound/palette.toml:chord.voices",
+                value: 8.0,
+                by_hand: false,
+                integer: true,
+            },
         ];
         if frame == 2 {
             hud::bench(&mut d, &rows, 1);
@@ -33,7 +58,13 @@ fn main() {
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), w, h);
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
-    enc.write_header().expect("header").write_image_data(&pixels).expect("image");
-    let lit = pixels.chunks_exact(4).filter(|p| p[0] > 20 || p[1] > 20 || p[2] > 20).count();
+    enc.write_header()
+        .expect("header")
+        .write_image_data(&pixels)
+        .expect("image");
+    let lit = pixels
+        .chunks_exact(4)
+        .filter(|p| p[0] > 20 || p[1] > 20 || p[2] > 20)
+        .count();
     println!("wrote {out}: {w}x{h}, {lit} pixels lit");
 }

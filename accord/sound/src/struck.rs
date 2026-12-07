@@ -153,12 +153,17 @@ impl Struck {
                         self.retune(1.0);
                     } else {
                         let k = 1.0
-                            - (1.0 - self.rise_from) * libm::expf(-(self.risen as f32) / self.rise_tau);
+                            - (1.0 - self.rise_from)
+                                * libm::expf(-(self.risen as f32) / self.rise_tau);
                         self.retune(k);
                     }
                 }
                 self.risen = self.risen.wrapping_add(1);
-                let mut x = if self.mallet.is_active() { self.mallet.next_sample() } else { 0.0 };
+                let mut x = if self.mallet.is_active() {
+                    self.mallet.next_sample()
+                } else {
+                    0.0
+                };
                 if self.left > 0 {
                     let shape = if self.breath {
                         let phase = (self.len - self.left) as f32 / self.len as f32;
@@ -184,7 +189,11 @@ impl Struck {
         self.age += out.len() as u32;
         if self.age >= LISTEN {
             self.age = 0;
-            if self.left == 0 && !self.mallet.is_active() && self.rise_for == 0 && self.bank.is_silent() {
+            if self.left == 0
+                && !self.mallet.is_active()
+                && self.rise_for == 0
+                && self.bank.is_silent()
+            {
                 self.awake = false;
                 self.level = 0.0;
             }

@@ -66,7 +66,11 @@ impl Content {
                 hand.insert(key, number);
             }
         }
-        let mut content = Content { dir: dir.to_path_buf(), files, hand };
+        let mut content = Content {
+            dir: dir.to_path_buf(),
+            files,
+            hand,
+        };
         let keys: Vec<(String, f64)> = content.hand.iter().map(|(k, v)| (k.clone(), *v)).collect();
         for (key, value) in keys {
             content.apply(&key, value);
@@ -86,8 +90,13 @@ impl Content {
 
     /// A file as a typed value, with the hand's values applied.
     pub fn file<T: DeserializeOwned>(&self, name: &str) -> Result<T, String> {
-        let table = self.files.get(name).ok_or_else(|| format!("no content file {name}"))?;
-        Value::Table(table.clone()).try_into().map_err(|e| format!("{name}: {e}"))
+        let table = self
+            .files
+            .get(name)
+            .ok_or_else(|| format!("no content file {name}"))?;
+        Value::Table(table.clone())
+            .try_into()
+            .map_err(|e| format!("{name}: {e}"))
     }
 
     /// Every number in every file, in file order and then in the order the file writes them.
@@ -138,11 +147,19 @@ impl Content {
 
     /// Puts a value at a key. False if the key names no number.
     fn apply(&mut self, key: &str, value: f64) -> bool {
-        let Some((name, path)) = key.split_once(':') else { return false };
-        let Some(table) = self.files.get_mut(name) else { return false };
+        let Some((name, path)) = key.split_once(':') else {
+            return false;
+        };
+        let Some(table) = self.files.get_mut(name) else {
+            return false;
+        };
         let mut parts = path.split('.');
-        let Some(first) = parts.next() else { return false };
-        let Some(mut here) = table.get_mut(first) else { return false };
+        let Some(first) = parts.next() else {
+            return false;
+        };
+        let Some(mut here) = table.get_mut(first) else {
+            return false;
+        };
         for part in parts {
             here = match here {
                 Value::Table(t) => match t.get_mut(part) {
@@ -224,7 +241,8 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("accord-content-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("accord-content-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sound")).unwrap();
         std::fs::write(
@@ -259,10 +277,16 @@ mod tests {
     fn a_value_set_by_hand_is_kept_and_applied_on_the_next_load() {
         let dir = scratch("hand");
         let mut c = Content::load(&dir).unwrap();
-        c.set_by_hand("sound/palette.toml:family.bell.gain", 0.25).unwrap();
-        c.set_by_hand("sound/palette.toml:family.bell.modes", 6.4).unwrap();
-        c.set_by_hand("sound/palette.toml:family.bell.partials.1.0", 2.5).unwrap();
-        assert!(c.set_by_hand("sound/palette.toml:family.bell.name", 1.0).is_err());
+        c.set_by_hand("sound/palette.toml:family.bell.gain", 0.25)
+            .unwrap();
+        c.set_by_hand("sound/palette.toml:family.bell.modes", 6.4)
+            .unwrap();
+        c.set_by_hand("sound/palette.toml:family.bell.partials.1.0", 2.5)
+            .unwrap();
+        assert!(
+            c.set_by_hand("sound/palette.toml:family.bell.name", 1.0)
+                .is_err()
+        );
         assert!(c.set_by_hand("nowhere.toml:x", 1.0).is_err());
         c.save_hand().unwrap();
         let again = Content::load(&dir).unwrap();

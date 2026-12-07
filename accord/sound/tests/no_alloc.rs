@@ -32,7 +32,11 @@ static A: Counting = Counting;
 fn rendering_never_asks_for_memory_or_frees_it() {
     use accord_sound::{Message, engine};
     use sonido_theory::{Cell, Key, Note};
-    let content = accord_world::Content::load(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"))).unwrap();
+    let content = accord_world::Content::load(std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../content"
+    )))
+    .unwrap();
     let palette = accord_sound::Palette::from_content(&content).unwrap();
     let (mut control, mut voice) = engine(48_000, palette.clone());
     let day = Note::C;
@@ -40,9 +44,21 @@ fn rendering_never_asks_for_memory_or_frees_it() {
     let mut sample = 0u64;
     for step in 0..400u64 {
         // messages and new palettes are made on "the main thread", unarmed
-        let cell = if step % 2 == 0 { Cell::major((step % 12) as u8) } else { Cell::minor((step % 12) as u8) };
-        control.send(palette.chord(sample, Some(Key::C.chord_on(cell)), day, 1).into());
-        control.send(palette.call(sample + 64, Key::C.chord_on(cell).root, day, 2).into());
+        let cell = if step % 2 == 0 {
+            Cell::major((step % 12) as u8)
+        } else {
+            Cell::minor((step % 12) as u8)
+        };
+        control.send(
+            palette
+                .chord(sample, Some(Key::C.chord_on(cell)), day, 1)
+                .into(),
+        );
+        control.send(
+            palette
+                .call(sample + 64, Key::C.chord_on(cell).root, day, 2)
+                .into(),
+        );
         control.send(palette.hum(sample, step % 3 == 0, day, 3).into());
         control.send(Message::Event(accord_world::Event {
             at: sample,
@@ -65,5 +81,9 @@ fn rendering_never_asks_for_memory_or_frees_it() {
         control.tidy();
         sample += 128;
     }
-    assert_eq!(COUNT.load(Ordering::SeqCst), 0, "the sound thread asked for or freed memory");
+    assert_eq!(
+        COUNT.load(Ordering::SeqCst),
+        0,
+        "the sound thread asked for or freed memory"
+    );
 }

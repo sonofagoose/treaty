@@ -21,10 +21,10 @@ use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
 
 use crate::RATE;
 use crate::body::{Body, Legs};
+use crate::content::Content;
 use crate::garden::{Garden, Strike};
 use crate::solid::{self, Solid};
 use crate::spigot::{self, Spigot};
-use crate::content::Content;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -249,30 +249,71 @@ impl Hands {
     /// What is still held once a step has taken these hands' presses.
     #[must_use]
     pub fn held(self) -> Hands {
-        Hands { stick: self.stick, look: self.look, sprint: self.sprint, wheel: self.wheel, hum_held: self.hum_held, ..Hands::default() }
+        Hands {
+            stick: self.stick,
+            look: self.look,
+            sprint: self.sprint,
+            wheel: self.wheel,
+            hum_held: self.hum_held,
+            ..Hands::default()
+        }
     }
 }
 
 /// What the opening asks the sound for. The program turns each into Sonido's messages.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sound {
-    Call { at: u64, root: Note },
-    Hum { at: u64, on: bool },
-    Drip { at: u64, on: bool },
-    Drop { at: u64, one: bool },
-    Theme { at: u64, one: bool },
-    Chord { at: u64, chord: Option<Chord> },
-    Room { which: usize },
+    Call {
+        at: u64,
+        root: Note,
+    },
+    Hum {
+        at: u64,
+        on: bool,
+    },
+    Drip {
+        at: u64,
+        on: bool,
+    },
+    Drop {
+        at: u64,
+        one: bool,
+    },
+    Theme {
+        at: u64,
+        one: bool,
+    },
+    Chord {
+        at: u64,
+        chord: Option<Chord>,
+    },
+    Room {
+        which: usize,
+    },
     /// A thing answering, or Hum's body on the ground.
     Strike(Strike),
     /// The spigot's held tone (`gain` 0: silent).
-    Pipe { at: u64, note: Note, gain: f32 },
+    Pipe {
+        at: u64,
+        note: Note,
+        gain: f32,
+    },
     /// What of Hum's voice the world has opened: the third, once found.
-    Open { third: bool },
+    Open {
+        third: bool,
+    },
     /// Drip, awake on Hum's head, ticking the chord's pulse against the day's.
-    DripTick { at: u64, one: bool },
+    DripTick {
+        at: u64,
+        one: bool,
+    },
     /// The cave's ground singing a note, held (`gain` 0: quiet).
-    Ground { at: u64, slot: u8, note: Note, gain: f32 },
+    Ground {
+        at: u64,
+        slot: u8,
+        note: Note,
+        gain: f32,
+    },
 }
 
 impl Sound {
@@ -288,17 +329,37 @@ impl Sound {
             Sound::Theme { at, one } => Sound::Theme { at: at + by, one },
             Sound::Chord { at, chord } => Sound::Chord { at: at + by, chord },
             Sound::Room { which } => Sound::Room { which },
-            Sound::Strike(st) => Sound::Strike(Strike { at: st.at + by, ..st }),
-            Sound::Pipe { at, note, gain } => Sound::Pipe { at: at + by, note, gain },
+            Sound::Strike(st) => Sound::Strike(Strike {
+                at: st.at + by,
+                ..st
+            }),
+            Sound::Pipe { at, note, gain } => Sound::Pipe {
+                at: at + by,
+                note,
+                gain,
+            },
             Sound::Open { third } => Sound::Open { third },
             Sound::DripTick { at, one } => Sound::DripTick { at: at + by, one },
-            Sound::Ground { at, slot, note, gain } => Sound::Ground { at: at + by, slot, note, gain },
+            Sound::Ground {
+                at,
+                slot,
+                note,
+                gain,
+            } => Sound::Ground {
+                at: at + by,
+                slot,
+                note,
+                gain,
+            },
         }
     }
 }
 
 /// Hum's body as solids meet it: about as wide as he is drawn, and a metre tall.
-const HUM_BODY: solid::Body = solid::Body { reach: 0.42, tall: 1.0 };
+const HUM_BODY: solid::Body = solid::Body {
+    reach: 0.42,
+    tall: 1.0,
+};
 
 /// How far the eye keeps off a solid's skin, so that the screen's near edge never slices it.
 const EYE_CLEAR: f32 = 0.5;
@@ -481,7 +542,15 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, cave: Cave, now: u64) -> Opening {
+    pub fn new(
+        n: Numbers,
+        legs: Legs,
+        garden: Garden,
+        spigot: Spigot,
+        evening: Evening,
+        cave: Cave,
+        now: u64,
+    ) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -540,7 +609,11 @@ impl Opening {
 
     /// The note a call strikes: the chord's root in the Garden, the day's note before it.
     pub fn call_root(&self) -> Note {
-        if matches!(self.phase, Phase::Garden) { self.garden.chord().root } else { self.day }
+        if matches!(self.phase, Phase::Garden) {
+            self.garden.chord().root
+        } else {
+            self.day
+        }
     }
 
     /// The beats a minute of the day's pulse.
@@ -554,7 +627,13 @@ impl Opening {
         if phase == Phase::Close {
             self.close_from = [self.body.x, self.body.z];
         }
-        let say = |s: &str| if s.is_empty() { None } else { Some((s.to_string(), now)) };
+        let say = |s: &str| {
+            if s.is_empty() {
+                None
+            } else {
+                Some((s.to_string(), now))
+            }
+        };
         match phase {
             Phase::Hello => self.caption = say(&self.n.captions.hello),
             Phase::Who => self.caption = say(&self.n.captions.who),
@@ -597,7 +676,11 @@ impl Opening {
     /// The spout's mouth, where the drops leave and Drip hangs.
     pub fn mouth(&self) -> [f32; 3] {
         let f = self.foot();
-        [f[0], self.n.page.tall * 0.45 - 0.35, f[2] + self.n.page.spout_out]
+        [
+            f[0],
+            self.n.page.tall * 0.45 - 0.35,
+            f[2] + self.n.page.spout_out,
+        ]
     }
 
     /// Lays a point flat on the page as far as the page lies: its height becomes a way up the page.
@@ -614,7 +697,10 @@ impl Opening {
         if self.phase != Phase::Dark && hands.call {
             self.done.calls += 1;
             if !hands.sounded {
-                out.push(Sound::Call { at: now, root: self.call_root() });
+                out.push(Sound::Call {
+                    at: now,
+                    root: self.call_root(),
+                });
             }
             self.rings.push((now, [self.body.x, self.body.z]));
             if self.phase == Phase::Garden {
@@ -622,7 +708,8 @@ impl Opening {
                     self.yesterday.calls.push((now, [self.body.x, self.body.z]));
                 }
                 let mut answers = Vec::new();
-                self.garden.answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
+                self.garden
+                    .answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.phase {
@@ -702,8 +789,13 @@ impl Opening {
                 let r = (x * x + y * y).sqrt();
                 if r > 0.5 {
                     let a = libm::atan2f(x, -y).rem_euclid(core::f32::consts::TAU);
-                    let at = ((a / core::f32::consts::TAU * 12.0).round() as i32).rem_euclid(12) as u8;
-                    self.pointing = Some(if r > 0.85 { sonido_theory::Cell::major(at) } else { sonido_theory::Cell::minor(at) });
+                    let at =
+                        ((a / core::f32::consts::TAU * 12.0).round() as i32).rem_euclid(12) as u8;
+                    self.pointing = Some(if r > 0.85 {
+                        sonido_theory::Cell::major(at)
+                    } else {
+                        sonido_theory::Cell::minor(at)
+                    });
                 }
             }
             if hands.wheel_up {
@@ -734,7 +826,10 @@ impl Opening {
                 self.done.chords += 1;
             }
             if self.garden.cell != before {
-                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: Some(self.garden.chord()),
+                });
                 if !self.second {
                     self.day_chords.push(self.garden.cell);
                 }
@@ -746,7 +841,9 @@ impl Opening {
             // at the last rung, humming through a bar off the beat, Drip comes in anyway; a hum that
             // was already sounding when Hum came to the spot is counted from there
             if self.humming && !self.drip_singing && self.at_last_stroke() && now >= self.origin {
-                let k0 = *self.hum_bar_from.get_or_insert((now - self.origin) / self.beat.max(1) + 1);
+                let k0 = *self
+                    .hum_bar_from
+                    .get_or_insert((now - self.origin) / self.beat.max(1) + 1);
                 let k = k0 + u64::from(tm.hum_bar.max(1));
                 let on = self.origin + k * self.beat;
                 if now >= on {
@@ -755,7 +852,12 @@ impl Opening {
             }
             // Drip sings only the cadence at the pipe, on the lean and at home: turned anywhere else
             // his G would rub (under A minor, or F, the chord's A a whole tone above him)
-            if self.drip_singing && !matches!(Key::C.chord_degree(self.garden.cell), Some(Degree::Dominant | Degree::Tonic)) {
+            if self.drip_singing
+                && !matches!(
+                    Key::C.chord_degree(self.garden.cell),
+                    Some(Degree::Dominant | Degree::Tonic)
+                )
+            {
                 self.drip_lets_go(now, out);
             }
             // the spigot, worked with the chords
@@ -764,15 +866,37 @@ impl Opening {
             {
                 let (_, off) = self.nearest_beat(now);
                 let mut said = Vec::new();
-                self.spigot.step(near, Key::C.chord_degree(before), Key::C.chord_degree(self.garden.cell), self.drip_singing, now, off, self.day, &mut said);
+                self.spigot.step(
+                    near,
+                    Key::C.chord_degree(before),
+                    Key::C.chord_degree(self.garden.cell),
+                    self.drip_singing,
+                    now,
+                    off,
+                    self.day,
+                    &mut said,
+                );
                 for o in said {
                     match o {
-                        spigot::Out::Pipe { at, note, gain } => out.push(Sound::Pipe { at, note, gain }),
-                        spigot::Out::Knock { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Bar, note, gain, dull: 0.1, source: 91, ring: 0.0 })),
+                        spigot::Out::Pipe { at, note, gain } => {
+                            out.push(Sound::Pipe { at, note, gain })
+                        }
+                        spigot::Out::Knock { at, note, gain } => out.push(Sound::Strike(Strike {
+                            at,
+                            family: crate::event::Family::Bar,
+                            note,
+                            gain,
+                            dull: 0.1,
+                            source: 91,
+                            ring: 0.0,
+                        })),
                         spigot::Out::Third { at } => {
                             self.garden.third = true;
                             out.push(Sound::Open { third: true });
-                            out.push(Sound::Chord { at, chord: Some(self.garden.chord()) });
+                            out.push(Sound::Chord {
+                                at,
+                                chord: Some(self.garden.chord()),
+                            });
                             // the voices' fifth and the pipe's third ring a beat as a major chord,
                             // then Drip lets go: his part in the stroke is done
                             if self.drip_singing {
@@ -795,10 +919,18 @@ impl Opening {
             // Gameguy's follow: once the right stick rests, the view swings in behind where Hum
             // is going, faster the faster he goes; running at the screen leaves it where it is
             let v = self.n.view;
-            self.rested = if hands.look[0].abs() + hands.look[1].abs() > 0.1 { 0 } else { self.rested.saturating_add(1) };
+            self.rested = if hands.look[0].abs() + hands.look[1].abs() > 0.1 {
+                0
+            } else {
+                self.rested.saturating_add(1)
+            };
             let going = self.body.speed;
             let following = self.rested > v.follow_after && going > 0.5;
-            self.follow_in = if following { (self.follow_in + 1.0 / v.follow_ease_in.max(1) as f32).min(1.0) } else { 0.0 };
+            self.follow_in = if following {
+                (self.follow_in + 1.0 / v.follow_ease_in.max(1) as f32).min(1.0)
+            } else {
+                0.0
+            };
             if following {
                 let mut gap = self.body.face - self.look[0];
                 while gap > core::f32::consts::PI {
@@ -808,7 +940,11 @@ impl Opening {
                     gap += core::f32::consts::TAU;
                 }
                 let run = (going / self.legs.run_speed).min(1.0);
-                let rate = if hands.sprint { v.follow_sprint } else { v.follow_rate * run };
+                let rate = if hands.sprint {
+                    v.follow_sprint
+                } else {
+                    v.follow_rate * run
+                };
                 let e = ease(self.follow_in);
                 if gap.abs() < v.follow_within {
                     self.look[0] += gap * rate / 60.0 * e;
@@ -822,7 +958,11 @@ impl Opening {
             while self.origin + self.next_drop * self.beat <= now + self.beat {
                 let lands = self.origin + self.next_drop * self.beat;
                 let one = self.next_drop % 4 == 0;
-                self.drops.push(Drop { born: lands - self.beat, lands, one });
+                self.drops.push(Drop {
+                    born: lands - self.beat,
+                    lands,
+                    one,
+                });
                 out.push(Sound::Drop { at: lands, one });
                 self.next_drop += 1;
             }
@@ -831,14 +971,26 @@ impl Opening {
         // Drip's theme, from the moment the frame closes on him until he rides on Hum's head
         if matches!(
             self.phase,
-            Phase::Close | Phase::Hello | Phase::Who | Phase::AskCall | Phase::Called | Phase::What | Phase::Bar | Phase::AskHum | Phase::Humming | Phase::Inside
+            Phase::Close
+                | Phase::Hello
+                | Phase::Who
+                | Phase::AskCall
+                | Phase::Called
+                | Phase::What
+                | Phase::Bar
+                | Phase::AskHum
+                | Phase::Humming
+                | Phase::Inside
         ) {
             if self.next_theme == 0 {
                 self.next_theme = (now.saturating_sub(self.origin)) / self.beat + 1;
             }
             while self.origin + self.next_theme * self.beat <= now + self.beat / 2 {
                 let at = self.origin + self.next_theme * self.beat;
-                out.push(Sound::Theme { at, one: (self.next_theme + 4 - self.bar_one % 4) % 4 == 0 });
+                out.push(Sound::Theme {
+                    at,
+                    one: (self.next_theme + 4 - self.bar_one % 4) % 4 == 0,
+                });
                 self.next_theme += 1;
             }
         }
@@ -872,14 +1024,21 @@ impl Opening {
             Phase::Walk => {
                 let m = self.mouth();
                 let (dx, dz) = (self.body.x - m[0], self.body.z - m[2]);
-                if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within && self.body.speed < 0.5 && now > self.origin {
+                if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within
+                    && self.body.speed < 0.5
+                    && now > self.origin
+                {
                     self.go(Phase::Hang, now);
                 }
             }
             Phase::Hang if t >= tm.hang => self.go(Phase::Close, now),
             Phase::Close if t >= tm.close => self.go(Phase::Hello, now),
-            Phase::Hello if self.caption.is_none() || t >= self.n.captions.seconds => self.go(Phase::Who, now),
-            Phase::Who if self.caption.is_none() || t >= self.n.captions.seconds => self.go(Phase::AskCall, now),
+            Phase::Hello if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.go(Phase::Who, now)
+            }
+            Phase::Who if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.go(Phase::AskCall, now)
+            }
             Phase::Called if t >= tm.called => self.go(Phase::What, now),
             Phase::What if self.caption.is_none() || t >= self.n.captions.seconds => {
                 self.count = 0;
@@ -889,13 +1048,22 @@ impl Opening {
             Phase::Bar if self.count >= tm.bar => self.go(Phase::AskHum, now),
             // a bar hummed together lands on its own, on the beat after it: the home chord blooms
             // held through a bar off his beat, Drip comes to him on the beat after it
-            Phase::Humming if self.hum_bar_from.is_some_and(|k0| now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat) => {
+            Phase::Humming
+                if self.hum_bar_from.is_some_and(|k0| {
+                    now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat
+                }) =>
+            {
                 let k = self.hum_bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
                 let on = self.origin + k * self.beat;
                 self.join(k, on, now, out);
             }
             // the harmony first, a breath of it; then "Oh, you're in."; then the page stands
-            Phase::Inside if t >= tm.together && self.caption.is_none() && t < tm.together + tm.inside && !self.said_inside => {
+            Phase::Inside
+                if t >= tm.together
+                    && self.caption.is_none()
+                    && t < tm.together + tm.inside
+                    && !self.said_inside =>
+            {
                 self.said_inside = true;
                 if !self.n.captions.inside.is_empty() {
                     self.caption = Some((self.n.captions.inside.clone(), now));
@@ -916,17 +1084,29 @@ impl Opening {
                     self.go(Phase::Garden, now);
                 }
             }
-            Phase::Garden if self.in_well() && hands.under && self.garden.cell == sonido_theory::Cell::minor(0) => {
+            Phase::Garden
+                if self.in_well()
+                    && hands.under
+                    && self.garden.cell == sonido_theory::Cell::minor(0) =>
+            {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
                 self.descend_from = [self.body.x, self.body.z];
-                out.push(Sound::Chord { at: now, chord: None });
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: None,
+                });
                 // the ground's fifth rises to meet him from halfway down, once the Garden's room has
                 // mostly rung out (its C and the ground's E's twelfth, a B, rubbed a semitone apart)
                 let halfway = now + samples(self.cave.descend * 0.5);
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
-                        out.push(Sound::Ground { at: halfway, slot: 1 + i as u8, note, gain: self.cave.ground_gain });
+                        out.push(Sound::Ground {
+                            at: halfway,
+                            slot: 1 + i as u8,
+                            note,
+                            gain: self.cave.ground_gain,
+                        });
                     }
                 }
                 out.push(Sound::Room { which: 3 });
@@ -970,17 +1150,34 @@ impl Opening {
                     let at = self.song_from + b * 4 * self.beat;
                     let cell = chords[b as usize];
                     let chord = Key::C.chord_on(cell);
-                    out.push(Sound::Chord { at, chord: Some(chord) });
-                    out.push(Sound::Call { at, root: chord.root });
+                    out.push(Sound::Chord {
+                        at,
+                        chord: Some(chord),
+                    });
+                    out.push(Sound::Call {
+                        at,
+                        root: chord.root,
+                    });
                     out.push(Sound::DripTick { at, one: true });
                     for beat in 1..4 {
-                        out.push(Sound::DripTick { at: at + beat * self.beat, one: false });
+                        out.push(Sound::DripTick {
+                            at: at + beat * self.beat,
+                            one: false,
+                        });
                     }
                 }
-                out.push(Sound::Chord { at: self.song_from + bars * 4 * self.beat + 2 * self.beat, chord: None });
+                out.push(Sound::Chord {
+                    at: self.song_from + bars * 4 * self.beat + 2 * self.beat,
+                    chord: None,
+                });
                 self.go(Phase::Song, now);
             }
-            Phase::Song if now >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat => self.go(Phase::Night, now),
+            Phase::Song
+                if now
+                    >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat =>
+            {
+                self.go(Phase::Night, now)
+            }
             Phase::Night if t >= 3.0 => self.go(Phase::Dawn, now),
             Phase::Dawn if t >= self.cave.dawn => {
                 // the second evening: Hum by the pool, facing it, the water running past him down
@@ -993,7 +1190,10 @@ impl Opening {
                 self.look = [core::f32::consts::PI, 0.0];
                 self.second = true;
                 self.garden.cell = sonido_theory::Cell::major(0);
-                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: Some(self.garden.chord()),
+                });
                 self.go(Phase::Garden, now);
             }
             Phase::Descend if t >= self.cave.descend => {
@@ -1010,12 +1210,20 @@ impl Opening {
                 // back up the way he came: home again, the ground quiet, the Garden's room
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
-                        out.push(Sound::Ground { at: now, slot: 1 + i as u8, note, gain: 0.0 });
+                        out.push(Sound::Ground {
+                            at: now,
+                            slot: 1 + i as u8,
+                            note,
+                            gain: 0.0,
+                        });
                     }
                 }
                 self.tick_drip(false, now, out);
                 self.garden.cell = sonido_theory::Cell::major(0);
-                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: Some(self.garden.chord()),
+                });
                 out.push(Sound::Room { which: 1 });
                 self.go(Phase::Ascend, now);
             }
@@ -1088,7 +1296,10 @@ impl Opening {
         self.drip_joins(k, at, out);
         let home = Key::C.chord(Degree::Tonic);
         self.garden.cell = sonido_theory::Cell::major(0);
-        out.push(Sound::Chord { at: (self.origin + k * self.beat).max(at), chord: Some(home) });
+        out.push(Sound::Chord {
+            at: (self.origin + k * self.beat).max(at),
+            chord: Some(home),
+        });
         self.go(Phase::Inside, now);
     }
 
@@ -1110,7 +1321,9 @@ impl Opening {
     /// Whether Hum is at the pipe's last stroke: near it, on its last rung, the water not yet come.
     #[must_use]
     pub fn at_last_stroke(&self) -> bool {
-        self.near_spigot() && !self.spigot.flowing && self.spigot.rung + 1 >= self.spigot.n.ladder.len()
+        self.near_spigot()
+            && !self.spigot.flowing
+            && self.spigot.rung + 1 >= self.spigot.n.ladder.len()
     }
 
     /// Drip ticking the beat while he is `awake`, each tick sent half a beat ahead; asleep, silent.
@@ -1131,7 +1344,10 @@ impl Opening {
                 break;
             }
             if at + self.beat >= now {
-                out.push(Sound::DripTick { at, one: self.is_one(self.drip_next) });
+                out.push(Sound::DripTick {
+                    at,
+                    one: self.is_one(self.drip_next),
+                });
                 self.drip_ticked = at;
             }
             self.drip_next += 1;
@@ -1153,12 +1369,22 @@ impl Opening {
         if hands.jump && self.body.jump(f.jump_height, f.jump_air) {
             self.done.jumps += 1;
         }
-        if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25 {
+        if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25
+        {
             self.done.runs += 1;
         }
         let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
         let (x0, z0) = (self.body.x, self.body.z);
-        let landed = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity);
+        let landed = self.body.step_feeling(
+            &self.legs,
+            hands.stick,
+            hands.sprint,
+            self.look[0],
+            feel.speed,
+            feel.slide,
+            feel.pull,
+            gravity,
+        );
         // solids stop him: the step is pushed out of whatever it would end inside, and what it went
         // in with is taken away; a touch sounds the solid as it begins, as hard as he came
         let asked = [self.body.x - x0, self.body.z - z0];
@@ -1191,7 +1417,9 @@ impl Opening {
             out.push(Sound::Strike(Strike {
                 at: now,
                 family: crate::event::Family::Tone,
-                note: root.checked_down(sonido_theory::Note::OCTAVE).unwrap_or(root),
+                note: root
+                    .checked_down(sonido_theory::Note::OCTAVE)
+                    .unwrap_or(root),
                 gain: (speed / 60.0).min(0.08),
                 dull: 0.0,
                 source: 90,
@@ -1207,7 +1435,9 @@ impl Opening {
         if self.phase != Phase::Cave {
             return self.day;
         }
-        let Some(n) = self.cave_note(0) else { return self.day };
+        let Some(n) = self.cave_note(0) else {
+            return self.day;
+        };
         n.checked_down(self.day)
             .and_then(|r| r.checked_in_octave())
             .and_then(|r| self.day.checked_up(r))
@@ -1219,15 +1449,50 @@ impl Opening {
     #[must_use]
     pub fn solids(&self) -> Vec<Solid> {
         match self.phase {
-            Phase::Cave => self.cave.pillars.iter().map(|p| Solid { x: p[0], z: p[1], r: 1.4, y0: 0.0, y1: self.cave.pillar_height }).collect(),
+            Phase::Cave => self
+                .cave
+                .pillars
+                .iter()
+                .map(|p| Solid {
+                    x: p[0],
+                    z: p[1],
+                    r: 1.4,
+                    y0: 0.0,
+                    y1: self.cave.pillar_height,
+                })
+                .collect(),
             Phase::Garden if self.stand >= 0.99 => {
                 let f = self.foot();
                 let tall = self.n.page.tall;
                 vec![
-                    Solid { x: f[0], z: f[2], r: 0.9, y0: 0.0, y1: 0.7 * tall },
-                    Solid { x: f[0], z: f[2], r: 1.7, y0: 0.7 * tall, y1: 0.86 * tall },
-                    Solid { x: f[0], z: f[2], r: 0.18, y0: 0.86 * tall, y1: tall },
-                    Solid { x: f[0], z: f[2] + self.n.page.spout_out, r: 0.35, y0: 0.45 * tall, y1: 0.78 * tall },
+                    Solid {
+                        x: f[0],
+                        z: f[2],
+                        r: 0.9,
+                        y0: 0.0,
+                        y1: 0.7 * tall,
+                    },
+                    Solid {
+                        x: f[0],
+                        z: f[2],
+                        r: 1.7,
+                        y0: 0.7 * tall,
+                        y1: 0.86 * tall,
+                    },
+                    Solid {
+                        x: f[0],
+                        z: f[2],
+                        r: 0.18,
+                        y0: 0.86 * tall,
+                        y1: tall,
+                    },
+                    Solid {
+                        x: f[0],
+                        z: f[2] + self.n.page.spout_out,
+                        r: 0.35,
+                        y0: 0.45 * tall,
+                        y1: 0.78 * tall,
+                    },
                 ]
             }
             _ => Vec::new(),
@@ -1265,7 +1530,8 @@ impl Opening {
         if !self.drip_singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
             return 0.0;
         }
-        (now.saturating_sub(self.joined_at) as f32 / (self.beat as f32 * 0.5).max(1.0)).clamp(0.0, 1.0)
+        (now.saturating_sub(self.joined_at) as f32 / (self.beat as f32 * 0.5).max(1.0))
+            .clamp(0.0, 1.0)
     }
 
     /// Whether the beat `k` (counted from the origin) is the one of the bar Hum is making.
@@ -1276,7 +1542,10 @@ impl Opening {
 
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
     pub fn wheel_open(&self, now: u64) -> bool {
-        self.phase == Phase::Garden && self.wheel_since.is_some_and(|t| secs(now.saturating_sub(t)) >= self.n.view.wheel_after)
+        self.phase == Phase::Garden
+            && self
+                .wheel_since
+                .is_some_and(|t| secs(now.saturating_sub(t)) >= self.n.view.wheel_after)
     }
 
     /// The pool, where the groove ends: x and z.
@@ -1298,7 +1567,10 @@ impl Opening {
         match self.phase {
             Phase::River => full * ease(t / self.evening.river.max(0.1)),
             Phase::Island | Phase::Song | Phase::Night => full,
-            Phase::Dawn => full * (1.0 - ease(t / self.cave.dawn.max(0.1))) + 0.25 * ease(t / self.cave.dawn.max(0.1)),
+            Phase::Dawn => {
+                full * (1.0 - ease(t / self.cave.dawn.max(0.1)))
+                    + 0.25 * ease(t / self.cave.dawn.max(0.1))
+            }
             Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Cave => 0.0,
@@ -1312,7 +1584,8 @@ impl Opening {
 
     /// The bar of the song playing now, if it is playing.
     pub fn song_bar(&self, now: u64) -> Option<u64> {
-        (matches!(self.phase, Phase::Song) && now >= self.song_from).then(|| (now - self.song_from) / (4 * self.beat))
+        (matches!(self.phase, Phase::Song) && now >= self.song_from)
+            .then(|| (now - self.song_from) / (4 * self.beat))
     }
 
     /// The day's chords as eight bars: the chords he played, in order, spread over the bars, and
@@ -1323,7 +1596,11 @@ impl Opening {
         let played: Vec<sonido_theory::Cell> = self.day_chords.iter().copied().collect();
         let mut out = Vec::with_capacity(bars);
         for b in 0..bars - 1 {
-            out.push(if played.is_empty() { home } else { played[b * played.len() / (bars - 1)] });
+            out.push(if played.is_empty() {
+                home
+            } else {
+                played[b * played.len() / (bars - 1)]
+            });
         }
         out.push(home);
         out
@@ -1334,7 +1611,11 @@ impl Opening {
         if off > self.n.time.window || self.last_beat == Some(k) {
             return;
         }
-        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) { self.count + 1 } else { 1 };
+        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) {
+            self.count + 1
+        } else {
+            1
+        };
         if self.count == 1 {
             self.bar_one = k % 4;
         }
@@ -1349,7 +1630,11 @@ impl Opening {
             Some(from) if now >= from => {
                 let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);
                 let y = lip[1] + (head[1] - lip[1]) * t * t;
-                [lip[0] + (head[0] - lip[0]) * t, y, lip[2] + (head[2] - lip[2]) * t]
+                [
+                    lip[0] + (head[0] - lip[0]) * t,
+                    y,
+                    lip[2] + (head[2] - lip[2]) * t,
+                ]
             }
             _ => lip,
         }
@@ -1384,14 +1669,23 @@ impl Opening {
         // at first Hum is low on the page, the commotion above him; closing, the frame holds both
         // closing, it centres near Drip, Hum below him: `on_drip` of the way from Drip to Hum
         let cx = hum[0] + (lip[0] + (hum[0] - lip[0]) * page.on_drip - hum[0]) * closing;
-        let cz = (hum[1] - page.frame * 0.22) + (lip[2] + (hum[1] - lip[2]) * page.on_drip - (hum[1] - page.frame * 0.22)) * closing;
+        let cz = (hum[1] - page.frame * 0.22)
+            + (lip[2] + (hum[1] - lip[2]) * page.on_drip - (hum[1] - page.frame * 0.22)) * closing;
         let fov = page.fov.to_radians();
         let height = frame * 0.5 / libm::tanf(fov * 0.5);
-        let above = Eye { eye: [cx, height, cz + 0.001], look: [cx, 0.0, cz], up: [0.0, 0.0, -1.0], fov_deg: page.fov };
+        let above = Eye {
+            eye: [cx, height, cz + 0.001],
+            look: [cx, 0.0, cz],
+            up: [0.0, 0.0, -1.0],
+            fov_deg: page.fov,
+        };
         if self.stand <= 0.0 {
             return above;
         }
-        if matches!(self.phase, Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night | Phase::Dawn) {
+        if matches!(
+            self.phase,
+            Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night | Phase::Dawn
+        ) {
             let t = secs(now.saturating_sub(self.since));
             let rise = match self.phase {
                 Phase::Lie => ease(t / self.evening.lie.max(0.1)),
@@ -1410,7 +1704,10 @@ impl Opening {
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
         let gaze = match self.phase {
             Phase::Rise => v.reveal_look * self.stand,
-            Phase::Garden if !self.second => v.reveal_look * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1))),
+            Phase::Garden if !self.second => {
+                v.reveal_look
+                    * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1)))
+            }
             _ => 0.0,
         };
         let pitch = self.look[1] - gaze;
@@ -1421,22 +1718,42 @@ impl Opening {
         let rise = v.up + v.back * libm::sinf(pitch.max(0.0));
         let up_look = v.back * libm::tanf((-pitch).clamp(0.0, 1.2));
         let pull = v.run_back * self.view_run;
-        let back = [back[0] * (1.0 + pull / v.back.max(0.1)), 0.0, back[2] * (1.0 + pull / v.back.max(0.1))];
+        let back = [
+            back[0] * (1.0 + pull / v.back.max(0.1)),
+            0.0,
+            back[2] * (1.0 + pull / v.back.max(0.1)),
+        ];
         let rise = rise + v.run_up * self.view_run;
-        let wish = [self.body.x + back[0] + right[0], rise + self.body.y, self.body.z + back[2] + right[2]];
+        let wish = [
+            self.body.x + back[0] + right[0],
+            rise + self.body.y,
+            self.body.z + back[2] + right[2],
+        ];
         // never inside a solid nor behind one: pulled in along its line to Hum's middle
         let middle = [self.body.x, self.body.y + 0.6, self.body.z];
         let eye = solid::sight(&self.solids(), middle, wish, EYE_CLEAR);
         let behind = Eye {
             eye,
-            look: [self.body.x + right[0], v.look_height + up_look + self.body.y, self.body.z + right[2]],
+            look: [
+                self.body.x + right[0],
+                v.look_height + up_look + self.body.y,
+                self.body.z + right[2],
+            ],
             up: [0.0, 1.0, 0.0],
             fov_deg: v.fov + v.run_wider * self.view_run,
         };
         let k = self.stand;
-        let mix = |a: [f32; 3], b: [f32; 3]| [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+        let mix = |a: [f32; 3], b: [f32; 3]| {
+            [
+                a[0] + (b[0] - a[0]) * k,
+                a[1] + (b[1] - a[1]) * k,
+                a[2] + (b[2] - a[2]) * k,
+            ]
+        };
         let up = mix(above.up, behind.up);
-        let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-6);
+        let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2])
+            .sqrt()
+            .max(1e-6);
         Eye {
             eye: mix(above.eye, behind.eye),
             look: mix(above.look, behind.look),
@@ -1478,7 +1795,8 @@ mod tests {
     }
 
     fn drip_off(out: &[Sound]) -> bool {
-        out.iter().any(|s| matches!(s, Sound::Drip { on: false, .. }))
+        out.iter()
+            .any(|s| matches!(s, Sound::Drip { on: false, .. }))
     }
 
     #[test]
@@ -1489,8 +1807,18 @@ mod tests {
         let mut now = 20 * o.beat;
         while !o.drip_singing {
             now += 800;
-            o.step(&Hands { hum_held: true, ..Hands::default() }, now, &mut out);
-            assert!(now < 30 * o.beat, "Drip never came to a hum held at the pipe");
+            o.step(
+                &Hands {
+                    hum_held: true,
+                    ..Hands::default()
+                },
+                now,
+                &mut out,
+            );
+            assert!(
+                now < 30 * o.beat,
+                "Drip never came to a hum held at the pipe"
+            );
         }
     }
 
@@ -1500,18 +1828,60 @@ mod tests {
         let mut o = at_the_last_stroke();
         let mut out = Vec::new();
         let beat = 20 * o.beat;
-        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + 100, &mut out);
+        o.step(
+            &Hands {
+                hum_down: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + 100,
+            &mut out,
+        );
         assert!(o.drip_singing, "in on a drop, Drip joins");
         // turned under to A minor while he sings: he lets go rather than rub
-        o.step(&Hands { under: true, hum_held: true, ..Hands::default() }, beat + 900, &mut out);
-        assert!(!o.drip_singing && drip_off(&out), "off the cadence, Drip lets go");
+        o.step(
+            &Hands {
+                under: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + 900,
+            &mut out,
+        );
+        assert!(
+            !o.drip_singing && drip_off(&out),
+            "off the cadence, Drip lets go"
+        );
         // the stroke done: lean, in on a drop, home; the water comes and Drip lets go a beat later
         let mut o = at_the_last_stroke();
         let mut out = Vec::new();
-        o.step(&Hands { sharp: true, ..Hands::default() }, beat + 100, &mut out);
-        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat + 100, &mut out);
+        o.step(
+            &Hands {
+                sharp: true,
+                ..Hands::default()
+            },
+            beat + 100,
+            &mut out,
+        );
+        o.step(
+            &Hands {
+                hum_down: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + o.beat + 100,
+            &mut out,
+        );
         assert!(o.drip_singing);
-        o.step(&Hands { flat: true, hum_held: true, ..Hands::default() }, beat + o.beat + 900, &mut out);
+        o.step(
+            &Hands {
+                flat: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + o.beat + 900,
+            &mut out,
+        );
         assert!(o.spigot.flowing, "leaned, Drip in, home: the water");
         assert!(!o.drip_singing && drip_off(&out), "and Drip lets go");
     }
@@ -1523,21 +1893,60 @@ mod tests {
         o.origin = 0;
         let mut out = Vec::new();
         let beat = 12 * o.beat;
-        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + 100, &mut out);
+        o.step(
+            &Hands {
+                hum_down: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + 100,
+            &mut out,
+        );
         assert_eq!(o.phase, Phase::Inside);
         // let go at once: Drip holds the fifth through the moment
         out.clear();
-        o.step(&Hands { hum_up: true, ..Hands::default() }, beat + 900, &mut out);
-        assert!(o.drip_singing && !drip_off(&out), "Drip sings them in even after a tap");
+        o.step(
+            &Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            beat + 900,
+            &mut out,
+        );
+        assert!(
+            o.drip_singing && !drip_off(&out),
+            "Drip sings them in even after a tap"
+        );
         // a let-go and a fresh press in one step, R2 held after: still humming
         let mut o = opening();
         o.phase = Phase::AskHum;
         o.origin = 0;
-        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat / 2, &mut out);
+        o.step(
+            &Hands {
+                hum_down: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + o.beat / 2,
+            &mut out,
+        );
         assert_eq!(o.phase, Phase::Humming);
-        o.step(&Hands { hum_up: true, hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat + 100, &mut out);
+        o.step(
+            &Hands {
+                hum_up: true,
+                hum_down: true,
+                hum_held: true,
+                ..Hands::default()
+            },
+            beat + o.beat + 100,
+            &mut out,
+        );
         assert!(o.humming, "let go and pressed again: humming");
-        assert_eq!(o.phase, Phase::Inside, "and the fresh press, on the beat, is in");
+        assert_eq!(
+            o.phase,
+            Phase::Inside,
+            "and the fresh press, on the beat, is in"
+        );
     }
 
     #[test]
@@ -1553,7 +1962,14 @@ mod tests {
         o.body.x = p[0];
         o.body.z = p[1];
         let mut out = Vec::new();
-        o.step(&Hands { hum_held: true, ..Hands::default() }, 50 * o.beat, &mut out);
+        o.step(
+            &Hands {
+                hum_held: true,
+                ..Hands::default()
+            },
+            50 * o.beat,
+            &mut out,
+        );
         assert_eq!(o.phase, Phase::Lie);
         assert!(!o.drip_singing && drip_off(&out));
     }
@@ -1566,7 +1982,14 @@ mod tests {
         let mut out = Vec::new();
         // pressed half a beat off, and held
         let mut now = 10 * o.beat + o.beat / 2;
-        o.step(&Hands { hum_down: true, ..Hands::default() }, now, &mut out);
+        o.step(
+            &Hands {
+                hum_down: true,
+                ..Hands::default()
+            },
+            now,
+            &mut out,
+        );
         assert_eq!(o.phase, Phase::Humming);
         while o.phase == Phase::Humming {
             now += 800;
@@ -1581,8 +2004,20 @@ mod tests {
         o.phase = Phase::AskHum;
         o.origin = 0;
         let beat = 12 * o.beat;
-        o.step(&Hands { hum_down: true, hum_at: Some(beat + 200), ..Hands::default() }, beat + o.beat / 3, &mut out);
-        assert_eq!(o.phase, Phase::Inside, "judged at the press, not at the step");
+        o.step(
+            &Hands {
+                hum_down: true,
+                hum_at: Some(beat + 200),
+                ..Hands::default()
+            },
+            beat + o.beat / 3,
+            &mut out,
+        );
+        assert_eq!(
+            o.phase,
+            Phase::Inside,
+            "judged at the press, not at the step"
+        );
     }
 
     #[test]
@@ -1595,7 +2030,14 @@ mod tests {
         for k in 1..=4u64 {
             // a little after each beat, as a person's thumb comes
             let at = k * o.beat + late;
-            o.step(&Hands { call: true, ..Hands::default() }, at, &mut out);
+            o.step(
+                &Hands {
+                    call: true,
+                    ..Hands::default()
+                },
+                at,
+                &mut out,
+            );
             if k < 4 {
                 assert_eq!(o.marks(), Some((k as u32, o.n.time.bar)), "beat {k}");
             }
@@ -1618,21 +2060,33 @@ mod tests {
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
             let (c, sn) = (libm::cosf(o.look[0]), libm::sinf(o.look[0]));
-            let walk = Hands { stick: [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l], ..Hands::default() };
+            let walk = Hands {
+                stick: [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l],
+                ..Hands::default()
+            };
             o.step(&walk, 1_000_000 + k * 800, &mut out);
             let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
-            assert!((dx * dx + dz * dz).sqrt() >= 1.4 + 0.42 - 0.01, "inside the pillar at step {k}");
+            assert!(
+                (dx * dx + dz * dz).sqrt() >= 1.4 + 0.42 - 0.01,
+                "inside the pillar at step {k}"
+            );
         }
         // and he did come against it, and it sounded as he did
         let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
         assert!((dx * dx + dz * dz).sqrt() < 1.4 + 0.42 + 0.3);
-        assert!(out.iter().any(|s| matches!(s, Sound::Strike(st) if st.source == 91)));
+        assert!(
+            out.iter()
+                .any(|s| matches!(s, Sound::Strike(st) if st.source == 91))
+        );
         // the eye wishes to be behind him, which is inside the pillar: it is not
         o.body.x = p[0];
         o.body.z = p[1] - 2.3;
         let e = o.eye(2_000_000).eye;
         let (dx, dz) = (e[0] - p[0], e[2] - p[1]);
-        assert!((dx * dx + dz * dz).sqrt() >= 1.4 + 0.45, "the eye is in the pillar: {e:?}");
+        assert!(
+            (dx * dx + dz * dz).sqrt() >= 1.4 + 0.45,
+            "the eye is in the pillar: {e:?}"
+        );
         assert!(e[2] < p[1], "the eye went behind the pillar: {e:?}");
     }
 
@@ -1651,9 +2105,21 @@ mod tests {
             sounded: true,
             ..Hands::default()
         };
-        let later = Hands { stick: [0.5, 0.0], wheel: true, ..Hands::default() };
+        let later = Hands {
+            stick: [0.5, 0.0],
+            wheel: true,
+            ..Hands::default()
+        };
         let both = pressed.then(later);
-        assert!(both.call && both.hum_down && both.hum_up && both.flat && both.sharp && both.under && both.over);
+        assert!(
+            both.call
+                && both.hum_down
+                && both.hum_up
+                && both.flat
+                && both.sharp
+                && both.under
+                && both.over
+        );
         assert!(both.jump && both.wheel_up && both.sounded && both.wheel);
         assert_eq!(both.stick, [0.5, 0.0]);
         let after = both.held();
@@ -1668,9 +2134,16 @@ mod tests {
         assert_eq!(o.place_root(), Note::C);
         o.phase = Phase::Cave;
         // the cave's A, folded to just under the day's C: five sixths of it, so Drip's G is an E
-        assert_eq!(Some(o.place_root()), Note::from_ratio(5, 6).and_then(|r| Note::C.checked_up(r)));
+        assert_eq!(
+            Some(o.place_root()),
+            Note::from_ratio(5, 6).and_then(|r| Note::C.checked_up(r))
+        );
         // the ground is A and E, and the day's own note stands between them
-        let below = |n: Note| n.checked_down(Note::C).and_then(|r| r.fraction()).map(|(a, b)| a < b);
+        let below = |n: Note| {
+            n.checked_down(Note::C)
+                .and_then(|r| r.fraction())
+                .map(|(a, b)| a < b)
+        };
         assert_eq!(below(o.cave_note(0).unwrap()), Some(true));
         assert_eq!(below(o.cave_note(1).unwrap()), Some(false));
     }
@@ -1693,18 +2166,33 @@ mod tests {
                 now += 800;
             }
             let (from, to) = (6 * o.beat, 18 * o.beat);
-            let ticks: Vec<u64> = out.iter().filter_map(|s| match s {
-                Sound::DripTick { at, .. } if *at >= from && *at < to => Some(*at),
-                _ => None,
-            }).collect();
+            let ticks: Vec<u64> = out
+                .iter()
+                .filter_map(|s| match s {
+                    Sound::DripTick { at, .. } if *at >= from && *at < to => Some(*at),
+                    _ => None,
+                })
+                .collect();
             // never two on one beat, and every one on a beat
             assert!(ticks.iter().all(|at| at % o.beat == 0), "{ticks:?}");
             ticks.len()
         };
-        assert_eq!(ticks(sonido_theory::Cell::major(1), 2.0), 12, "the lean at the spigot: every beat");
-        assert_eq!(ticks(sonido_theory::Cell::major(11), 2.0), 12, "the lift at the spigot: every beat");
+        assert_eq!(
+            ticks(sonido_theory::Cell::major(1), 2.0),
+            12,
+            "the lean at the spigot: every beat"
+        );
+        assert_eq!(
+            ticks(sonido_theory::Cell::major(11), 2.0),
+            12,
+            "the lift at the spigot: every beat"
+        );
         assert_eq!(ticks(sonido_theory::Cell::major(0), 2.0), 0, "home: asleep");
-        assert_eq!(ticks(sonido_theory::Cell::major(1), 40.0), 0, "away from the spigot: asleep");
+        assert_eq!(
+            ticks(sonido_theory::Cell::major(1), 40.0),
+            0,
+            "away from the spigot: asleep"
+        );
     }
 
     #[test]
@@ -1723,18 +2211,45 @@ mod tests {
         for _ in 0..600 {
             let m = o.mouth();
             let dz = m[2] - o.body.z;
-            let stick = if dz.abs() > 2.0 { [0.0, dz.signum() * 0.6] } else { [0.0, 0.0] };
-            step(&mut o, Hands { stick, ..Hands::default() }, &mut out, &mut now);
+            let stick = if dz.abs() > 2.0 {
+                [0.0, dz.signum() * 0.6]
+            } else {
+                [0.0, 0.0]
+            };
+            step(
+                &mut o,
+                Hands {
+                    stick,
+                    ..Hands::default()
+                },
+                &mut out,
+                &mut now,
+            );
             if o.phase != Phase::Walk {
                 break;
             }
         }
-        assert_eq!(o.phase, Phase::Hang, "the drops stop when Hum stops by the pipe");
-        assert!(out.iter().any(|s| matches!(s, Sound::Drop { .. })), "drops fell");
+        assert_eq!(
+            o.phase,
+            Phase::Hang,
+            "the drops stop when Hum stops by the pipe"
+        );
+        assert!(
+            out.iter().any(|s| matches!(s, Sound::Drop { .. })),
+            "drops fell"
+        );
         while o.phase != Phase::AskCall {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
-        step(&mut o, Hands { call: true, ..Hands::default() }, &mut out, &mut now);
+        step(
+            &mut o,
+            Hands {
+                call: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
         assert_eq!(o.phase, Phase::Called);
         while o.phase != Phase::Bar {
             step(&mut o, Hands::default(), &mut out, &mut now);
@@ -1749,7 +2264,15 @@ mod tests {
             while now + 800 <= target {
                 step(&mut o, Hands::default(), &mut out, &mut now);
             }
-            step(&mut o, Hands { call: true, ..Hands::default() }, &mut out, &mut now);
+            step(
+                &mut o,
+                Hands {
+                    call: true,
+                    ..Hands::default()
+                },
+                &mut out,
+                &mut now,
+            );
         }
         assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
         // half a beat off his beat: Hum hums alone, and letting go, Drip asks again
@@ -1758,10 +2281,26 @@ mod tests {
         while now + 800 <= off {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
-        step(&mut o, Hands { hum_down: true, ..Hands::default() }, &mut out, &mut now);
+        step(
+            &mut o,
+            Hands {
+                hum_down: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
         assert_eq!(o.phase, Phase::Humming, "off the beat, Hum hums alone");
         assert!(!o.drip_singing);
-        step(&mut o, Hands { hum_up: true, ..Hands::default() }, &mut out, &mut now);
+        step(
+            &mut o,
+            Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
         assert_eq!(o.phase, Phase::AskHum);
         // in on his beat
         let (k, _) = o.nearest_beat(now);
@@ -1772,18 +2311,43 @@ mod tests {
         while now + 800 <= on {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
-        step(&mut o, Hands { hum_down: true, ..Hands::default() }, &mut out, &mut now);
+        step(
+            &mut o,
+            Hands {
+                hum_down: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
         // it came in on his beat: Drip sings with him at once, and they are in
         assert_eq!(o.phase, Phase::Inside, "in on Drip's beat, they are in");
         assert!(o.drip_singing);
-        assert!(out.iter().any(|s| matches!(s, Sound::Chord { chord: Some(_), .. })));
+        assert!(
+            out.iter()
+                .any(|s| matches!(s, Sound::Chord { chord: Some(_), .. }))
+        );
         // letting go after, Drip holds the fifth and sings them in, and lets go as the page stands
-        step(&mut o, Hands { hum_up: true, ..Hands::default() }, &mut out, &mut now);
+        step(
+            &mut o,
+            Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
         assert!(o.drip_singing, "Drip sings them in");
         while o.phase != Phase::Garden {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
-        assert!(!o.drip_singing && matches!(out.iter().rev().find(|s| matches!(s, Sound::Drip { .. })), Some(Sound::Drip { on: false, .. })));
+        assert!(
+            !o.drip_singing
+                && matches!(
+                    out.iter().rev().find(|s| matches!(s, Sound::Drip { .. })),
+                    Some(Sound::Drip { on: false, .. })
+                )
+        );
         assert_eq!(o.stand, 1.0);
         assert!(out.iter().any(|s| matches!(s, Sound::Room { .. })));
     }

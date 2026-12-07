@@ -46,7 +46,9 @@ pub fn keys_of(text: &str, name: &str) -> Option<Keys> {
 pub fn event_of(text: &str, name: &str) -> Option<u32> {
     let block = block_of(text, name)?;
     let handlers = block.lines().find_map(|l| l.strip_prefix("H: Handlers="))?;
-    handlers.split_whitespace().find_map(|h| h.strip_prefix("event")?.parse().ok())
+    handlers
+        .split_whitespace()
+        .find_map(|h| h.strip_prefix("event")?.parse().ok())
 }
 
 /// Which of SDL's joystick buttons a kernel code is: SDL counts the codes a joystick has from
@@ -67,7 +69,9 @@ mod tests {
     #[test]
     fn the_face_buttons_are_found_by_the_kernels_codes_as_the_purple_has_them() {
         let keys = keys_of(PURPLE, "GO-Super Gamepad").unwrap();
-        for code in [0x130, 0x131, 0x133, 0x134, 0x136, 0x137, 0x138, 0x139, 0x220, 0x223, 0x2c0, 0x2c4] {
+        for code in [
+            0x130, 0x131, 0x133, 0x134, 0x136, 0x137, 0x138, 0x139, 0x220, 0x223, 0x2c0, 0x2c4,
+        ] {
             assert!(keys.has(code), "{code:#x}");
         }
         assert!(!keys.has(0x132));

@@ -68,7 +68,9 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
             Sound::Drop { at, one } => out.push(palette.droplet(at, one, day, DROP_SOURCE).into()),
             Sound::Theme { at, one } => {
                 let t = o.n.theme;
-                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| day.checked_up(r)).unwrap_or(day);
+                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1])
+                    .and_then(|r| day.checked_up(r))
+                    .unwrap_or(day);
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
@@ -87,7 +89,9 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 // under the Garden, where everything stands a minor third lower, his fifth too
                 let t = o.n.theme;
                 let ground = o.place_root();
-                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| ground.checked_up(r)).unwrap_or(ground);
+                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1])
+                    .and_then(|r| ground.checked_up(r))
+                    .unwrap_or(ground);
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
@@ -122,7 +126,12 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 ring: 0.0,
                 dull: 0.0,
             })),
-            Sound::Ground { at, slot, note, gain } => out.push(Message::Event(Event {
+            Sound::Ground {
+                at,
+                slot,
+                note,
+                gain,
+            } => out.push(Message::Event(Event {
                 at,
                 what: What::Tone,
                 family: Family::OpenPipe,
@@ -133,7 +142,10 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 ring: 0.0,
                 dull: 0.0,
             })),
-            Sound::Open { third } => out.push(Message::Open(accord_sound::palette::Open { third, seventh: false })),
+            Sound::Open { third } => out.push(Message::Open(accord_sound::palette::Open {
+                third,
+                seventh: false,
+            })),
             Sound::Room { which } => {
                 *palette = palette.in_room(which);
                 out.push(Message::Palette(Box::new(palette.clone())));
@@ -168,11 +180,21 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let y = top * (1.0 - f * f);
         let a = k as f32 * 2.4;
         let (x, z) = (0.25 * a.cos(), 0.25 * a.sin());
-        d.line3([x, y, z], [x, (y + 1.4).min(top), z], 0.1, with(DRIP, 0.75 * fade));
+        d.line3(
+            [x, y, z],
+            [x, (y + 1.4).min(top), z],
+            0.1,
+            with(DRIP, 0.75 * fade),
+        );
     }
     for k in 0..3 {
         let f = (tt * 0.8 + k as f32 / 3.0) % 1.0;
-        d.ground_ring([0.0, 0.02, 0.0], 0.4 + 1.8 * f, 0.06, with(DRIP, 0.6 * (1.0 - f) * fade));
+        d.ground_ring(
+            [0.0, 0.02, 0.0],
+            0.4 + 1.8 * f,
+            0.06,
+            with(DRIP, 0.6 * (1.0 - f) * fade),
+        );
     }
     // the pillars: black stone, edged in the cave's A and E, which wake on them as the room rings
     // with what Hum sings and calls into it
@@ -181,23 +203,53 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let call = levels.get(CALL);
     let (bx, bz) = (o.body.x, o.body.z);
     let ring_of = |n: Option<sonido_theory::Note>| n.map_or(0, |n| i32::from(n.cell()));
-    let (a_colour, e_colour) = (colour_of(ring_of(o.cave_note(0))), colour_of(ring_of(o.cave_note(1))));
-    let stone_light = (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(KNOCK_SOURCE)).min(0.8) * fade;
+    let (a_colour, e_colour) = (
+        colour_of(ring_of(o.cave_note(0))),
+        colour_of(ring_of(o.cave_note(1))),
+    );
+    let stone_light =
+        (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(KNOCK_SOURCE)).min(0.8) * fade;
     for p in &c.pillars {
         let (x, z) = (p[0], p[1]);
         solid::stalk(d, [x, 0.0, z], [x, c.pillar_height, z], 1.4, 10, &|p| p);
         for k in 0..4 {
             let a = k as f32 * std::f32::consts::FRAC_PI_2 + 0.3;
             let edge = if k % 2 == 0 { a_colour } else { e_colour };
-            d.line3([x + 1.4 * a.cos(), 0.0, z + 1.4 * a.sin()], [x + 1.4 * a.cos(), c.pillar_height, z + 1.4 * a.sin()], 0.06, with(edge, stone_light));
+            d.line3(
+                [x + 1.4 * a.cos(), 0.0, z + 1.4 * a.sin()],
+                [x + 1.4 * a.cos(), c.pillar_height, z + 1.4 * a.sin()],
+                0.06,
+                with(edge, stone_light),
+            );
         }
     }
     // the ground sings A and E round Hum's feet, each ring in its note's colour and as far out as
     // it is low; his own note, when he hums it, lights the ring between them
-    d.ground_ring([bx, 0.02, bz], 3.3, 0.07, with(colour_of(ring_of(o.cave_note(0))), (0.2 + 5.0 * ground).min(0.9) * fade));
-    d.ground_ring([bx, 0.02, bz], 2.5, 0.07, with(colour_of(ring_of(o.cave_note(1))), (0.2 + 5.0 * ground).min(0.9) * fade));
+    d.ground_ring(
+        [bx, 0.02, bz],
+        3.3,
+        0.07,
+        with(
+            colour_of(ring_of(o.cave_note(0))),
+            (0.2 + 5.0 * ground).min(0.9) * fade,
+        ),
+    );
+    d.ground_ring(
+        [bx, 0.02, bz],
+        2.5,
+        0.07,
+        with(
+            colour_of(ring_of(o.cave_note(1))),
+            (0.2 + 5.0 * ground).min(0.9) * fade,
+        ),
+    );
     if o.humming || hum > 0.002 {
-        d.ground_ring([bx, 0.02, bz], 2.9, 0.09, with(colour_of(ring_of(Some(o.day))), (8.0 * hum).min(1.0) * fade));
+        d.ground_ring(
+            [bx, 0.02, bz],
+            2.9,
+            0.09,
+            with(colour_of(ring_of(Some(o.day))), (8.0 * hum).min(1.0) * fade),
+        );
     }
     // the pools: still water keeping yesterday, played as it was, each from a third of the way
     // further on; the last few seconds of Hum's path behind him bright, the rest faint
@@ -209,18 +261,32 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
     let extent = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1.0);
     let mid = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
-    let root_of = |cell: sonido_theory::Cell| i32::from(sonido_theory::Key::C.chord_on(cell).root.cell());
+    let root_of =
+        |cell: sonido_theory::Cell| i32::from(sonido_theory::Key::C.chord_on(cell).root.cell());
     let rate = u64::from(RATE);
     for (i, pool) in c.pools.iter().enumerate() {
-        d.ground_ring([pool[0], 0.02, pool[1]], c.pool_radius, 0.12, with(DRIP, 0.6 * fade));
+        d.ground_ring(
+            [pool[0], 0.02, pool[1]],
+            c.pool_radius,
+            0.12,
+            with(DRIP, 0.6 * fade),
+        );
         if y.path.len() < 2 {
             continue;
         }
         let r = c.pool_radius * 0.85;
-        let at = |p: [f32; 2]| [pool[0] + (p[0] - mid[0]) / extent * 2.0 * r, 0.04, pool[1] + (p[1] - mid[1]) / extent * 2.0 * r];
+        let at = |p: [f32; 2]| {
+            [
+                pool[0] + (p[0] - mid[0]) / extent * 2.0 * r,
+                0.04,
+                pool[1] + (p[1] - mid[1]) / extent * 2.0 * r,
+            ]
+        };
         let (first, last) = (y.path[0].0, y.path[y.path.len() - 1].0);
         let span = (last - first).max(1);
-        let ghost = first + (now.saturating_sub(o.cave_since) + i as u64 * span / c.pools.len().max(1) as u64) % span;
+        let ghost = first
+            + (now.saturating_sub(o.cave_since) + i as u64 * span / c.pools.len().max(1) as u64)
+                % span;
         let stride = (y.path.len() / 150).max(1);
         let mut j = 0;
         while j + 1 < y.path.len() {
@@ -228,7 +294,12 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
             let (a_at, a, cell) = y.path[j];
             let fresh = a_at <= ghost && ghost - a_at < 4 * rate;
             let light = if fresh { 0.95 } else { 0.35 };
-            d.line3(at(a), at(y.path[k].1), if fresh { 0.09 } else { 0.06 }, with(colour_of(root_of(cell)), light * fade));
+            d.line3(
+                at(a),
+                at(y.path[k].1),
+                if fresh { 0.09 } else { 0.06 },
+                with(colour_of(root_of(cell)), light * fade),
+            );
             j = k;
         }
         let g = y.path.partition_point(|p| p.0 <= ghost).saturating_sub(1);
@@ -236,7 +307,12 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         for &(call, p) in &y.calls {
             if call <= ghost && ghost - call < 2 * rate {
                 let s = (ghost - call) as f32 / (2 * rate) as f32;
-                d.ground_ring(at(p), 0.2 + 1.4 * s, 0.05, with(colour_of(root_of(y.path[g].2)), 0.8 * (1.0 - s) * fade));
+                d.ground_ring(
+                    at(p),
+                    0.2 + 1.4 * s,
+                    0.05,
+                    with(colour_of(root_of(y.path[g].2)), 0.8 * (1.0 - s) * fade),
+                );
             }
         }
     }
@@ -257,7 +333,11 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let t = &g.things;
     for i in 0..t.len() {
         let kind = g.kinds[t.kind[i]].1;
-        let flash = if now >= t.rang[i] && t.rang[i] > 0 { (-((now - t.rang[i]) as f32 / RATE as f32) * 2.5).exp() } else { 0.0 };
+        let flash = if now >= t.rang[i] && t.rang[i] > 0 {
+            (-((now - t.rang[i]) as f32 / RATE as f32) * 2.5).exp()
+        } else {
+            0.0
+        };
         let light = (t.light[i] + 1.2 * flash).min(1.6) * (0.06 + 0.94 * o.stand) * dusk;
         let c = with(colour_of(i32::from(t.cell[i])), light);
         let top_y = t.tall[i] + t.rise[i];
@@ -268,7 +348,11 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let head = t.head[i] * (1.0 + 0.15 * flash);
         for k in 0..petals {
             let a = k as f32 / petals as f32 * std::f32::consts::TAU;
-            let tip = [t.x[i] + head * a.cos(), top_y + head * 0.25, t.z[i] + head * a.sin()];
+            let tip = [
+                t.x[i] + head * a.cos(),
+                top_y + head * 0.25,
+                t.z[i] + head * a.sin(),
+            ];
             d.line3(lay(top), lay(tip), 0.25, c);
         }
     }
@@ -284,7 +368,13 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let pipe_level = levels.get(PIPE_SOURCE);
     // its knock, a stroke's or Hum's coming against it, lights it as it sounds
     let knock_level = levels.get(KNOCK_SOURCE);
-    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand + 10.0 * pipe_level + 12.0 * knock_level).min(1.0);
+    let lit = (0.08
+        + 0.55 * near * awake
+        + 1.5 * call_level
+        + 0.9 * o.stand
+        + 10.0 * pipe_level
+        + 12.0 * knock_level)
+        .min(1.0);
     let brass = with(colour_of(0), lit * dusk.max(0.3));
     let at = |h: f32| [f[0], tall * h, f[2]];
     let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];
@@ -302,10 +392,21 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         for k in 0..n {
             let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-            d.line3(lay([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]), lay([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]), 0.08, colour);
+            d.line3(
+                lay([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]),
+                lay([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]),
+                0.08,
+                colour,
+            );
         }
     };
-    for (h, r) in [(0.0, 0.9), (0.7, 0.9), (0.7, 1.7), (0.86, 1.7), (0.86, 0.18)] {
+    for (h, r) in [
+        (0.0, 0.9),
+        (0.7, 0.9),
+        (0.7, 1.7),
+        (0.86, 1.7),
+        (0.86, 0.18),
+    ] {
         ring(d, at(h), r, brass);
     }
     // the handle: a wheel on its stem, raised by the lift and brought down by home
@@ -318,7 +419,12 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let groove = o.spigot.groove;
     if groove > 0.0 {
         let end = [landing[0], 0.02, landing[2] + 26.0];
-        d.line3(lay(landing), lay(end), 0.5 + 0.8 * groove, with(DRIP, 0.12 + 0.35 * groove));
+        d.line3(
+            lay(landing),
+            lay(end),
+            0.5 + 0.8 * groove,
+            with(DRIP, 0.12 + 0.35 * groove),
+        );
     }
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
@@ -332,25 +438,58 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let depth = o.cave.well_depth;
         for k in 0..12 {
             let f = (tt * 0.35 + k as f32 / 12.0) % 1.0;
-            d.ground_ring([pool[0], -0.2 - depth * f, pool[1]], o.cave.well_radius * (1.0 - 0.45 * f.sqrt()), 0.08, with(DRIP, 0.8 * (1.0 - f) * dusk.max(0.3)));
+            d.ground_ring(
+                [pool[0], -0.2 - depth * f, pool[1]],
+                o.cave.well_radius * (1.0 - 0.45 * f.sqrt()),
+                0.08,
+                with(DRIP, 0.8 * (1.0 - f) * dusk.max(0.3)),
+            );
         }
         for k in 0..10 {
             let a = k as f32 / 10.0 * std::f32::consts::TAU;
-            let (x, z) = (pool[0] + 1.08 * o.cave.well_radius * a.cos(), pool[1] + 1.08 * o.cave.well_radius * a.sin());
+            let (x, z) = (
+                pool[0] + 1.08 * o.cave.well_radius * a.cos(),
+                pool[1] + 1.08 * o.cave.well_radius * a.sin(),
+            );
             d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(HUM, 0.1));
         }
     }
     if o.stand > 0.5 {
-        d.ground_ring([pool[0], 0.02, pool[1]], ev.pool_radius, 0.15, with(DRIP, if flowing { 0.7 } else { 0.1 }));
-        d.line3(lay([pool[0], 0.02, pool[1] + ev.pool_radius]), lay([pool[0], 0.02, landing[2] + ev.lake]), 0.4, with(DRIP, if flowing { 0.25 } else { 0.06 }));
-        d.ground_ring([island[0], 0.02, island[1]], ev.island - ev.lake, 0.3, with(DRIP, 0.22));
-        d.ground_ring([island[0], 0.03, island[1]], ev.island_radius, 0.15, with(HUM, 0.3));
+        d.ground_ring(
+            [pool[0], 0.02, pool[1]],
+            ev.pool_radius,
+            0.15,
+            with(DRIP, if flowing { 0.7 } else { 0.1 }),
+        );
+        d.line3(
+            lay([pool[0], 0.02, pool[1] + ev.pool_radius]),
+            lay([pool[0], 0.02, landing[2] + ev.lake]),
+            0.4,
+            with(DRIP, if flowing { 0.25 } else { 0.06 }),
+        );
+        d.ground_ring(
+            [island[0], 0.02, island[1]],
+            ev.island - ev.lake,
+            0.3,
+            with(DRIP, 0.22),
+        );
+        d.ground_ring(
+            [island[0], 0.03, island[1]],
+            ev.island_radius,
+            0.15,
+            with(HUM, 0.3),
+        );
         let post_lit = match o.song_bar(now) {
             Some(b) if b + 1 >= u64::from(ev.bars) => 1.0,
             Some(_) => 0.4,
             None => 0.15,
         };
-        d.line3([island[0], 0.0, island[1]], [island[0], 6.0, island[1]], 0.2, with(colour_of(0), post_lit));
+        d.line3(
+            [island[0], 0.0, island[1]],
+            [island[0], 6.0, island[1]],
+            0.2,
+            with(colour_of(0), post_lit),
+        );
     }
     if night > 0.0 {
         let mut seed = 0x2545_f491_u32;
@@ -369,22 +508,62 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let reach = (t * 4.0).min(ev.lake);
         let mut z = (t * 3.0) % 1.5;
         while z < reach {
-            d.line3(lay([landing[0] - 0.2, 0.03, landing[2] + z]), lay([landing[0] + 0.2, 0.03, landing[2] + z + 0.7]), 0.3, with(DRIP, 0.9));
+            d.line3(
+                lay([landing[0] - 0.2, 0.03, landing[2] + z]),
+                lay([landing[0] + 0.2, 0.03, landing[2] + z + 0.7]),
+                0.3,
+                with(DRIP, 0.9),
+            );
             z += 1.5;
         }
-        d.line3(lay([landing[0], m_ground(o)[2], landing[2]]), lay(landing), 0.25, with(DRIP, 0.9));
+        d.line3(
+            lay([landing[0], m_ground(o)[2], landing[2]]),
+            lay(landing),
+            0.25,
+            with(DRIP, 0.9),
+        );
     }
     for k in 0..4 {
         let t = k as f32 * std::f32::consts::FRAC_PI_2;
         let (cx, cz) = (t.cos(), t.sin());
-        d.line3(lay([f[0] + 0.9 * cx, 0.0, f[2] + 0.9 * cz]), lay([f[0] + 0.9 * cx, tall * 0.7, f[2] + 0.9 * cz]), 0.08, brass);
-        d.line3(lay([f[0] + 1.7 * cx, tall * 0.7, f[2] + 1.7 * cz]), lay([f[0] + 1.7 * cx, tall * 0.86, f[2] + 1.7 * cz]), 0.08, brass);
+        d.line3(
+            lay([f[0] + 0.9 * cx, 0.0, f[2] + 0.9 * cz]),
+            lay([f[0] + 0.9 * cx, tall * 0.7, f[2] + 0.9 * cz]),
+            0.08,
+            brass,
+        );
+        d.line3(
+            lay([f[0] + 1.7 * cx, tall * 0.7, f[2] + 1.7 * cz]),
+            lay([f[0] + 1.7 * cx, tall * 0.86, f[2] + 1.7 * cz]),
+            0.08,
+            brass,
+        );
     }
     for dx in [-0.35, 0.35] {
-        d.line3(lay([f[0] + dx, tall * 0.78 + 0.35, f[2]]), lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]), 0.08, brass);
-        d.line3(lay([f[0] + dx, tall * 0.78 - 0.35, f[2]]), lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]), 0.08, brass);
-        d.line3(lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]), lay([f[0] + dx, tall * 0.45, spout_end[2] + 0.35]), 0.08, brass);
-        d.line3(lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]), lay([f[0] + dx, tall * 0.45, spout_end[2] - 0.35]), 0.08, brass);
+        d.line3(
+            lay([f[0] + dx, tall * 0.78 + 0.35, f[2]]),
+            lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]),
+            0.08,
+            brass,
+        );
+        d.line3(
+            lay([f[0] + dx, tall * 0.78 - 0.35, f[2]]),
+            lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]),
+            0.08,
+            brass,
+        );
+        d.line3(
+            lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]),
+            lay([f[0] + dx, tall * 0.45, spout_end[2] + 0.35]),
+            0.08,
+            brass,
+        );
+        d.line3(
+            lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]),
+            lay([f[0] + dx, tall * 0.45, spout_end[2] - 0.35]),
+            0.08,
+            brass,
+        );
     }
     ring(d, spout_low, 0.35, brass);
     // the drops: a spark falling from the mouth, landing on the beat with a ring
@@ -396,7 +575,12 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         if now < drop.lands {
             let t = (now - drop.born) as f32 / (drop.lands - drop.born).max(1) as f32;
             let y = m[1] * (1.0 - t * t);
-            d.line3(lay([m[0], y, m[2]]), lay([m[0], (y + 0.5).min(m[1]), m[2]]), 0.18, DRIP);
+            d.line3(
+                lay([m[0], y, m[2]]),
+                lay([m[0], (y + 0.5).min(m[1]), m[2]]),
+                0.18,
+                DRIP,
+            );
         } else {
             let s = (now - drop.lands) as f32 / (RATE as f32 * 0.5);
             let r = 0.2 + if drop.one { 2.2 } else { 1.5 } * s;
@@ -409,7 +593,14 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
 /// over it (not while a page is laid over the world).
 pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let e = o.eye(now);
-    d.set_camera(Some(Camera { eye: e.eye, look: e.look, up: e.up, fov_y: e.fov_deg.to_radians(), near: 0.3, far: 600.0 }));
+    d.set_camera(Some(Camera {
+        eye: e.eye,
+        look: e.look,
+        up: e.up,
+        fov_y: e.fov_deg.to_radians(),
+        near: 0.3,
+        far: 600.0,
+    }));
     let lay = |p: [f32; 3]| o.lay(p);
     let awake = o.awake(now);
     let hum_level = levels.get(HUM_SOURCE);
@@ -438,7 +629,11 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         } else {
             1.0
         };
-        let swell = if o.phase == Phase::Hang { ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0) } else { 1.0 };
+        let swell = if o.phase == Phase::Hang {
+            ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0)
+        } else {
+            1.0
+        };
         // while he asks, he is the one to look at: larger, and every beat ripples out of him the way
         // the drops rippled when they landed, wider on the one of the bar Hum is making
         let asking = asking(o.phase);
@@ -449,22 +644,50 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             let one = o.is_one(k);
             let at = lay(p);
             let grow = if one { 3.2 } else { 2.2 };
-            d.ground_ring([at[0], 0.01, at[2]], 0.5 + grow * bp, if one { 0.09 } else { 0.06 }, with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)));
+            d.ground_ring(
+                [at[0], 0.01, at[2]],
+                0.5 + grow * bp,
+                if one { 0.09 } else { 0.06 },
+                with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)),
+            );
         }
         let asleep = o.phase == Phase::Garden && !o.drip_awake;
-        let glow = if asleep { 0.35 } else { (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0) };
+        let glow = if asleep {
+            0.35
+        } else {
+            (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0)
+        };
         for k in 0..12 {
             let t0 = k as f32 / 12.0 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / 12.0 * std::f32::consts::TAU;
-            d.line3(lay([p[0] + r * t0.cos(), p[1] + r * t0.sin(), p[2]]), lay([p[0] + r * t1.cos(), p[1] + r * t1.sin(), p[2]]), 0.06, with(DRIP, glow));
+            d.line3(
+                lay([p[0] + r * t0.cos(), p[1] + r * t0.sin(), p[2]]),
+                lay([p[0] + r * t1.cos(), p[1] + r * t1.sin(), p[2]]),
+                0.06,
+                with(DRIP, glow),
+            );
         }
-        d.line3(lay([p[0], p[1] + r, p[2]]), lay([p[0], p[1] + r * 1.9, p[2]]), 0.06, with(DRIP, glow));
+        d.line3(
+            lay([p[0], p[1] + r, p[2]]),
+            lay([p[0], p[1] + r * 1.9, p[2]]),
+            0.06,
+            with(DRIP, glow),
+        );
     }
     // Hum: bone-white, his light breathing with his sound
     let light = awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45));
     let hc = with(HUM, light);
-    let lying = matches!(o.phase, Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night);
-    let lie_k = if o.phase == Phase::Lie { ((now - o.since) as f32 / (RATE as f32 * ev.lie)).min(1.0) } else if lying { 1.0 } else { 0.0 };
+    let lying = matches!(
+        o.phase,
+        Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night
+    );
+    let lie_k = if o.phase == Phase::Lie {
+        ((now - o.since) as f32 / (RATE as f32 * ev.lie)).min(1.0)
+    } else if lying {
+        1.0
+    } else {
+        0.0
+    };
     // lying down: his height turns into a length along the water, as the page laid things flat
     let lay = |p: [f32; 3]| {
         let q = lay(p);
@@ -472,23 +695,47 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             return q;
         }
         let a = lie_k * std::f32::consts::FRAC_PI_2;
-        [q[0], 0.25 + (q[1] - 0.25) * a.cos(), q[2] + (q[1] - 0.25) * a.sin()]
+        [
+            q[0],
+            0.25 + (q[1] - 0.25) * a.cos(),
+            q[2] + (q[1] - 0.25) * a.sin(),
+        ]
     };
     for (y, r) in [(0.02, 0.35), (0.5, 0.42), (1.0, 0.3)] {
         let n = 16;
         for k in 0..n {
             let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-            d.line3(lay([bx + r * t0.cos(), y + by, bz + r * t0.sin()]), lay([bx + r * t1.cos(), y + by, bz + r * t1.sin()]), 0.05, hc);
+            d.line3(
+                lay([bx + r * t0.cos(), y + by, bz + r * t0.sin()]),
+                lay([bx + r * t1.cos(), y + by, bz + r * t1.sin()]),
+                0.05,
+                hc,
+            );
         }
     }
     for k in 0..4 {
         let t = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
-        d.line3(lay([bx + 0.35 * t.cos(), 0.02 + by, bz + 0.35 * t.sin()]), lay([bx + 0.3 * t.cos(), 1.0 + by, bz + 0.3 * t.sin()]), 0.05, hc);
+        d.line3(
+            lay([bx + 0.35 * t.cos(), 0.02 + by, bz + 0.35 * t.sin()]),
+            lay([bx + 0.3 * t.cos(), 1.0 + by, bz + 0.3 * t.sin()]),
+            0.05,
+            hc,
+        );
     }
     let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
-    d.line3(lay([bx, 0.5 + by, bz]), lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]), 0.05, hc);
-    d.ground_ring([bx, 0.01 + by.min(0.0), bz], 1.3, 0.05, with(HUM, 0.12 * awake));
+    d.line3(
+        lay([bx, 0.5 + by, bz]),
+        lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]),
+        0.05,
+        hc,
+    );
+    d.ground_ring(
+        [bx, 0.01 + by.min(0.0), bz],
+        1.3,
+        0.05,
+        with(HUM, 0.12 * awake),
+    );
     // humming together: the shape of the fifth they sing, three by two, blooming on the page between
     // them over half a beat from the moment Drip comes in
     let through = o.hum_through(now);
@@ -503,7 +750,11 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let glow = (0.5 + 5.0 * (hum_level + levels.get(DRIP_SOURCE))).min(1.0);
         let point = |j: usize| {
             let th = j as f32 / n as f32 * std::f32::consts::TAU;
-            [c[0] + wide * (3.0 * th + turn).sin(), 0.02, c[2] + span * (2.0 * th).sin()]
+            [
+                c[0] + wide * (3.0 * th + turn).sin(),
+                0.02,
+                c[2] + span * (2.0 * th).sin(),
+            ]
         };
         for j in 0..shown {
             d.line3(point(j), point(j + 1), 0.05, with(DRIP, glow));
@@ -513,22 +764,43 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let garden = o.phase == Phase::Garden;
     let reach = g.kinds.first().map_or(34.0, |k| k.1.reach);
     let speed = g.faces.sound_speed;
-    let span = if garden { (RATE as f32 * reach / speed) as u64 } else { (RATE as f32 * 2.6) as u64 };
+    let span = if garden {
+        (RATE as f32 * reach / speed) as u64
+    } else {
+        (RATE as f32 * 2.6) as u64
+    };
     let root = i32::from(g.chord().root.cell());
     for &(at, p) in &o.rings {
         if now < at || now - at > span {
             continue;
         }
         let t = (now - at) as f32 / span as f32;
-        let r = if garden { 0.6 + reach * t } else { 0.6 + 14.0 * t };
-        d.ground_ring([p[0], 0.02, p[1]], r, if garden { 0.25 } else { 0.12 }, with(colour_of(if garden { root } else { 0 }), (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)));
+        let r = if garden {
+            0.6 + reach * t
+        } else {
+            0.6 + 14.0 * t
+        };
+        d.ground_ring(
+            [p[0], 0.02, p[1]],
+            r,
+            if garden { 0.25 } else { 0.12 },
+            with(
+                colour_of(if garden { root } else { 0 }),
+                (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t),
+            ),
+        );
     }
     if let Some(b) = o.song_bar(now) {
         let chords = o.song_chords();
         let bar = (b as usize).min(chords.len() - 1);
         let into = ((now - o.origin) % (4 * o.beat)) as f32 / (4 * o.beat) as f32;
         let root = i32::from(sonido_theory::Key::C.chord_on(chords[bar]).root.cell());
-        d.ground_ring([island[0], 0.05, island[1]], ev.island_radius + 40.0 * into, 0.6, with(colour_of(root), 0.9 * (1.0 - into)));
+        d.ground_ring(
+            [island[0], 0.05, island[1]],
+            ev.island_radius + 40.0 * into,
+            0.6,
+            with(colour_of(root), 0.9 * (1.0 - into)),
+        );
     }
     // the whole wheel, while R1 is held: the day's chords lit, the chord under Hum brightest, the
     // cell the right stick points at ringed
@@ -558,16 +830,34 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     // glowing to be held), and under him the marks of the bar being made
     let (w, h) = d.size();
     let (w, h) = (w as f32, h as f32);
-    let by_drip = if o.drip_shown() && o.stand < 0.01 { d.project(o.lay(o.drip(now))) } else { None };
-    let anchor = by_drip.map_or([w * 0.5, h * 0.3], |a| [a[0].clamp(w * 0.25, w * 0.75), a[1].clamp(h * 0.18, h * 0.7)]);
+    let by_drip = if o.drip_shown() && o.stand < 0.01 {
+        d.project(o.lay(o.drip(now)))
+    } else {
+        None
+    };
+    let anchor = by_drip.map_or([w * 0.5, h * 0.3], |a| {
+        [
+            a[0].clamp(w * 0.25, w * 0.75),
+            a[1].clamp(h * 0.18, h * 0.7),
+        ]
+    });
     d.set_camera(None);
     if let Some((text, since)) = &o.caption {
         let s = (now.saturating_sub(*since)) as f32 / RATE as f32;
         let fade = (s / 0.3).min(1.0) * ((o.n.captions.seconds - s) / 0.4).clamp(0.0, 1.0);
         let size = 17.0;
         let tw = Draw::text_width(size, text);
-        let y = if by_drip.is_some() { (anchor[1] - 78.0).max(h * 0.04) } else { h * 0.82 };
-        d.text([((anchor[0] - tw * 0.5).clamp(12.0, w - tw - 12.0)), y], size, with(DRIP, fade), text);
+        let y = if by_drip.is_some() {
+            (anchor[1] - 78.0).max(h * 0.04)
+        } else {
+            h * 0.82
+        };
+        d.text(
+            [((anchor[0] - tw * 0.5).clamp(12.0, w - tw - 12.0)), y],
+            size,
+            with(DRIP, fade),
+            text,
+        );
     }
     let shoulder = match o.phase {
         Phase::AskCall | Phase::Bar => Some(accord_draw::hud::Control::R1),
@@ -577,7 +867,11 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     // the handheld and the marks stand to the right of the spigot, clear of its outline
     let side = [(anchor[0] + w * 0.25).min(w - 70.0), anchor[1]];
     if let Some(c) = shoulder {
-        let bp = if now >= o.origin { o.beat_part(now) } else { 1.0 };
+        let bp = if now >= o.origin {
+            o.beat_part(now)
+        } else {
+            1.0
+        };
         // both flash on Drip's beat: a call and a hum are each judged where they come in
         let glow = (-bp * 5.0).exp();
         let scale = 0.55;
@@ -590,7 +884,12 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         };
         let size = 13.0;
         let lw = Draw::text_width(size, label);
-        d.text([(side[0] - lw * 0.5).min(w - lw - 8.0), side[1] + 44.0], size, with(accord_draw::hud::LIT, 0.55 + 0.45 * glow), label);
+        d.text(
+            [(side[0] - lw * 0.5).min(w - lw - 8.0), side[1] + 44.0],
+            size,
+            with(accord_draw::hud::LIT, 0.55 + 0.45 * glow),
+            label,
+        );
     }
     if let Some((done, of)) = o.marks() {
         let of = of.max(1);
@@ -609,7 +908,16 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
 
 /// Whether Drip is asking something of Hum: the bar of calls and the hum together.
 fn asking(p: Phase) -> bool {
-    matches!(p, Phase::AskCall | Phase::Called | Phase::What | Phase::Bar | Phase::AskHum | Phase::Humming | Phase::Inside)
+    matches!(
+        p,
+        Phase::AskCall
+            | Phase::Called
+            | Phase::What
+            | Phase::Bar
+            | Phase::AskHum
+            | Phase::Humming
+            | Phase::Inside
+    )
 }
 
 /// Plays the opening through, as the world's test does: walks up to the pipe, answers Drip, calls

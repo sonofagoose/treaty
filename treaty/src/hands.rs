@@ -33,11 +33,19 @@ impl Script {
             edges.push((step, button, down));
         }
         edges.sort_by_key(|e| e.0);
-        Ok(Script { edges, held: Buttons::NONE, next: 0 })
+        Ok(Script {
+            edges,
+            held: Buttons::NONE,
+            next: 0,
+        })
     }
 
     pub fn empty() -> Script {
-        Script { edges: Vec::new(), held: Buttons::NONE, next: 0 }
+        Script {
+            edges: Vec::new(),
+            held: Buttons::NONE,
+            next: 0,
+        }
     }
 
     /// The hands at this step.
@@ -55,6 +63,11 @@ impl Script {
             }
             self.next += 1;
         }
-        Input { held: self.held, pressed, released, ..Input::default() }
+        Input {
+            held: self.held,
+            pressed,
+            released,
+            ..Input::default()
+        }
     }
 }

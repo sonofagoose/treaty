@@ -59,7 +59,17 @@ impl Body {
     /// it into the world (0 on the page, the view's yaw when standing). `speed`, `slide` and `pull`
     /// are what the chord makes of the body; `gravity` is home's. Returns the speed of a landing.
     #[allow(clippy::too_many_arguments)]
-    pub fn step_feeling(&mut self, legs: &Legs, stick: [f32; 2], sprint: bool, yaw: f32, speed: f32, slide: f32, pull: f32, gravity: f32) -> Option<f32> {
+    pub fn step_feeling(
+        &mut self,
+        legs: &Legs,
+        stick: [f32; 2],
+        sprint: bool,
+        yaw: f32,
+        speed: f32,
+        slide: f32,
+        pull: f32,
+        gravity: f32,
+    ) -> Option<f32> {
         let mut l = *legs;
         l.run_speed *= speed;
         l.sprint_speed *= speed;
@@ -86,8 +96,13 @@ impl Body {
         let size = (stick[0] * stick[0] + stick[1] * stick[1]).sqrt();
         let mut want = 0.0;
         if size > legs.stick_dead {
-            let push = ((size - legs.stick_dead) / (legs.stick_full - legs.stick_dead)).clamp(0.0, 1.0);
-            let top = if sprint { legs.sprint_speed } else { legs.run_speed };
+            let push =
+                ((size - legs.stick_dead) / (legs.stick_full - legs.stick_dead)).clamp(0.0, 1.0);
+            let top = if sprint {
+                legs.sprint_speed
+            } else {
+                legs.run_speed
+            };
             want = libm::powf(push, legs.stick_power) * top;
             // the stick's way in the world: up is up the page, turned by the view
             let (c, s) = (libm::cosf(yaw), libm::sinf(yaw));
@@ -104,8 +119,11 @@ impl Body {
             let rate = if self.speed < 2.0 {
                 legs.turn_slow
             } else {
-                let k = ((self.speed - legs.run_speed) / (legs.sprint_speed - legs.run_speed).max(0.001)).clamp(0.0, 1.0);
-                let radius = legs.turn_radius_run + (legs.turn_radius_sprint - legs.turn_radius_run) * k;
+                let k = ((self.speed - legs.run_speed)
+                    / (legs.sprint_speed - legs.run_speed).max(0.001))
+                .clamp(0.0, 1.0);
+                let radius =
+                    legs.turn_radius_run + (legs.turn_radius_sprint - legs.turn_radius_run) * k;
                 self.speed / radius.max(0.1)
             };
             let most = rate * dt;
@@ -116,7 +134,11 @@ impl Body {
             if self.speed < quick {
                 self.speed += (quick - self.speed) * legs.go_ease;
             } else {
-                let climb = if self.speed >= legs.run_speed { legs.sprint_climb } else { legs.run_climb };
+                let climb = if self.speed >= legs.run_speed {
+                    legs.sprint_climb
+                } else {
+                    legs.run_climb
+                };
                 self.speed = (self.speed + climb * dt).min(want);
             }
         } else {

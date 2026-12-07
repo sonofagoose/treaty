@@ -19,7 +19,10 @@ pub use presses::{Edge, Presses};
 
 /// Seconds on the monotonic clock, the one the kernel stamps presses with.
 pub fn now() -> f64 {
-    let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    let mut ts = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
     // SAFETY: clock_gettime writes one timespec, which `ts` is.
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut ts) };
     ts.tv_sec as f64 + ts.tv_nsec as f64 * 1e-9
@@ -67,15 +70,35 @@ impl Buttons {
     /// The name of a single button, as the bench and the logs say it.
     pub fn name(self) -> &'static str {
         const NAMES: [&str; 16] = [
-            "bottom", "right", "left", "top", "L1", "L2", "R1", "R2", "L3", "R3", "up", "down", "dpad-left",
-            "dpad-right", "start", "select",
+            "bottom",
+            "right",
+            "left",
+            "top",
+            "L1",
+            "L2",
+            "R1",
+            "R2",
+            "L3",
+            "R3",
+            "up",
+            "down",
+            "dpad-left",
+            "dpad-right",
+            "start",
+            "select",
         ];
-        if self.0.count_ones() == 1 { NAMES[self.0.trailing_zeros() as usize] } else { "?" }
+        if self.0.count_ones() == 1 {
+            NAMES[self.0.trailing_zeros() as usize]
+        } else {
+            "?"
+        }
     }
 
     /// A single button by its name, as scripted hands write it.
     pub fn named(name: &str) -> Option<Buttons> {
-        (0..16).map(|i| Buttons(1 << i)).find(|b| b.name().eq_ignore_ascii_case(name))
+        (0..16)
+            .map(|i| Buttons(1 << i))
+            .find(|b| b.name().eq_ignore_ascii_case(name))
     }
 }
 
@@ -124,7 +147,12 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Config {
-        Config { headless: false, windowed: false, rate: 48_000, audio_frames: 128 }
+        Config {
+            headless: false,
+            windowed: false,
+            rate: 48_000,
+            audio_frames: 128,
+        }
     }
 }
 
@@ -148,7 +176,9 @@ unsafe extern "C" fn audio_callback(user: *mut c_void, stream: *mut u8, len: c_i
         let mut param: libc::sched_param = unsafe { std::mem::zeroed() };
         param.sched_priority = 30;
         // SAFETY: asks for real-time priority for this thread (0); the parameter outlives the call.
-        state.realtime = i32::from(unsafe { libc::sched_setscheduler(0, libc::SCHED_FIFO, &raw const param) } == 0);
+        state.realtime = i32::from(
+            unsafe { libc::sched_setscheduler(0, libc::SCHED_FIFO, &raw const param) } == 0,
+        );
     }
     let began = now();
     let floats = usize::try_from(len).unwrap_or(0) / 4;
@@ -156,7 +186,9 @@ unsafe extern "C" fn audio_callback(user: *mut c_void, stream: *mut u8, len: c_i
     let out = unsafe { std::slice::from_raw_parts_mut(stream.cast::<f32>(), floats) };
     let first = state.played.load(Ordering::Relaxed);
     (state.fill)(out, first);
-    state.played.store(first + (floats / 2) as u64, Ordering::Release);
+    state
+        .played
+        .store(first + (floats / 2) as u64, Ordering::Release);
     let us = ((now() - began) * 1e6) as u32;
     if us > state.slowest_us.load(Ordering::Relaxed) {
         state.slowest_us.store(us, Ordering::Relaxed);
@@ -227,18 +259,27 @@ impl Plat {
         let flags = if config.headless {
             sdl::INIT_VIDEO | sdl::INIT_EVENTS
         } else {
-            sdl::INIT_VIDEO | sdl::INIT_AUDIO | sdl::INIT_JOYSTICK | sdl::INIT_GAMECONTROLLER | sdl::INIT_EVENTS
+            sdl::INIT_VIDEO
+                | sdl::INIT_AUDIO
+                | sdl::INIT_JOYSTICK
+                | sdl::INIT_GAMECONTROLLER
+                | sdl::INIT_EVENTS
         };
         // SAFETY: SDL_Init with known flags, once, before any other SDL call but hints.
         if unsafe { (sdl.Init)(flags) } != 0 {
             // SAFETY: GetError returns SDL's own last message.
-            return Err(format!("SDL_Init: {}", sdl::text(unsafe { (sdl.GetError)() })));
+            return Err(format!(
+                "SDL_Init: {}",
+                sdl::text(unsafe { (sdl.GetError)() })
+            ));
         }
         let windowed = config.windowed || config.headless;
         let (window, context, screen_hz) = open_window(&sdl, windowed, &mut said)?;
         // SAFETY: the context is current on this thread, and SDL returns its GL functions by name.
         let gl = unsafe {
-            glow::Context::from_loader_function_cstr(|name: &CStr| (sdl.GL_GetProcAddress)(name.as_ptr()).cast_const())
+            glow::Context::from_loader_function_cstr(|name: &CStr| {
+                (sdl.GL_GetProcAddress)(name.as_ptr()).cast_const()
+            })
         };
         let (mut w, mut h) = (0, 0);
         // SAFETY: writes two ints, which live across the call.
@@ -247,13 +288,20 @@ impl Plat {
             use glow::HasContext;
             // SAFETY: plain queries of the current context.
             let (renderer, version) = unsafe {
-                (gl.get_parameter_string(glow::RENDERER), gl.get_parameter_string(glow::VERSION))
+                (
+                    gl.get_parameter_string(glow::RENDERER),
+                    gl.get_parameter_string(glow::VERSION),
+                )
             };
             // SAFETY: SDL's own string.
             let driver = sdl::text(unsafe { (sdl.GetCurrentVideoDriver)() });
             said.push(format!("video: {driver}, {w}x{h}, {renderer} / {version}"));
         }
-        let pad = if config.headless { None } else { open_pad(&sdl, &mut said) };
+        let pad = if config.headless {
+            None
+        } else {
+            open_pad(&sdl, &mut said)
+        };
         let played = Arc::new(AtomicU64::new(0));
         let slowest_us = Arc::new(AtomicU32::new(0));
         let mut plat = Plat {
@@ -298,15 +346,28 @@ impl Plat {
             callback: Some(audio_callback),
             userdata: (&raw mut *state).cast(),
         };
-        let mut have = sdl::AudioSpec { callback: None, userdata: std::ptr::null_mut(), ..want };
+        let mut have = sdl::AudioSpec {
+            callback: None,
+            userdata: std::ptr::null_mut(),
+            ..want
+        };
         // SAFETY: both specs live across the call; the callback's state is boxed and kept in self
         // until the device is closed.
         let device = unsafe {
-            (self.sdl.OpenAudioDevice)(std::ptr::null(), 0, &raw const want, &raw mut have, sdl::AUDIO_ALLOW_SAMPLES_CHANGE)
+            (self.sdl.OpenAudioDevice)(
+                std::ptr::null(),
+                0,
+                &raw const want,
+                &raw mut have,
+                sdl::AUDIO_ALLOW_SAMPLES_CHANGE,
+            )
         };
         if device == 0 {
             // SAFETY: SDL's own message.
-            self.said.push(format!("sound: none ({})", sdl::text(unsafe { (self.sdl.GetError)() })));
+            self.said.push(format!(
+                "sound: none ({})",
+                sdl::text(unsafe { (self.sdl.GetError)() })
+            ));
             return;
         }
         // SAFETY: SDL's own string.
@@ -445,7 +506,14 @@ impl Plat {
         if self.quit_hold > 30 {
             quit = true;
         }
-        Input { held, pressed, released, left, right, quit }
+        Input {
+            held,
+            pressed,
+            released,
+            left,
+            right,
+            quit,
+        }
     }
 
     /// Gameguy's keys, for playing on a laptop.
@@ -460,29 +528,31 @@ impl Plat {
         let keys = unsafe { std::slice::from_raw_parts(state, n as usize) };
         let down = |code: usize| keys.get(code).is_some_and(|&k| k != 0);
         for (code, bit) in [
-            (8, Buttons::R1),                         // E: call
-            (21, Buttons::R2),                        // R: sing
-            (20, Buttons::L1),                        // Q
-            (29, Buttons::L2),                        // Z
-            (44, Buttons::BOTTOM),                    // space: jump
-            (225, Buttons::RIGHT),                    // left shift: dash
-            (229, Buttons::RIGHT),                    // right shift
-            (9, Buttons::LEFT),                       // F: strike
-            (10, Buttons::TOP),                       // G: take hold
-            (43, Buttons::START),                     // tab
-            (42, Buttons::SELECT),                    // backspace
-            (41, Buttons::SELECT | Buttons::START),   // escape: both, to quit
-            (30, Buttons::DPAD_UP),                   // 1
-            (31, Buttons::DPAD_DOWN),                 // 2
-            (32, Buttons::DPAD_LEFT),                 // 3
-            (33, Buttons::DPAD_RIGHT),                // 4
-            (23, Buttons::R3),                        // T
+            (8, Buttons::R1),                       // E: call
+            (21, Buttons::R2),                      // R: sing
+            (20, Buttons::L1),                      // Q
+            (29, Buttons::L2),                      // Z
+            (44, Buttons::BOTTOM),                  // space: jump
+            (225, Buttons::RIGHT),                  // left shift: dash
+            (229, Buttons::RIGHT),                  // right shift
+            (9, Buttons::LEFT),                     // F: strike
+            (10, Buttons::TOP),                     // G: take hold
+            (43, Buttons::START),                   // tab
+            (42, Buttons::SELECT),                  // backspace
+            (41, Buttons::SELECT | Buttons::START), // escape: both, to quit
+            (30, Buttons::DPAD_UP),                 // 1
+            (31, Buttons::DPAD_DOWN),               // 2
+            (32, Buttons::DPAD_LEFT),               // 3
+            (33, Buttons::DPAD_RIGHT),              // 4
+            (23, Buttons::R3),                      // T
         ] {
             if down(code) {
                 *held |= bit;
             }
         }
-        let pair = |plus: usize, minus: usize| f32::from(u8::from(down(plus))) - f32::from(u8::from(down(minus)));
+        let pair = |plus: usize, minus: usize| {
+            f32::from(u8::from(down(plus))) - f32::from(u8::from(down(minus)))
+        };
         if left[0] == 0.0 && left[1] == 0.0 {
             *left = [pair(7, 4), pair(22, 26)]; // D and A, S and W
         }
@@ -527,7 +597,11 @@ impl Plat {
             self.clock.work / n * 1000.0,
             self.clock.work_most * 1000.0
         );
-        self.clock = FrameClock { last_swap: self.clock.last_swap, since: Some(Instant::now()), ..FrameClock::default() };
+        self.clock = FrameClock {
+            last_swap: self.clock.last_swap,
+            since: Some(Instant::now()),
+            ..FrameClock::default()
+        };
         Some(line)
     }
 }
@@ -554,11 +628,19 @@ impl Drop for Plat {
 /// A full-screen (or 640x480 windowed) GL ES 3 window, vsynced, switched to the display's mode
 /// nearest 60 Hz when full screen (the world steps sixty times a second). Returns the window, its
 /// context and the refresh rate of the mode it is in.
-fn open_window(sdl: &sdl::Sdl, windowed: bool, said: &mut Vec<String>) -> Result<(*mut c_void, *mut c_void, f32), String> {
+fn open_window(
+    sdl: &sdl::Sdl,
+    windowed: bool,
+    said: &mut Vec<String>,
+) -> Result<(*mut c_void, *mut c_void, f32), String> {
     let mut desktop = sdl::DisplayMode::zeroed();
     // SAFETY: writes one display mode into `desktop`.
     let have_desktop = unsafe { (sdl.GetDesktopDisplayMode)(0, &raw mut desktop) } == 0;
-    let (width, height) = if !windowed && have_desktop && desktop.w > 0 { (desktop.w, desktop.h) } else { (640, 480) };
+    let (width, height) = if !windowed && have_desktop && desktop.w > 0 {
+        (desktop.w, desktop.h)
+    } else {
+        (640, 480)
+    };
     // SAFETY: GL attributes are plain settings, set before the window is made.
     unsafe {
         (sdl.GL_ResetAttributes)();
@@ -579,11 +661,21 @@ fn open_window(sdl: &sdl::Sdl, windowed: bool, said: &mut Vec<String>) -> Result
     let title = cs("Treaty");
     // SAFETY: a NUL-terminated title and plain numbers.
     let window = unsafe {
-        (sdl.CreateWindow)(title.as_ptr(), sdl::WINDOWPOS_CENTERED, sdl::WINDOWPOS_CENTERED, width, height, flags)
+        (sdl.CreateWindow)(
+            title.as_ptr(),
+            sdl::WINDOWPOS_CENTERED,
+            sdl::WINDOWPOS_CENTERED,
+            width,
+            height,
+            flags,
+        )
     };
     if window.is_null() {
         // SAFETY: SDL's own message.
-        return Err(format!("no window: {}", sdl::text(unsafe { (sdl.GetError)() })));
+        return Err(format!(
+            "no window: {}",
+            sdl::text(unsafe { (sdl.GetError)() })
+        ));
     }
     // SAFETY: the window was just made with OpenGL.
     let context = unsafe { (sdl.GL_CreateContext)(window) };
@@ -599,7 +691,11 @@ fn open_window(sdl: &sdl::Sdl, windowed: bool, said: &mut Vec<String>) -> Result
         (sdl.GL_MakeCurrent)(window, context);
         (sdl.ShowCursor)(0);
     }
-    let mut hz = if have_desktop { desktop.refresh_rate as f32 } else { 0.0 };
+    let mut hz = if have_desktop {
+        desktop.refresh_rate as f32
+    } else {
+        0.0
+    };
     if !windowed && have_desktop {
         // The panel's system starts at 58.5 Hz; the world steps sixty times a second, so the mode
         // nearest sixty is taken, as Gameguy takes it.
@@ -612,7 +708,11 @@ fn open_window(sdl: &sdl::Sdl, windowed: bool, said: &mut Vec<String>) -> Result
             if unsafe { (sdl.GetDisplayMode)(0, m, &raw mut mode) } != 0 {
                 continue;
             }
-            if mode.w != desktop.w || mode.h != desktop.h || mode.refresh_rate < 59 || mode.refresh_rate > 61 {
+            if mode.w != desktop.w
+                || mode.h != desktop.h
+                || mode.refresh_rate < 59
+                || mode.refresh_rate > 61
+            {
                 continue;
             }
             if best.is_none_or(|b| (mode.refresh_rate - 60).abs() < (b.refresh_rate - 60).abs()) {
@@ -627,11 +727,18 @@ fn open_window(sdl: &sdl::Sdl, windowed: bool, said: &mut Vec<String>) -> Result
                         && (sdl.SetWindowFullscreen)(window, sdl::WINDOW_FULLSCREEN) == 0
                 };
                 if ok {
-                    said.push(format!("display: switched from its {} Hz mode to its {} Hz mode", desktop.refresh_rate, mode.refresh_rate));
+                    said.push(format!(
+                        "display: switched from its {} Hz mode to its {} Hz mode",
+                        desktop.refresh_rate, mode.refresh_rate
+                    ));
                     hz = mode.refresh_rate as f32;
                 } else {
                     // SAFETY: SDL's own message.
-                    said.push(format!("display: could not switch to its {} Hz mode: {}", mode.refresh_rate, sdl::text(unsafe { (sdl.GetError)() })));
+                    said.push(format!(
+                        "display: could not switch to its {} Hz mode: {}",
+                        mode.refresh_rate,
+                        sdl::text(unsafe { (sdl.GetError)() })
+                    ));
                 }
             }
         }
@@ -687,8 +794,15 @@ fn open_pad(sdl: &sdl::Sdl, said: &mut Vec<String>) -> Option<Pad> {
                 faces[0], faces[1], faces[2], faces[3]
             )
         });
-        return Some(Pad { handle, joystick, name, faces });
+        return Some(Pad {
+            handle,
+            joystick,
+            name,
+            faces,
+        });
     }
-    said.push(format!("controls: no game controller found ({count} joysticks)"));
+    said.push(format!(
+        "controls: no game controller found ({count} joysticks)"
+    ));
     None
 }

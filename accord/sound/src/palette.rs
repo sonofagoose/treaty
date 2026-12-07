@@ -313,7 +313,10 @@ impl Open {
     /// Open wherever either is.
     #[must_use]
     pub fn or(self, other: Open) -> Open {
-        Open { third: self.third || other.third, seventh: self.seventh || other.seventh }
+        Open {
+            third: self.third || other.third,
+            seventh: self.seventh || other.seventh,
+        }
     }
 }
 
@@ -353,8 +356,13 @@ pub(crate) struct Partial {
 }
 
 impl Partial {
-    const NONE: Partial =
-        Partial { pitch: Pitch::Mult(0.0), minor: None, gain: 0.0, opens: 0, ring: 0.0 };
+    const NONE: Partial = Partial {
+        pitch: Pitch::Mult(0.0),
+        minor: None,
+        gain: 0.0,
+        opens: 0,
+        ring: 0.0,
+    };
 
     /// Its multiple of the note, as this place tunes it.
     pub fn mult(&self, minor: bool) -> f32 {
@@ -687,13 +695,20 @@ fn family_of(number: u8, key: &str) -> Result<Family, String> {
         6 => Family::Fork,
         7 => Family::ForkOctave,
         8 => Family::Tone,
-        _ => return Err(format!("{key}: no family numbered {number} (bell 0 to tone 8)")),
+        _ => {
+            return Err(format!(
+                "{key}: no family numbered {number} (bell 0 to tone 8)"
+            ));
+        }
     })
 }
 
 fn note(ratio: [u32; 2], key: &str) -> Result<Note, String> {
     Note::from_ratio(ratio[0], ratio[1]).ok_or_else(|| {
-        format!("{key}: {}/{} is not a ratio of 2, 3, 5 and 7", ratio[0], ratio[1])
+        format!(
+            "{key}: {}/{} is not a ratio of 2, 3, 5 and 7",
+            ratio[0], ratio[1]
+        )
     })
 }
 
@@ -734,9 +749,15 @@ fn partials(list: &[PartialFile], key: &str) -> Result<Partials, String> {
         return Err(format!("{key}: no partials"));
     }
     if list.len() > MOST_PARTIALS {
-        return Err(format!("{key}: {} partials, and {MOST_PARTIALS} at most", list.len()));
+        return Err(format!(
+            "{key}: {} partials, and {MOST_PARTIALS} at most",
+            list.len()
+        ));
     }
-    let mut out = Partials { list: [Partial::NONE; MOST_PARTIALS], len: list.len() };
+    let mut out = Partials {
+        list: [Partial::NONE; MOST_PARTIALS],
+        len: list.len(),
+    };
     for (i, p) in list.iter().enumerate() {
         let here = format!("{key}.{i}");
         let pitch = match (p.ratio, p.mult) {
@@ -751,7 +772,9 @@ fn partials(list: &[PartialFile], key: &str) -> Result<Partials, String> {
         };
         let opens = p.opens.unwrap_or(0);
         if !matches!(opens, 0 | 5 | 7) {
-            return Err(format!("{here}.opens: {opens} must be 5 (the third) or 7 (the seventh)"));
+            return Err(format!(
+                "{here}.opens: {opens} must be 5 (the third) or 7 (the seventh)"
+            ));
         }
         let ring = match p.ring {
             Some(r) => positive(r, &format!("{here}.ring"))?,
@@ -770,10 +793,21 @@ fn partials(list: &[PartialFile], key: &str) -> Result<Partials, String> {
 
 fn vowel(list: &[FormantFile], key: &str) -> Result<Vowel, String> {
     if list.is_empty() || list.len() > MOST_FORMANTS {
-        return Err(format!("{key}: 1 to {MOST_FORMANTS} resonances, not {}", list.len()));
+        return Err(format!(
+            "{key}: 1 to {MOST_FORMANTS} resonances, not {}",
+            list.len()
+        ));
     }
-    let none = Formant { hz: 0.0, width: 0.0, level: 0.0, speaker: 0.0 };
-    let mut out = Vowel { formants: [none; MOST_FORMANTS], len: list.len() };
+    let none = Formant {
+        hz: 0.0,
+        width: 0.0,
+        level: 0.0,
+        speaker: 0.0,
+    };
+    let mut out = Vowel {
+        formants: [none; MOST_FORMANTS],
+        len: list.len(),
+    };
     for (i, f) in list.iter().enumerate() {
         let here = format!("{key}.{i}");
         out.formants[i] = Formant {
@@ -794,10 +828,14 @@ fn family(f: &FamilyFile, key: &str) -> Result<Instrument, String> {
                 .clamp(0.0, 1.0) as f32,
         ),
         1 => Exciter::Burst(
-            f.burst.ok_or_else(|| format!("{key}: a burst (exciter 1) needs `burst`"))?.max(1),
+            f.burst
+                .ok_or_else(|| format!("{key}: a burst (exciter 1) needs `burst`"))?
+                .max(1),
         ),
         2 => Exciter::Breath(
-            f.breath.ok_or_else(|| format!("{key}: a breath (exciter 2) needs `breath`"))?.max(2),
+            f.breath
+                .ok_or_else(|| format!("{key}: a breath (exciter 2) needs `breath`"))?
+                .max(2),
         ),
         n => return Err(format!("{key}.exciter: {n} must be 0, 1 or 2")),
     };
@@ -814,7 +852,11 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
     let kind = match r.kind {
         0 => RoomKind::Combs,
         1 => RoomKind::Habitat,
-        n => return Err(format!("{key}.kind: {n} must be 0 (combs) or 1 (the habitat)")),
+        n => {
+            return Err(format!(
+                "{key}.kind: {n} must be 0 (combs) or 1 (the habitat)"
+            ));
+        }
     };
     let mut combs = [0u32; MOST_COMBS];
     let mut passes = [0u32; MOST_PASSES];
@@ -824,7 +866,10 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
     let (mut decay, mut predelay_ms, mut width) = (0.0, 0.0, 100.0);
     match kind {
         RoomKind::Combs => {
-            let list = r.combs.as_ref().ok_or_else(|| format!("{key}: combs are needed"))?;
+            let list = r
+                .combs
+                .as_ref()
+                .ok_or_else(|| format!("{key}: combs are needed"))?;
             if list.is_empty() || list.len() > MOST_COMBS {
                 return Err(format!("{key}.combs: 1 to {MOST_COMBS} of them"));
             }
@@ -832,7 +877,10 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
             for (k, &c) in list.iter().enumerate() {
                 combs[k] = c.max(1);
             }
-            let list = r.passes.as_ref().ok_or_else(|| format!("{key}: passes are needed"))?;
+            let list = r
+                .passes
+                .as_ref()
+                .ok_or_else(|| format!("{key}: passes are needed"))?;
             if list.len() > MOST_PASSES {
                 return Err(format!("{key}.passes: {MOST_PASSES} at most"));
             }
@@ -841,12 +889,14 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
                 passes[k] = p.max(1);
             }
             feedback = number(
-                r.feedback.ok_or_else(|| format!("{key}: feedback is needed"))?,
+                r.feedback
+                    .ok_or_else(|| format!("{key}: feedback is needed"))?,
                 &format!("{key}.feedback"),
             )?
             .clamp(0.0, 0.99);
             pass_feedback = number(
-                r.pass_feedback.ok_or_else(|| format!("{key}: pass_feedback is needed"))?,
+                r.pass_feedback
+                    .ok_or_else(|| format!("{key}: pass_feedback is needed"))?,
                 &format!("{key}.pass_feedback"),
             )?
             .clamp(-0.99, 0.99);
@@ -865,7 +915,9 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
     let mode = r.mode.unwrap_or(3);
     let mode_warm = r.mode_warm.unwrap_or(1);
     if mode > 3 || mode_warm > 3 {
-        return Err(format!("{key}: a mode is 0 neutral, 1 major, 2 minor or 3 open fifth"));
+        return Err(format!(
+            "{key}: a mode is 0 neutral, 1 major, 2 minor or 3 open fifth"
+        ));
     }
     let sends = {
         let mut s = [0.0f32; STREAMS];
@@ -898,8 +950,7 @@ fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
         decay,
         predelay_ms,
         width,
-        colour: (not_negative(r.colour.unwrap_or(0.0), &format!("{key}.colour"))? * 0.01)
-            .min(1.0),
+        colour: (not_negative(r.colour.unwrap_or(0.0), &format!("{key}.colour"))? * 0.01).min(1.0),
         mode,
         mode_warm,
         centre: note(r.centre.unwrap_or([1, 1]), &format!("{key}.centre"))?,
@@ -982,7 +1033,12 @@ impl Palette {
                 vowel(&f.voice.ah, "voice.ah")?,
                 vowel(&f.voice.oo, "voice.oo")?,
             ],
-            sings: [vowel_of(f.hum.vowel, "hum.vowel")?, vowel_of(f.drip.vowel, "drip.vowel")?, 2, 3],
+            sings: [
+                vowel_of(f.hum.vowel, "hum.vowel")?,
+                vowel_of(f.drip.vowel, "drip.vowel")?,
+                2,
+                3,
+            ],
             hum_note: note(f.hum.note, "hum.note")?,
             drip_note: note(f.drip.note, "drip.note")?,
         };
@@ -1064,7 +1120,11 @@ impl Palette {
             1 => garden_room,
             2 => light_room,
             3 => cave_room,
-            n => return Err(format!("room.which: {n} must be 0 shell, 1 garden, 2 garden_light or 3 cave")),
+            n => {
+                return Err(format!(
+                    "room.which: {n} must be 0 shell, 1 garden, 2 garden_light or 3 cave"
+                ));
+            }
         };
         let s = &f.shell;
         let shell = [
@@ -1113,7 +1173,11 @@ impl Palette {
     pub fn in_room(&self, which: usize) -> Palette {
         let mut p = self.clone();
         let r = self.rooms[which.min(3)];
-        p.room = if r.kind == RoomKind::Habitat { self.rooms[2] } else { r };
+        p.room = if r.kind == RoomKind::Habitat {
+            self.rooms[2]
+        } else {
+            r
+        };
         p
     }
 
@@ -1126,20 +1190,36 @@ impl Palette {
     /// Hum's call (R1) at full strength, struck on `root` moved into the call's window over `day`.
     #[must_use]
     pub fn call(&self, at: u64, root: Note, day: Note, source: u32) -> Call {
-        Call { at, root, day, gain: self.levels.voice * self.levels.call, source }
+        Call {
+            at,
+            root,
+            day,
+            gain: self.levels.voice * self.levels.call,
+            source,
+        }
     }
 
     /// The chord held under everything (L1, L2), as it is now: `None` lets it go.
     #[must_use]
     pub fn chord(&self, at: u64, chord: Option<Chord>, day: Note, source: u32) -> Held {
-        Held { at, chord, day, gain: 1.0, source }
+        Held {
+            at,
+            chord,
+            day,
+            gain: 1.0,
+            source,
+        }
     }
 
     /// Hum's hum (R2): begun on the day's note at its held level, or let go.
     #[must_use]
     pub fn hum(&self, at: u64, on: bool, day: Note, source: u32) -> Event {
         let note = day.checked_up(self.voice.hum_note).unwrap_or(day);
-        let gain = if on { self.levels.voice * self.levels.hum } else { 0.0 };
+        let gain = if on {
+            self.levels.voice * self.levels.hum
+        } else {
+            0.0
+        };
         sung(at, on, 0, note, gain, source)
     }
 
@@ -1147,7 +1227,11 @@ impl Palette {
     #[must_use]
     pub fn drip(&self, at: u64, on: bool, day: Note, source: u32) -> Event {
         let note = day.checked_up(self.voice.drip_note).unwrap_or(day);
-        let gain = if on { self.levels.voice * self.levels.drip_along } else { 0.0 };
+        let gain = if on {
+            self.levels.voice * self.levels.drip_along
+        } else {
+            0.0
+        };
         sung(at, on, 1, note, gain, source)
     }
 
@@ -1175,7 +1259,11 @@ impl Palette {
             at,
             one,
             day,
-            gain: if one { self.drop.one_gain } else { self.drop.gain },
+            gain: if one {
+                self.drop.one_gain
+            } else {
+                self.drop.gain
+            },
             source,
         }
     }
@@ -1203,11 +1291,16 @@ pub(crate) mod tests {
     /// The palette as the repository holds it, in a folder of its own so that nothing else in
     /// `content/` can stand in its way.
     pub(crate) fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir()
-            .join(format!("accord-sound-{name}-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let dir = std::env::temp_dir().join(format!(
+            "accord-sound-{name}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sound")).unwrap();
-        let ours = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content").join(FILE);
+        let ours = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../content")
+            .join(FILE);
         std::fs::copy(ours, dir.join(FILE)).unwrap();
         dir
     }
@@ -1225,7 +1318,10 @@ pub(crate) mod tests {
             assert!(f.level > 0.0, "family {i} is silent");
             assert!(f.ring > 0.0);
             // The fundamental at full strength; a bell may have its hum note an octave under it first.
-            assert!(f.partials.iter().any(|p| p.gain == 1.0), "family {i} has no partial at 1.0");
+            assert!(
+                f.partials.iter().any(|p| p.gain == 1.0),
+                "family {i} has no partial at 1.0"
+            );
         }
         // The nine, each with what strikes it, as the designer's palette has them.
         let exciters: Vec<Exciter> = p.families.iter().map(|f| f.exciter).collect();
@@ -1259,12 +1355,26 @@ pub(crate) mod tests {
     fn every_ratio_in_the_file_is_the_note_it_says() {
         let p = palette();
         // The bell's partials, every one a chord tone, and its third pure.
-        let bell: Vec<f32> = p.families[0].partials.iter().map(|q| q.mult(false)).collect();
+        let bell: Vec<f32> = p.families[0]
+            .partials
+            .iter()
+            .map(|q| q.mult(false))
+            .collect();
         assert_eq!(bell, [0.5, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0]);
-        let minor: Vec<f32> = p.families[0].partials.iter().map(|q| q.mult(true)).collect();
+        let minor: Vec<f32> = p.families[0]
+            .partials
+            .iter()
+            .map(|q| q.mult(true))
+            .collect();
         assert_eq!(minor, [0.5, 1.0, 1.2, 1.5, 2.0, 2.4, 3.0, 4.0]);
         // The call: harmonics 1, 2, 3, 4, (5), 6, 8 and 12.
-        let call: Vec<f32> = p.call.instrument.partials.iter().map(|q| q.mult(false)).collect();
+        let call: Vec<f32> = p
+            .call
+            .instrument
+            .partials
+            .iter()
+            .map(|q| q.mult(false))
+            .collect();
         assert_eq!(call, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0]);
         assert_eq!(p.call.instrument.partials.list[4].opens, 5);
         // The chord's window and ground, the drip and drop notes.
@@ -1275,7 +1385,16 @@ pub(crate) mod tests {
         assert_eq!(p.drop.one, Note::of(6, 1));
         // The shell's cues: C6, C5, G4, C6 and G5 over C4.
         let cues: Vec<Note> = p.shell.iter().map(|c| c.ratio).collect();
-        assert_eq!(cues, [Note::of(4, 1), Note::of(2, 1), Note::of(3, 2), Note::of(4, 1), Note::of(3, 1)]);
+        assert_eq!(
+            cues,
+            [
+                Note::of(4, 1),
+                Note::of(2, 1),
+                Note::of(3, 2),
+                Note::of(4, 1),
+                Note::of(3, 1)
+            ]
+        );
     }
 
     #[test]
@@ -1292,7 +1411,8 @@ pub(crate) mod tests {
     fn a_ratio_off_the_lattice_is_refused_by_its_key() {
         let dir = scratch("lattice");
         let mut c = Content::load(&dir).unwrap();
-        c.set_by_hand("sound/palette.toml:family.bell.partial.2.ratio.0", 11.0).unwrap();
+        c.set_by_hand("sound/palette.toml:family.bell.partial.2.ratio.0", 11.0)
+            .unwrap();
         let err = Palette::from_content(&c).unwrap_err();
         assert!(err.contains("family.bell.partial.2.ratio"), "{err}");
         assert!(err.contains("11/4"), "{err}");
@@ -1326,7 +1446,10 @@ pub(crate) mod tests {
         let drip = p.drip(40, true, Note::C, 2);
         assert_eq!((drip.voice, drip.note), (1, Note::FIFTH));
         let back = p.cue(Cue::Back, 50, Note::C, 3);
-        assert_eq!((back.family, back.note, back.voice), (Family::Fork, Note::FIFTH, Stream::Shell as u8));
+        assert_eq!(
+            (back.family, back.note, back.voice),
+            (Family::Fork, Note::FIFTH, Stream::Shell as u8)
+        );
         let one = p.droplet(60, true, Note::C, 4);
         assert_eq!((one.gain, one.day), (0.12, Note::C));
     }

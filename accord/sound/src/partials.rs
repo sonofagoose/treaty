@@ -234,7 +234,10 @@ mod tests {
         }
     }
 
-    const ALL_OPEN: Open = Open { third: true, seventh: true };
+    const ALL_OPEN: Open = Open {
+        third: true,
+        seventh: true,
+    };
 
     #[test]
     fn for_the_speaker_a_low_note_gives_what_it_loses_up_and_keeps_its_energy() {
@@ -242,7 +245,12 @@ mod tests {
         let plain = struck(&gameguy_string(), 1.0, 0.0, ALL_OPEN, false);
         let mut low = plain;
         floor_rule(&mut low, 261.63, &floor());
-        assert!((low.energy() - plain.energy()).abs() < 1e-4, "{} {}", low.energy(), plain.energy());
+        assert!(
+            (low.energy() - plain.energy()).abs() < 1e-4,
+            "{} {}",
+            low.energy(),
+            plain.energy()
+        );
         assert!(low.gain[0] < 0.5 * plain.gain[0]);
         assert!(low.gain[1] > plain.gain[1]);
         // The octave, given more than it had, rings as long as the note it stands for.
@@ -262,7 +270,11 @@ mod tests {
         floor_rule(&mut tone, 261.63, &p.floor);
         assert_eq!(tone.len, 3);
         assert_eq!(&tone.mult[..3], &[1.0, 2.0, 3.0]);
-        assert!(tone.gain[1] > 0.6 && tone.gain[2] > 0.5, "{:?}", &tone.gain[..3]);
+        assert!(
+            tone.gain[1] > 0.6 && tone.gain[2] > 0.5,
+            "{:?}",
+            &tone.gain[..3]
+        );
         assert!((tone.energy() - 1.0).abs() < 1e-5);
     }
 
@@ -274,9 +286,15 @@ mod tests {
         let mut tone = struck(&p.families[8], 1.0, 0.0, Open::default(), false);
         floor_rule(&mut tone, 60.0, &p.floor);
         assert!((tone.energy() - 1.0).abs() < 1e-4, "{}", tone.energy());
-        assert!(tone.mult[..tone.len].windows(2).all(|w| w[0] < w[1]), "kept in order");
+        assert!(
+            tone.mult[..tone.len].windows(2).all(|w| w[0] < w[1]),
+            "kept in order"
+        );
         let top = (0..tone.len).map(|k| tone.mult[k]).fold(0.0f32, f32::max);
-        assert!(60.0 * top >= 400.0, "the energy reaches the speaker's floor");
+        assert!(
+            60.0 * top >= 400.0,
+            "the energy reaches the speaker's floor"
+        );
     }
 
     #[test]
@@ -298,8 +316,20 @@ mod tests {
         string.partials.list[6].opens = 7;
         let closed = struck(&string, 1.0, 0.0, Open::default(), false);
         assert_eq!(&closed.mult[..closed.len], &[1.0, 2.0, 3.0, 4.0, 6.0, 8.0]);
-        let third = struck(&string, 1.0, 0.0, Open { third: true, seventh: false }, false);
-        assert_eq!(&third.mult[..third.len], &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]);
+        let third = struck(
+            &string,
+            1.0,
+            0.0,
+            Open {
+                third: true,
+                seventh: false,
+            },
+            false,
+        );
+        assert_eq!(
+            &third.mult[..third.len],
+            &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
+        );
         let both = struck(&string, 1.0, 0.0, ALL_OPEN, false);
         assert_eq!(both.len, 8);
     }
@@ -309,7 +339,10 @@ mod tests {
         let p = palette();
         // A under the Garden's C, third open: odd partials only; what the floor took goes to the
         // fifth partial, and nothing above it rises.
-        let open = Open { third: true, seventh: true };
+        let open = Open {
+            third: true,
+            seventh: true,
+        };
         let plain = held(&p.tone.stopped, Pipe::Stopped, 220.0, &p.floor, false, open);
         let h = held(&p.tone.stopped, Pipe::Stopped, 220.0, &p.floor, true, open);
         assert!(h.energy() <= plain.energy());
@@ -317,16 +350,33 @@ mod tests {
         assert!(h.gain[2] > plain.gain[2]);
         assert_eq!(&h.gain[3..h.len], &plain.gain[3..plain.len]);
         // With the third closed it goes to the third partial instead.
-        let closed = held(&p.tone.stopped, Pipe::Stopped, 220.0, &p.floor, true, Open::default());
+        let closed = held(
+            &p.tone.stopped,
+            Pipe::Stopped,
+            220.0,
+            &p.floor,
+            true,
+            Open::default(),
+        );
         assert_eq!(&closed.mult[..closed.len], &[1.0, 3.0, 9.0]);
-        let plain_closed = held(&p.tone.stopped, Pipe::Stopped, 220.0, &p.floor, false, Open::default());
+        let plain_closed = held(
+            &p.tone.stopped,
+            Pipe::Stopped,
+            220.0,
+            &p.floor,
+            false,
+            Open::default(),
+        );
         assert!(closed.gain[1] > plain_closed.gain[1]);
     }
 
     #[test]
     fn on_the_speaker_a_pipe_too_low_sounds_two_octaves_up_whole_and_softer() {
         let p = palette();
-        let open = Open { third: true, seventh: true };
+        let open = Open {
+            third: true,
+            seventh: true,
+        };
         let hz = 261.63 / 4.0;
         let lifted = held(&p.tone.stopped, Pipe::Stopped, hz, &p.floor, true, open);
         assert_eq!(&lifted.mult[..lifted.len], &[4.0, 12.0, 20.0, 28.0, 36.0]);
@@ -344,7 +394,12 @@ mod tests {
         for fifths in -8i8..=8 {
             for thirds in -3i8..=3 {
                 for octaves in -4i8..=4 {
-                    let n = Note { fifths, thirds, sevenths: 0, octaves };
+                    let n = Note {
+                        fifths,
+                        thirds,
+                        sevenths: 0,
+                        octaves,
+                    };
                     let f = fold(n, day, window).unwrap();
                     let r = f.ratio();
                     assert!((1.5..3.0).contains(&r), "{n:?} folded to {r}");
@@ -358,6 +413,9 @@ mod tests {
         assert_eq!(d5, Note::of(9, 4));
         // The ground: C3 to B3 under C4.
         assert_eq!(fold(Note::C, day, Note::of(1, 2)).unwrap(), Note::of(1, 2));
-        assert_eq!(fold(Note::of(15, 8), day, Note::of(1, 2)).unwrap(), Note::of(15, 16));
+        assert_eq!(
+            fold(Note::of(15, 8), day, Note::of(1, 2)).unwrap(),
+            Note::of(15, 16)
+        );
     }
 }

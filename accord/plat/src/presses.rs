@@ -80,7 +80,11 @@ impl Presses {
                 let sec = i64::from_le_bytes(e[0..8].try_into().unwrap_or([0; 8]));
                 let usec = i64::from_le_bytes(e[8..16].try_into().unwrap_or([0; 8]));
                 if n < out.len() {
-                    out[n] = Edge { button, down: value == 1, at_s: sec as f64 + usec as f64 * 1e-6 };
+                    out[n] = Edge {
+                        button,
+                        down: value == 1,
+                        at_s: sec as f64 + usec as f64 * 1e-6,
+                    };
                     n += 1;
                 }
             }

@@ -80,27 +80,56 @@ pub struct Spigot {
 
 impl Spigot {
     pub fn new(n: Numbers) -> Spigot {
-        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, sounding_until: None }
+        Spigot {
+            n,
+            handle: 0.0,
+            raised: false,
+            rung: 0,
+            strokes: 0,
+            groove: 0.0,
+            flowing: false,
+            flowing_since: 0,
+            leaned: false,
+            sounding_until: None,
+        }
     }
 
     fn pipe_note(&self, day: Note, overtone: u32) -> Note {
         let base = Note::from_ratio(self.n.pipe[0], self.n.pipe[1]).unwrap_or(Note::C);
         let over = Note::from_ratio(overtone, 1).unwrap_or(Note::C);
-        day.checked_up(base).and_then(|n| n.checked_up(over)).unwrap_or(day)
+        day.checked_up(base)
+            .and_then(|n| n.checked_up(over))
+            .unwrap_or(day)
     }
 
     /// One step. `was` and `now_degree` are the chord's place in the day before and after this
     /// step; `joined`, whether Drip sings with Hum (he came in on the beat); `beat_off` is how far
     /// `now` is from the nearest beat, in seconds.
     #[allow(clippy::too_many_arguments)]
-    pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, joined: bool, now: u64, beat_off: f32, day: Note, out: &mut Vec<Out>) {
+    pub fn step(
+        &mut self,
+        near: bool,
+        was: Option<Degree>,
+        now_degree: Option<Degree>,
+        joined: bool,
+        now: u64,
+        beat_off: f32,
+        day: Note,
+        out: &mut Vec<Out>,
+    ) {
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
         // the pipe breathes with the strokes: it sounds as the handle comes down and rings out, and
         // lets go when the chord leaves the one it rang in, whose overtone it is
         let changed = was != now_degree;
-        if self.sounding_until.is_some_and(|t| now >= t) || (changed && self.sounding_until.is_some()) {
+        if self.sounding_until.is_some_and(|t| now >= t)
+            || (changed && self.sounding_until.is_some())
+        {
             self.sounding_until = None;
-            out.push(Out::Pipe { at: now, note: day, gain: 0.0 });
+            out.push(Out::Pipe {
+                at: now,
+                note: day,
+                gain: 0.0,
+            });
         }
         if self.flowing || !near {
             return;
@@ -118,11 +147,20 @@ impl Spigot {
                     self.flowing = true;
                     self.flowing_since = now;
                     let note = self.pipe_note(day, self.n.ladder[last_rung]);
-                    out.push(Out::Pipe { at: now, note, gain: self.n.gain * 1.3 });
-                    self.sounding_until = Some(now + (self.n.ring * 2.0 * crate::RATE as f32) as u64);
+                    out.push(Out::Pipe {
+                        at: now,
+                        note,
+                        gain: self.n.gain * 1.3,
+                    });
+                    self.sounding_until =
+                        Some(now + (self.n.ring * 2.0 * crate::RATE as f32) as u64);
                     out.push(Out::Third { at: now });
                 } else {
-                    out.push(Out::Knock { at: now, note: self.pipe_note(day, 1), gain: self.n.knock });
+                    out.push(Out::Knock {
+                        at: now,
+                        note: self.pipe_note(day, 1),
+                        gain: self.n.knock,
+                    });
                 }
                 return;
             }
@@ -132,9 +170,17 @@ impl Spigot {
         }
         if now_degree == Some(Degree::Subdominant) && !self.raised {
             self.raised = true;
-            out.push(Out::Knock { at: now, note: self.pipe_note(day, 3), gain: self.n.knock * 0.5 });
+            out.push(Out::Knock {
+                at: now,
+                note: self.pipe_note(day, 3),
+                gain: self.n.knock * 0.5,
+            });
             if self.sounding_until.take().is_some() {
-                out.push(Out::Pipe { at: now, note: day, gain: 0.0 });
+                out.push(Out::Pipe {
+                    at: now,
+                    note: day,
+                    gain: 0.0,
+                });
             }
         } else if now_degree == Some(Degree::Tonic) && self.raised {
             // an amen: one stroke
@@ -152,10 +198,18 @@ impl Spigot {
                 // climbed is lost
                 self.strokes = 0;
             }
-            out.push(Out::Knock { at: now, note: self.pipe_note(day, 1), gain: self.n.knock });
+            out.push(Out::Knock {
+                at: now,
+                note: self.pipe_note(day, 1),
+                gain: self.n.knock,
+            });
             if self.rung > 0 {
                 let note = self.pipe_note(day, self.n.ladder[self.rung - 1]);
-                out.push(Out::Pipe { at: now, note, gain: self.n.gain });
+                out.push(Out::Pipe {
+                    at: now,
+                    note,
+                    gain: self.n.gain,
+                });
                 self.sounding_until = Some(now + (self.n.ring * crate::RATE as f32) as u64);
             }
         }
@@ -173,8 +227,26 @@ mod tests {
 
     /// One amen, lift then home, the home landing `off` seconds from a beat.
     fn amen(s: &mut Spigot, off: f32, out: &mut Vec<Out>) {
-        s.step(true, Some(Degree::Tonic), Some(Degree::Subdominant), false, 0, 0.5, Note::C, out);
-        s.step(true, Some(Degree::Subdominant), Some(Degree::Tonic), false, 0, off, Note::C, out);
+        s.step(
+            true,
+            Some(Degree::Tonic),
+            Some(Degree::Subdominant),
+            false,
+            0,
+            0.5,
+            Note::C,
+            out,
+        );
+        s.step(
+            true,
+            Some(Degree::Subdominant),
+            Some(Degree::Tonic),
+            false,
+            0,
+            off,
+            Note::C,
+            out,
+        );
     }
 
     #[test]
@@ -185,14 +257,26 @@ mod tests {
         amen(&mut s, 0.03, &mut out);
         assert_eq!(s.rung, 1, "two in time: the root sounds");
         amen(&mut s, 0.45, &mut out);
-        assert_eq!(s.rung, 1, "out of time: a knock, and nothing climbed is lost");
+        assert_eq!(
+            s.rung, 1,
+            "out of time: a knock, and nothing climbed is lost"
+        );
         for _ in 0..2 {
             amen(&mut s, 0.01, &mut out);
         }
         assert_eq!(s.rung, 2, "the twelfth");
         assert!(s.groove > 0.5);
         // a stopped pipe's ladder: the root, the twelfth (3/1), and then the third (5/1)
-        let pipes: Vec<Note> = out.iter().filter_map(|o| if let Out::Pipe { note, gain, .. } = o { (*gain > 0.0).then_some(*note) } else { None }).collect();
+        let pipes: Vec<Note> = out
+            .iter()
+            .filter_map(|o| {
+                if let Out::Pipe { note, gain, .. } = o {
+                    (*gain > 0.0).then_some(*note)
+                } else {
+                    None
+                }
+            })
+            .collect();
         assert_eq!(pipes.last().copied(), Note::from_ratio(3, 2));
     }
 
@@ -206,16 +290,66 @@ mod tests {
         assert_eq!(s.rung, 2);
         let d = Note::C;
         // lean and come home without Drip singing: a knock, nothing more, nothing lost
-        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), false, 0, 0.5, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), false, 0, 0.02, d, &mut out);
+        s.step(
+            true,
+            Some(Degree::Tonic),
+            Some(Degree::Dominant),
+            false,
+            0,
+            0.5,
+            d,
+            &mut out,
+        );
+        s.step(
+            true,
+            Some(Degree::Dominant),
+            Some(Degree::Tonic),
+            false,
+            0,
+            0.02,
+            d,
+            &mut out,
+        );
         assert!(!s.flowing);
         assert_eq!(s.rung, 2);
         // lean, with Drip come in, and home whenever: the water comes
-        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), true, 0, 0.5, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.4, d, &mut out);
+        s.step(
+            true,
+            Some(Degree::Tonic),
+            Some(Degree::Dominant),
+            true,
+            0,
+            0.5,
+            d,
+            &mut out,
+        );
+        s.step(
+            true,
+            Some(Degree::Dominant),
+            Some(Degree::Tonic),
+            true,
+            0,
+            0.4,
+            d,
+            &mut out,
+        );
         assert!(s.flowing, "leaned, Drip singing, home: the water comes");
         assert!(out.iter().any(|o| matches!(o, Out::Third { .. })));
-        let third = out.iter().rev().find_map(|o| if let Out::Pipe { note, .. } = o { Some(*note) } else { None }).unwrap();
-        assert_eq!(Some(third), Note::from_ratio(5, 2), "the pipe sounds its fifth overtone: the pure third");
+        let third = out
+            .iter()
+            .rev()
+            .find_map(|o| {
+                if let Out::Pipe { note, .. } = o {
+                    Some(*note)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(
+            Some(third),
+            Note::from_ratio(5, 2),
+            "the pipe sounds its fifth overtone: the pure third"
+        );
     }
 }

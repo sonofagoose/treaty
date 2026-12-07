@@ -71,7 +71,13 @@ pub struct DisplayMode {
 
 impl DisplayMode {
     pub fn zeroed() -> DisplayMode {
-        DisplayMode { format: 0, w: 0, h: 0, refresh_rate: 0, driverdata: std::ptr::null_mut() }
+        DisplayMode {
+            format: 0,
+            w: 0,
+            h: 0,
+            refresh_rate: 0,
+            driverdata: std::ptr::null_mut(),
+        }
     }
 }
 
@@ -100,7 +106,10 @@ pub struct Event {
 
 impl Event {
     pub fn zeroed() -> Event {
-        Event { kind: 0, rest: [0; 52] }
+        Event {
+            kind: 0,
+            rest: [0; 52],
+        }
     }
 }
 
@@ -185,5 +194,7 @@ pub fn text(p: *const c_char) -> String {
         return String::new();
     }
     // SAFETY: SDL returns null or a pointer to a NUL-terminated string it keeps alive.
-    unsafe { std::ffi::CStr::from_ptr(p) }.to_string_lossy().into_owned()
+    unsafe { std::ffi::CStr::from_ptr(p) }
+        .to_string_lossy()
+        .into_owned()
 }

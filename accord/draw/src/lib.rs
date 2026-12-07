@@ -16,7 +16,9 @@ use glow::HasContext;
 /// colour is harsh (Gameguy's `game/src/draw/colour.zig`).
 #[must_use]
 pub fn colour_of(fifths: i32) -> [f32; 4] {
-    const HUES: [f32; 12] = [120.0, 90.0, 60.0, 30.0, 0.0, 330.0, 285.0, 265.0, 235.0, 205.0, 180.0, 150.0];
+    const HUES: [f32; 12] = [
+        120.0, 90.0, 60.0, 30.0, 0.0, 330.0, 285.0, 265.0, 235.0, 205.0, 180.0, 150.0,
+    ];
     let h = HUES[fifths.rem_euclid(12) as usize] / 60.0;
     let x = 1.0 - ((h % 2.0) - 1.0).abs();
     let rgb = match h as i32 {
@@ -27,7 +29,12 @@ pub fn colour_of(fifths: i32) -> [f32; 4] {
         4 => [x, 0.0, 1.0],
         _ => [1.0, 0.0, x],
     };
-    [0.25 + 0.75 * rgb[0], 0.25 + 0.75 * rgb[1], 0.25 + 0.75 * rgb[2], 1.0]
+    [
+        0.25 + 0.75 * rgb[0],
+        0.25 + 0.75 * rgb[1],
+        0.25 + 0.75 * rgb[2],
+        1.0,
+    ]
 }
 
 /// Hum's own colour, bone-white.
@@ -159,7 +166,10 @@ fn program(gl: &glow::Context, vs: &str, fs: &str) -> Result<glow::Program, Stri
             gl.shader_source(shader, source);
             gl.compile_shader(shader);
             if !gl.get_shader_compile_status(shader) {
-                return Err(format!("a shader did not compile: {}", gl.get_shader_info_log(shader)));
+                return Err(format!(
+                    "a shader did not compile: {}",
+                    gl.get_shader_info_log(shader)
+                ));
             }
             gl.attach_shader(program, shader);
             shaders.push(shader);
@@ -170,13 +180,19 @@ fn program(gl: &glow::Context, vs: &str, fs: &str) -> Result<glow::Program, Stri
             gl.delete_shader(s);
         }
         if !gl.get_program_link_status(program) {
-            return Err(format!("a program did not link: {}", gl.get_program_info_log(program)));
+            return Err(format!(
+                "a program did not link: {}",
+                gl.get_program_info_log(program)
+            ));
         }
         Ok(program)
     }
 }
 
-fn target(gl: &glow::Context, size: (u32, u32)) -> Result<(glow::Framebuffer, glow::Texture), String> {
+fn target(
+    gl: &glow::Context,
+    size: (u32, u32),
+) -> Result<(glow::Framebuffer, glow::Texture), String> {
     // SAFETY: makes and binds a texture and a framebuffer it owns, on the current context.
     unsafe {
         let tex = gl.create_texture()?;
@@ -192,17 +208,49 @@ fn target(gl: &glow::Context, size: (u32, u32)) -> Result<(glow::Framebuffer, gl
             glow::UNSIGNED_BYTE,
             glow::PixelUnpackData::Slice(None),
         );
-        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
-        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::LINEAR as i32);
-        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE as i32);
-        gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE as i32);
+        gl.tex_parameter_i32(
+            glow::TEXTURE_2D,
+            glow::TEXTURE_MIN_FILTER,
+            glow::LINEAR as i32,
+        );
+        gl.tex_parameter_i32(
+            glow::TEXTURE_2D,
+            glow::TEXTURE_MAG_FILTER,
+            glow::LINEAR as i32,
+        );
+        gl.tex_parameter_i32(
+            glow::TEXTURE_2D,
+            glow::TEXTURE_WRAP_S,
+            glow::CLAMP_TO_EDGE as i32,
+        );
+        gl.tex_parameter_i32(
+            glow::TEXTURE_2D,
+            glow::TEXTURE_WRAP_T,
+            glow::CLAMP_TO_EDGE as i32,
+        );
         let fb = gl.create_framebuffer()?;
         gl.bind_framebuffer(glow::FRAMEBUFFER, Some(fb));
-        gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(tex), 0);
+        gl.framebuffer_texture_2d(
+            glow::FRAMEBUFFER,
+            glow::COLOR_ATTACHMENT0,
+            glow::TEXTURE_2D,
+            Some(tex),
+            0,
+        );
         let depth = gl.create_renderbuffer()?;
         gl.bind_renderbuffer(glow::RENDERBUFFER, Some(depth));
-        gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT16, size.0 as i32, size.1 as i32);
-        gl.framebuffer_renderbuffer(glow::FRAMEBUFFER, glow::DEPTH_ATTACHMENT, glow::RENDERBUFFER, Some(depth));
+        gl.renderbuffer_storage(
+            glow::RENDERBUFFER,
+            glow::DEPTH_COMPONENT16,
+            size.0 as i32,
+            size.1 as i32,
+        );
+        gl.framebuffer_renderbuffer(
+            glow::FRAMEBUFFER,
+            glow::DEPTH_ATTACHMENT,
+            glow::RENDERBUFFER,
+            Some(depth),
+        );
         if gl.check_framebuffer_status(glow::FRAMEBUFFER) != glow::FRAMEBUFFER_COMPLETE {
             return Err("the light's framebuffer is not complete".into());
         }
@@ -331,13 +379,31 @@ impl Draw {
             return;
         }
         let (w, h) = (self.size.0 as f32, self.size.1 as f32);
-        let screen = |c: [f32; 4]| [(c[0] / c[3] + 1.0) * 0.5 * w, (1.0 - c[1] / c[3]) * 0.5 * h, (c[2] / c[3] + 1.0) * 0.5];
+        let screen = |c: [f32; 4]| {
+            [
+                (c[0] / c[3] + 1.0) * 0.5 * w,
+                (1.0 - c[1] / c[3]) * 0.5 * h,
+                (c[2] / c[3] + 1.0) * 0.5,
+            ]
+        };
         let (pa, pb) = (screen(ca), screen(cb));
         let focal = h * 0.5 / (camera.fov_y * 0.5).tan();
         let px = (width * focal * 2.0 / (ca[3] + cb[3])).max(0.8);
         // a hair toward the eye, so that a solid's own outline is not hidden by the solid
         let bias = 5e-5;
-        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3] * soft * self.dim, pa[2] - bias, pb[2] - bias]);
+        self.data.extend_from_slice(&[
+            pa[0],
+            pa[1],
+            pb[0],
+            pb[1],
+            px,
+            colour[0],
+            colour[1],
+            colour[2],
+            colour[3] * soft * self.dim,
+            pa[2] - bias,
+            pb[2] - bias,
+        ]);
     }
 
     /// Where a point of the world falls on the screen, in pixels from the top left, through this
@@ -358,7 +424,11 @@ impl Draw {
         let n = 40;
         let point = |k: usize| {
             let t = k as f32 / n as f32 * std::f32::consts::TAU;
-            [centre[0] + radius * t.sin(), centre[1], centre[2] - radius * t.cos()]
+            [
+                centre[0] + radius * t.sin(),
+                centre[1],
+                centre[2] - radius * t.cos(),
+            ]
         };
         for k in 0..n {
             self.line3(point(k), point(k + 1), width, colour);
@@ -367,12 +437,15 @@ impl Draw {
 
     /// A black solid triangle in the world: it hides the light behind it.
     pub fn tri3(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3]) {
-        self.tris.extend_from_slice(&[a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]]);
+        self.tris
+            .extend_from_slice(&[a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]]);
     }
 
     /// A line of light from `a` to `b`, in screen pixels from the top left.
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], width: f32, colour: [f32; 4]) {
-        self.data.extend_from_slice(&[a[0], a[1], b[0], b[1], width, colour[0], colour[1], colour[2], colour[3], 0.0, 0.0]);
+        self.data.extend_from_slice(&[
+            a[0], a[1], b[0], b[1], width, colour[0], colour[1], colour[2], colour[3], 0.0, 0.0,
+        ]);
     }
 
     /// A ring of light.
@@ -427,7 +500,10 @@ impl Draw {
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(self.targets[prev].1));
             gl.uniform_1_i32(gl.get_uniform_location(self.quad, "u_tex").as_ref(), 0);
-            gl.uniform_1_f32(gl.get_uniform_location(self.quad, "u_keep").as_ref(), self.keep);
+            gl.uniform_1_f32(
+                gl.get_uniform_location(self.quad, "u_keep").as_ref(),
+                self.keep,
+            );
             gl.bind_vertex_array(Some(self.quad_vao));
             gl.draw_arrays(glow::TRIANGLES, 0, 3);
             gl.clear_depth_f32(1.0);
@@ -438,12 +514,20 @@ impl Draw {
                 gl.depth_func(glow::LEQUAL);
                 gl.depth_mask(true);
                 gl.use_program(Some(self.solid));
-                gl.uniform_matrix_4_f32_slice(gl.get_uniform_location(self.solid, "u_vp").as_ref(), false, &self.vp);
+                gl.uniform_matrix_4_f32_slice(
+                    gl.get_uniform_location(self.solid, "u_vp").as_ref(),
+                    false,
+                    &self.vp,
+                );
                 gl.bind_vertex_array(Some(self.solid_vao));
                 gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.solid_buffer));
                 if self.tris.len() > self.solid_capacity {
                     self.solid_capacity = self.tris.len().next_power_of_two();
-                    gl.buffer_data_size(glow::ARRAY_BUFFER, (self.solid_capacity * 4) as i32, glow::STREAM_DRAW);
+                    gl.buffer_data_size(
+                        glow::ARRAY_BUFFER,
+                        (self.solid_capacity * 4) as i32,
+                        glow::STREAM_DRAW,
+                    );
                 }
                 gl.buffer_sub_data_u8_slice(glow::ARRAY_BUFFER, 0, bytes(&self.tris));
                 gl.draw_arrays(glow::TRIANGLES, 0, solids as i32);
@@ -455,12 +539,20 @@ impl Draw {
                 gl.enable(glow::BLEND);
                 gl.blend_func(glow::ONE, glow::ONE);
                 gl.use_program(Some(self.lines));
-                gl.uniform_2_f32(gl.get_uniform_location(self.lines, "u_size").as_ref(), w as f32, h as f32);
+                gl.uniform_2_f32(
+                    gl.get_uniform_location(self.lines, "u_size").as_ref(),
+                    w as f32,
+                    h as f32,
+                );
                 gl.bind_vertex_array(Some(self.vao));
                 gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.instances));
                 if count > self.capacity {
                     self.capacity = count.next_power_of_two();
-                    gl.buffer_data_size(glow::ARRAY_BUFFER, (self.capacity * FLOATS * 4) as i32, glow::STREAM_DRAW);
+                    gl.buffer_data_size(
+                        glow::ARRAY_BUFFER,
+                        (self.capacity * FLOATS * 4) as i32,
+                        glow::STREAM_DRAW,
+                    );
                 }
                 gl.buffer_sub_data_u8_slice(glow::ARRAY_BUFFER, 0, bytes(&self.data));
                 gl.draw_arrays_instanced(glow::TRIANGLE_STRIP, 0, 4, count as i32);
@@ -488,7 +580,8 @@ impl Draw {
         let last = 1 - self.cur;
         // SAFETY: reads w * h RGBA pixels into a buffer that long, from a framebuffer this owns.
         unsafe {
-            self.gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[last].0));
+            self.gl
+                .bind_framebuffer(glow::FRAMEBUFFER, Some(self.targets[last].0));
             self.gl.read_pixels(
                 0,
                 0,
@@ -502,7 +595,8 @@ impl Draw {
         }
         let mut out = vec![0u8; w * h * 4];
         for y in 0..h {
-            out[y * w * 4..(y + 1) * w * 4].copy_from_slice(&raw[(h - 1 - y) * w * 4..(h - y) * w * 4]);
+            out[y * w * 4..(y + 1) * w * 4]
+                .copy_from_slice(&raw[(h - 1 - y) * w * 4..(h - y) * w * 4]);
         }
         out
     }
@@ -529,24 +623,50 @@ impl Camera {
         let s = norm(cross(f, self.up));
         let u = cross(s, f);
         let view = [
-            s[0], u[0], -f[0], 0.0,
-            s[1], u[1], -f[1], 0.0,
-            s[2], u[2], -f[2], 0.0,
-            -dot(s, self.eye), -dot(u, self.eye), dot(f, self.eye), 1.0,
+            s[0],
+            u[0],
+            -f[0],
+            0.0,
+            s[1],
+            u[1],
+            -f[1],
+            0.0,
+            s[2],
+            u[2],
+            -f[2],
+            0.0,
+            -dot(s, self.eye),
+            -dot(u, self.eye),
+            dot(f, self.eye),
+            1.0,
         ];
         let t = 1.0 / (self.fov_y * 0.5).tan();
         let (n, fa) = (self.near, self.far);
         let proj = [
-            t / aspect, 0.0, 0.0, 0.0,
-            0.0, t, 0.0, 0.0,
-            0.0, 0.0, (fa + n) / (n - fa), -1.0,
-            0.0, 0.0, 2.0 * fa * n / (n - fa), 0.0,
+            t / aspect,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            t,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            (fa + n) / (n - fa),
+            -1.0,
+            0.0,
+            0.0,
+            2.0 * fa * n / (n - fa),
+            0.0,
         ];
         mat_mul(&proj, &view)
     }
 }
 
-const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+const IDENTITY: [f32; 16] = [
+    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+];
 
 fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -555,7 +675,11 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
 }
 fn norm(a: [f32; 3]) -> [f32; 3] {
     let l = dot(a, a).sqrt().max(1e-9);
@@ -578,7 +702,12 @@ fn mul(m: &[f32; 16], p: [f32; 3]) -> [f32; 4] {
     o
 }
 fn lerp4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+        a[3] + (b[3] - a[3]) * t,
+    ]
 }
 
 /// The bytes of a slice of f32, for uploading.
@@ -646,7 +775,11 @@ pub mod solid {
         for k in 0..sides {
             let t0 = k as f32 / sides as f32 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / sides as f32 * std::f32::consts::TAU;
-            d.tri3(m, map([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]), map([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]));
+            d.tri3(
+                m,
+                map([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]),
+                map([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]),
+            );
         }
     }
 }

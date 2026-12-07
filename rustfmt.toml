@@ -1,0 +1,2 @@
+# The project wraps at 100 columns, code and documents alike.
+max_width = 100

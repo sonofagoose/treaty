@@ -100,7 +100,12 @@ pub struct Shell {
 
 impl Shell {
     pub fn new(numbers: Numbers) -> Shell {
-        Shell { numbers, cell: Cell::major(0), humming: false, rings: Vec::new() }
+        Shell {
+            numbers,
+            cell: Cell::major(0),
+            humming: false,
+            rings: Vec::new(),
+        }
     }
 
     /// The day's note.
@@ -115,12 +120,21 @@ impl Shell {
 
     /// The chord as a message to the sound.
     pub fn chord_message(&self, palette: &Palette, at: u64) -> Message {
-        palette.chord(at, Some(self.chord()), self.day(), CHORD).into()
+        palette
+            .chord(at, Some(self.chord()), self.day(), CHORD)
+            .into()
     }
 
     /// The hands, a frame at a time. `kernel` is true when R1 and R2 are read on the sound
     /// thread, which has already started their sounds; then only the light is the frame's.
-    pub fn input(&mut self, input: &Input, now: u64, kernel: bool, palette: &Palette, control: &mut Control) {
+    pub fn input(
+        &mut self,
+        input: &Input,
+        now: u64,
+        kernel: bool,
+        palette: &Palette,
+        control: &mut Control,
+    ) {
         let before = self.cell;
         if input.pressed.has(Buttons::L1) {
             self.cell = self.cell.turned(-1);
@@ -139,7 +153,11 @@ impl Shell {
         }
         if !kernel {
             if input.pressed.has(Buttons::R1) {
-                control.send(palette.call(now, self.chord().root, self.day(), CALL).into());
+                control.send(
+                    palette
+                        .call(now, self.chord().root, self.day(), CALL)
+                        .into(),
+                );
                 self.edge(Buttons::R1, true, now);
             }
             if input.pressed.has(Buttons::R2) {

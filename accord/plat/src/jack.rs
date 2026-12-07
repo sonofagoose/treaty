@@ -35,7 +35,12 @@ impl Jack {
     /// Opens the first sound card's controls; a jack that cannot be opened reads as unknown.
     pub fn open() -> Jack {
         // SAFETY: a NUL-terminated path, opened to read without waiting.
-        let fd = unsafe { libc::open(c"/dev/snd/controlC0".as_ptr(), libc::O_RDONLY | libc::O_NONBLOCK) };
+        let fd = unsafe {
+            libc::open(
+                c"/dev/snd/controlC0".as_ptr(),
+                libc::O_RDONLY | libc::O_NONBLOCK,
+            )
+        };
         Jack { fd }
     }
 

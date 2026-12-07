@@ -65,16 +65,29 @@ fn args() -> Result<Args, String> {
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
-        let mut value = |name: &str| it.next().ok_or_else(|| format!("{name} wants a value\n{USAGE}"));
+        let mut value = |name: &str| {
+            it.next()
+                .ok_or_else(|| format!("{name} wants a value\n{USAGE}"))
+        };
         match arg.as_str() {
             "--headless" => a.headless = true,
             "--windowed" => a.windowed = true,
             "--shell" => a.shell = true,
             "--bot" => a.bot = true,
-            "--frames" => a.frames = Some(value("--frames")?.parse().map_err(|_| "--frames wants a number".to_string())?),
+            "--frames" => {
+                a.frames = Some(
+                    value("--frames")?
+                        .parse()
+                        .map_err(|_| "--frames wants a number".to_string())?,
+                )
+            }
             "--dump" => a.dump = Some(value("--dump")?.into()),
             "--book" => a.book = Some(value("--book")?.into()),
-            "--dump-every" => a.dump_every = value("--dump-every")?.parse().map_err(|_| "--dump-every wants a number".to_string())?,
+            "--dump-every" => {
+                a.dump_every = value("--dump-every")?
+                    .parse()
+                    .map_err(|_| "--dump-every wants a number".to_string())?
+            }
             "--wav" => a.wav = Some(value("--wav")?.into()),
             "--hands" => a.hands = Some(value("--hands")?.into()),
             "--content" => a.content = Some(value("--content")?.into()),
@@ -101,7 +114,10 @@ fn content_dir(a: &Args) -> PathBuf {
     if let Some(d) = &a.content {
         return d.clone();
     }
-    if let Some(beside) = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("content"))) {
+    if let Some(beside) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("content")))
+    {
         if beside.is_dir() {
             return beside;
         }
@@ -110,12 +126,22 @@ fn content_dir(a: &Args) -> PathBuf {
 }
 
 fn pack(n: Note) -> u32 {
-    u32::from_le_bytes([n.fifths as u8, n.thirds as u8, n.sevenths as u8, n.octaves as u8])
+    u32::from_le_bytes([
+        n.fifths as u8,
+        n.thirds as u8,
+        n.sevenths as u8,
+        n.octaves as u8,
+    ])
 }
 
 fn unpack(u: u32) -> Note {
     let b = u.to_le_bytes();
-    Note { fifths: b[0] as i8, thirds: b[1] as i8, sevenths: b[2] as i8, octaves: b[3] as i8 }
+    Note {
+        fifths: b[0] as i8,
+        thirds: b[1] as i8,
+        sevenths: b[2] as i8,
+        octaves: b[3] as i8,
+    }
 }
 
 /// What the sound thread needs to start the hands' own sounds at the press, as the main thread
@@ -185,11 +211,17 @@ impl Game {
     fn play_from(&mut self, content: &Content, why: &str) {
         match Palette::from_content(content) {
             Ok(p) => {
-                let p = if self.room == 0 { p } else { p.in_room(self.room) };
+                let p = if self.room == 0 {
+                    p
+                } else {
+                    p.in_room(self.room)
+                };
                 self.palette = p.clone();
                 self.control.send(Message::Palette(Box::new(p)));
             }
-            Err(e) => self.log.line(&format!("{why}: the palette is not right, so the sound keeps its old one: {e}")),
+            Err(e) => self.log.line(&format!(
+                "{why}: the palette is not right, so the sound keeps its old one: {e}"
+            )),
         }
         self.shell.numbers = bench::numbers_or(content, self.shell.numbers);
         if let Some(o) = self.opening.as_mut() {
@@ -223,7 +255,9 @@ impl Game {
     /// The opening's steps due by `now`, each taking the hands; presses go to the first.
     /// The world's own time at the sample `now`: the sound's, less what the world has waited.
     fn world_now(&self, now: u64) -> u64 {
-        self.paused_since.unwrap_or(now).saturating_sub(self.paused_total)
+        self.paused_since
+            .unwrap_or(now)
+            .saturating_sub(self.paused_total)
     }
 
     /// Whether something is laid over the world, so that it waits.
@@ -234,43 +268,76 @@ impl Game {
     /// One of the shell's cues, for the book's pages.
     fn cue(&mut self, c: accord_sound::Cue, now: u64) {
         let day = self.shell.day();
-        self.control.send(Message::Event(self.palette.cue(c, now, day, shell::SHELL)));
+        self.control
+            .send(Message::Event(self.palette.cue(c, now, day, shell::SHELL)));
     }
 
     fn steps(&mut self, hands: scene::Hands, now: u64) {
-        let Some(mut o) = self.opening.take() else { return };
+        let Some(mut o) = self.opening.take() else {
+            return;
+        };
         // the world's own time: what it waited while a page or the bench lay over it is not its
         let now = now.saturating_sub(self.paused_total);
         // every press waits for a step to take it: a frame can come with no step due
         self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
         let before = o.phase;
-        let (rung_before, flowing_before, cell_before) = (o.spigot.rung, o.spigot.flowing, o.garden.cell);
+        let (rung_before, flowing_before, cell_before) =
+            (o.spigot.rung, o.spigot.flowing, o.garden.cell);
         let mut asked = Vec::new();
         while self.step < due {
             // the bot plays, and hands still count: a press of a person's or a script's is taken with its
-            let h = if self.bot { self.pending.then(opening::bot(&o, self.step * u64::from(STEP), self.step)) } else { self.pending };
+            let h = if self.bot {
+                self.pending
+                    .then(opening::bot(&o, self.step * u64::from(STEP), self.step))
+            } else {
+                self.pending
+            };
             o.step(&h, self.step * u64::from(STEP), &mut asked);
             self.pending = self.pending.held();
             self.step += 1;
         }
         if o.phase != before {
-            self.log.line(&format!("the opening: {:?}, at {:.1} s", o.phase, now as f64 / f64::from(RATE)));
+            self.log.line(&format!(
+                "the opening: {:?}, at {:.1} s",
+                o.phase,
+                now as f64 / f64::from(RATE)
+            ));
         }
         if o.garden.cell != cell_before {
-            self.log.line(&format!("the chord: {}, at {:.1} s", book::chord_name(o.garden.cell), now as f64 / f64::from(RATE)));
+            self.log.line(&format!(
+                "the chord: {}, at {:.1} s",
+                book::chord_name(o.garden.cell),
+                now as f64 / f64::from(RATE)
+            ));
         }
         if o.spigot.rung != rung_before {
-            self.log.line(&format!("the spigot: rung {} of its ladder, at {:.1} s", o.spigot.rung, now as f64 / f64::from(RATE)));
+            self.log.line(&format!(
+                "the spigot: rung {} of its ladder, at {:.1} s",
+                o.spigot.rung,
+                now as f64 / f64::from(RATE)
+            ));
         }
         if o.spigot.flowing && !flowing_before {
-            self.log.line(&format!("the spigot: the third is found and the water comes, at {:.1} s", now as f64 / f64::from(RATE)));
+            self.log.line(&format!(
+                "the spigot: the third is found and the water comes, at {:.1} s",
+                now as f64 / f64::from(RATE)
+            ));
         }
-        if let Some(which) = asked.iter().rev().find_map(|s| if let scene::Sound::Room { which } = s { Some(*which) } else { None }) {
+        if let Some(which) = asked.iter().rev().find_map(|s| {
+            if let scene::Sound::Room { which } = s {
+                Some(*which)
+            } else {
+                None
+            }
+        }) {
             self.room = which;
         }
         // the world's times made the sound's again
-        let asked: Vec<scene::Sound> = asked.into_iter().map(|s| s.later(self.paused_total)).collect();
+        let asked: Vec<scene::Sound> = asked
+            .into_iter()
+            .map(|s| s.later(self.paused_total))
+            .collect();
         let mut messages = Vec::new();
         opening::sounds(&o, &asked, &mut self.palette, &mut messages);
         for m in messages {
@@ -318,7 +385,14 @@ impl Game {
         self.names = false;
         if self.bench.open {
             let day = self.shell.day();
-            match self.bench.input(input, &mut self.content, &self.palette, day, now, &mut self.control) {
+            match self.bench.input(
+                input,
+                &mut self.content,
+                &self.palette,
+                day,
+                now,
+                &mut self.control,
+            ) {
                 Did::Changed(c) => self.play_from(&c, "the bench"),
                 Did::Closed => {
                     let content = self.content.clone();
@@ -343,7 +417,8 @@ impl Game {
         } else if self.opening.is_some() {
             self.steps(opening::hands(input, false).without_kernel(kernel), now);
         } else {
-            self.shell.input(input, now, kernel, &self.palette, &mut self.control);
+            self.shell
+                .input(input, now, kernel, &self.palette, &mut self.control);
         }
         self.mark_pause(paused_before, now, input);
     }
@@ -355,20 +430,29 @@ impl Game {
         let paused_now = self.paused();
         if paused_now && !before {
             self.paused_since = Some(now);
-            let what = if self.book.open { "the songbook" } else { "the bench" };
-            self.log.line(&format!("{what} opened, at {secs:.1} s: the world waits"));
+            let what = if self.book.open {
+                "the songbook"
+            } else {
+                "the bench"
+            };
+            self.log
+                .line(&format!("{what} opened, at {secs:.1} s: the world waits"));
         }
         if !paused_now && before {
             if let Some(since) = self.paused_since.take() {
                 self.paused_total += now.saturating_sub(since);
-                self.log.line(&format!("closed, at {secs:.1} s: the world waited {:.1} s", now.saturating_sub(since) as f64 / f64::from(RATE)));
+                self.log.line(&format!(
+                    "closed, at {secs:.1} s: the world waited {:.1} s",
+                    now.saturating_sub(since) as f64 / f64::from(RATE)
+                ));
             }
             // what was let go while the world waited, it is told now: a hum held into the book
             // and released there ends, and so does a wheel
             if let Some(o) = self.opening.as_deref() {
                 if !self.bot {
                     self.pending.hum_up |= o.humming && !input.held.has(Buttons::R2);
-                    self.pending.wheel_up |= o.wheel_since.is_some() && !input.held.has(Buttons::R1);
+                    self.pending.wheel_up |=
+                        o.wheel_since.is_some() && !input.held.has(Buttons::R1);
                 }
             }
         }
@@ -387,7 +471,9 @@ impl Game {
                 self.play_from(&c, "content changed");
                 self.log.line("content changed: playing from it now");
             }
-            Err(e) => self.log.line(&format!("content changed but does not read: {e}")),
+            Err(e) => self
+                .log
+                .line(&format!("content changed but does not read: {e}")),
         }
     }
 
@@ -405,7 +491,8 @@ impl Game {
             d.dim = 1.0;
             if self.book.open {
                 d.set_camera(None);
-                self.book.draw(d, o, now as f64 / f64::from(RATE), self.names);
+                self.book
+                    .draw(d, o, now as f64 / f64::from(RATE), self.names);
             }
         } else {
             self.shell.draw(d, now, levels);
@@ -423,7 +510,10 @@ fn main() {
         }
     };
     let mut log = Log(a.log.as_ref().and_then(|p| std::fs::File::create(p).ok()));
-    log.line(&format!("Treaty, on Accord (step A3), {}", env!("CARGO_PKG_VERSION")));
+    log.line(&format!(
+        "Treaty, on Accord (step A3), {}",
+        env!("CARGO_PKG_VERSION")
+    ));
     let dir = content_dir(&a);
     let content = match Content::load(&dir) {
         Ok(c) => c,
@@ -446,16 +536,31 @@ fn main() {
             std::process::exit(1);
         }
     };
-    log.line(&format!("content: {} ({} numbers on the bench)", dir.display(), content.numbers().len()));
+    log.line(&format!(
+        "content: {} ({} numbers on the bench)",
+        dir.display(),
+        content.numbers().len()
+    ));
     let opening = if a.shell {
         None
     } else {
-        match (scene::Numbers::from_content(&content), Legs::from_content(&content)) {
+        match (
+            scene::Numbers::from_content(&content),
+            Legs::from_content(&content),
+        ) {
             (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
                 Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
                     Ok(sn) => match scene::Evening::from_content(&content) {
                         Ok(ev) => match scene::Cave::from_content(&content) {
-                            Ok(cv) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, cv, 0))),
+                            Ok(cv) => Some(Box::new(Opening::new(
+                                n,
+                                l,
+                                g,
+                                accord_world::spigot::Spigot::new(sn),
+                                ev,
+                                cv,
+                                0,
+                            ))),
                             Err(e) => {
                                 log.line(&format!("the cave: {e}"));
                                 std::process::exit(1);
@@ -504,7 +609,11 @@ fn main() {
         both_seen: false,
         log,
     };
-    let code = if a.headless { headless(&a, game, voice) } else { live(&a, game, voice) };
+    let code = if a.headless {
+        headless(&a, game, voice)
+    } else {
+        live(&a, game, voice)
+    };
     std::process::exit(code);
 }
 
@@ -523,7 +632,11 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
     let (mut edges_tx, mut edges_rx) = rtrb::RingBuffer::<Started>::new(256);
     let r = Arc::clone(&ready);
     let mut presses: Option<accord_plat::Presses> = None;
-    let mut edges = [Edge { button: Buttons::NONE, down: false, at_s: 0.0 }; 32];
+    let mut edges = [Edge {
+        button: Buttons::NONE,
+        down: false,
+        at_s: 0.0,
+    }; 32];
     let fill: accord_plat::Fill = Box::new(move |out: &mut [f32], first: u64| {
         if presses.is_none() {
             if let Ok(p) = presses_rx.pop() {
@@ -546,23 +659,39 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                     if e.button == Buttons::R2 {
                         voice.tell(Message::Event(Event {
                             at: first,
-                            what: if e.down { What::VoiceOn } else { What::VoiceOff },
+                            what: if e.down {
+                                What::VoiceOn
+                            } else {
+                                What::VoiceOff
+                            },
                             family: Family::Tone,
                             voice: 0,
                             source: HUM_SOURCE,
                             note: unpack(r.hum_note.load(Ordering::Relaxed)),
-                            gain: if e.down { f32::from_bits(r.hum_gain.load(Ordering::Relaxed)) } else { 0.0 },
+                            gain: if e.down {
+                                f32::from_bits(r.hum_gain.load(Ordering::Relaxed))
+                            } else {
+                                0.0
+                            },
                             ring: 0.0,
                             dull: 0.0,
                         }));
                     }
                 }
-                let _ = edges_tx.push(Started { button: e.button.0, down: e.down, sample: first });
+                let _ = edges_tx.push(Started {
+                    button: e.button.0,
+                    down: e.down,
+                    sample: first,
+                });
             }
         }
         voice.render(out, first);
     });
-    let config = Config { headless: false, windowed: a.windowed, ..Config::default() };
+    let config = Config {
+        headless: false,
+        windowed: a.windowed,
+        ..Config::default()
+    };
     let mut plat = match Plat::open(&config, fill) {
         Ok(p) => p,
         Err(e) => {
@@ -592,7 +721,8 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             true
         }
         None => {
-            game.log.line("hands: R1 and R2 read with the rest, a frame at a time");
+            game.log
+                .line("hands: R1 and R2 read with the rest, a frame at a time");
             false
         }
     };
@@ -649,7 +779,9 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             }
         }
         game.frame(&input, now, kernel);
-        ready.paused.store(game.bench.open || game.book.open, Ordering::Relaxed);
+        ready
+            .paused
+            .store(game.bench.open || game.book.open, Ordering::Relaxed);
         let (root, day) = game.root_day();
         ready.update(root, day, &game.palette);
         if frame % 30 == 0 {
@@ -660,7 +792,11 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             if speaker != game.speaker {
                 game.speaker = speaker;
                 game.control.send(Message::Speaker(speaker));
-                game.log.line(if speaker { "the jack: the speaker, so the sound is shaped for it" } else { "the jack: headphones, so the sound has its full range, in stereo" });
+                game.log.line(if speaker {
+                    "the jack: the speaker, so the sound is shaped for it"
+                } else {
+                    "the jack: headphones, so the sound has its full range, in stereo"
+                });
             }
         }
         game.draw(&mut draw, now, &levels);
@@ -682,11 +818,15 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
 }
 
 fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
-    let config = Config { headless: true, ..Config::default() };
+    let config = Config {
+        headless: true,
+        ..Config::default()
+    };
     let plat = match Plat::open(&config, Box::new(|_, _| {})) {
         Ok(p) => p,
         Err(e) => {
-            game.log.line(&format!("could not open the machine headless: {e}"));
+            game.log
+                .line(&format!("could not open the machine headless: {e}"));
             return 1;
         }
     };
@@ -757,7 +897,11 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             return 1;
         };
         for (k, l) in book::every().into_iter().enumerate() {
-            for (how, whole, names) in [("learned", 1.0, false), ("asked", 0.55, false), ("named", 1.0, true)] {
+            for (how, whole, names) in [
+                ("learned", 1.0, false),
+                ("asked", 0.55, false),
+                ("named", 1.0, true),
+            ] {
                 draw.keep = 0.0;
                 draw.begin();
                 draw.dim = 0.06;
@@ -772,14 +916,21 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                 }
             }
         }
-        game.log.line(&format!("drew every page of the songbook into {}", dir.display()));
+        game.log.line(&format!(
+            "drew every page of the songbook into {}",
+            dir.display()
+        ));
         return 0;
     }
     if let Some(path) = &a.wav {
         if let Err(e) = write_wav(path, &wav) {
             game.log.line(&format!("{}: {e}", path.display()));
         } else {
-            game.log.line(&format!("wrote {} ({} s)", path.display(), wav.len() / 2 / RATE as usize));
+            game.log.line(&format!(
+                "wrote {} ({} s)",
+                path.display(),
+                wav.len() / 2 / RATE as usize
+            ));
         }
     }
     game.log.line(&format!("ran {frames} steps headless"));
@@ -793,7 +944,10 @@ fn write_png(path: &Path, draw: &Draw) -> Result<(), String> {
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), w, h);
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
-    enc.write_header().map_err(|e| e.to_string())?.write_image_data(&pixels).map_err(|e| e.to_string())
+    enc.write_header()
+        .map_err(|e| e.to_string())?
+        .write_image_data(&pixels)
+        .map_err(|e| e.to_string())
 }
 
 fn write_wav(path: &Path, stereo: &[f32]) -> Result<(), String> {

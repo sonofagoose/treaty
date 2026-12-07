@@ -32,7 +32,15 @@ impl Bench {
         self.preview = None;
     }
 
-    pub fn input(&mut self, input: &Input, content: &mut Content, palette: &Palette, day: sonido_theory::Note, now: u64, control: &mut Control) -> Did {
+    pub fn input(
+        &mut self,
+        input: &Input,
+        content: &mut Content,
+        palette: &Palette,
+        day: sonido_theory::Note,
+        now: u64,
+        control: &mut Control,
+    ) -> Did {
         let numbers = content.numbers();
         if numbers.is_empty() {
             return Did::Nothing;
@@ -56,7 +64,13 @@ impl Bench {
             cue(control, Cue::Move);
         }
         // L1 and L2 jump to the group before or after: the numbers of one table go together
-        let group = |k: usize| numbers[k].key.rsplit_once('.').map_or(numbers[k].key.as_str(), |g| g.0).to_string();
+        let group = |k: usize| {
+            numbers[k]
+                .key
+                .rsplit_once('.')
+                .map_or(numbers[k].key.as_str(), |g| g.0)
+                .to_string()
+        };
         if input.pressed.has(Buttons::L2) {
             let here = group(self.cursor);
             if let Some(k) = (self.cursor + 1..numbers.len()).find(|&k| group(k) != here) {
@@ -77,7 +91,13 @@ impl Bench {
         }
         self.cursor = self.cursor.min(numbers.len() - 1);
         let row = &numbers[self.cursor];
-        let side = if input.held.has(Buttons::DPAD_RIGHT) { 1.0 } else if input.held.has(Buttons::DPAD_LEFT) { -1.0 } else { 0.0 };
+        let side = if input.held.has(Buttons::DPAD_RIGHT) {
+            1.0
+        } else if input.held.has(Buttons::DPAD_LEFT) {
+            -1.0
+        } else {
+            0.0
+        };
         if side == 0.0 {
             self.held = 0;
         } else {
@@ -85,9 +105,23 @@ impl Bench {
         }
         let fire = self.held == 1 || (self.held > 12 && self.held % 3 == 0);
         if side != 0.0 && fire {
-            let speed = if self.held > 60 { 16.0 } else if self.held > 30 { 4.0 } else { 1.0 };
-            let now_value = self.preview.as_ref().filter(|p| p.0 == row.key).map_or(row.value, |p| p.1);
-            let step = if row.integer { 1.0 } else { (now_value.abs() * 0.02).max(0.001) };
+            let speed = if self.held > 60 {
+                16.0
+            } else if self.held > 30 {
+                4.0
+            } else {
+                1.0
+            };
+            let now_value = self
+                .preview
+                .as_ref()
+                .filter(|p| p.0 == row.key)
+                .map_or(row.value, |p| p.1);
+            let step = if row.integer {
+                1.0
+            } else {
+                (now_value.abs() * 0.02).max(0.001)
+            };
             let value = now_value + side * step * speed;
             let value = if row.integer { value.round() } else { value };
             self.preview = Some((row.key.clone(), value));
@@ -113,8 +147,17 @@ impl Bench {
         let rows: Vec<hud::Row<'_>> = numbers
             .iter()
             .map(|n| {
-                let value = self.preview.as_ref().filter(|p| p.0 == n.key).map_or(n.value, |p| p.1);
-                hud::Row { key: &n.key, value, by_hand: n.by_hand, integer: n.integer }
+                let value = self
+                    .preview
+                    .as_ref()
+                    .filter(|p| p.0 == n.key)
+                    .map_or(n.value, |p| p.1);
+                hud::Row {
+                    key: &n.key,
+                    value,
+                    by_hand: n.by_hand,
+                    integer: n.integer,
+                }
             })
             .collect();
         hud::bench(d, &rows, self.cursor);

@@ -89,9 +89,14 @@ pub fn learned(o: &Opening, p: Page) -> bool {
 pub fn needed(o: &Opening) -> Option<Page> {
     match o.phase {
         Phase::Dark | Phase::Wake | Phase::Walk => Some(Page::Walk),
-        Phase::Hang | Phase::Close | Phase::Hello | Phase::Who | Phase::AskCall | Phase::Called | Phase::What | Phase::Bar => {
-            Some(Page::Call)
-        }
+        Phase::Hang
+        | Phase::Close
+        | Phase::Hello
+        | Phase::Who
+        | Phase::AskCall
+        | Phase::Called
+        | Phase::What
+        | Phase::Bar => Some(Page::Call),
         Phase::AskHum | Phase::Humming => Some(Page::Hum),
         Phase::Garden if !o.second => Some(if o.spigot.flowing {
             Page::Pool
@@ -112,8 +117,12 @@ pub fn needed(o: &Opening) -> Option<Page> {
 /// In the wheel's order: the majors clockwise from C, then the minors under them.
 #[must_use]
 pub fn numeral(cell: Cell) -> &'static str {
-    const MAJOR: [&str; 12] = ["I", "V", "II", "VI", "III", "VII", "#IV", "bII", "bVI", "bIII", "bVII", "IV"];
-    const MINOR: [&str; 12] = ["vi", "iii", "vii", "#iv", "#i", "#v", "#ii", "bvii", "iv", "i", "v", "ii"];
+    const MAJOR: [&str; 12] = [
+        "I", "V", "II", "VI", "III", "VII", "#IV", "bII", "bVI", "bIII", "bVII", "IV",
+    ];
+    const MINOR: [&str; 12] = [
+        "vi", "iii", "vii", "#iv", "#i", "#v", "#ii", "bvii", "iv", "i", "v", "ii",
+    ];
     let at = usize::from(cell.at) % 12;
     match cell.ring {
         Ring::Major => MAJOR[at],
@@ -137,7 +146,10 @@ mod tests {
         assert_eq!(numeral(Cell::minor(1)), "iii");
         // and they agree with the key's own degrees for the three that have them
         assert_eq!(Key::C.chord_degree(Cell::major(0)), Some(Degree::Tonic));
-        assert_eq!(Key::C.chord_degree(Cell::major(11)), Some(Degree::Subdominant));
+        assert_eq!(
+            Key::C.chord_degree(Cell::major(11)),
+            Some(Degree::Subdominant)
+        );
         assert_eq!(Key::C.chord_degree(Cell::major(1)), Some(Degree::Dominant));
     }
 }

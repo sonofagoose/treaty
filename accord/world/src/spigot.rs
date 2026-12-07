@@ -27,6 +27,7 @@ pub struct Numbers {
     pub handle_ease: f32,
     pub groove_strokes: u32,
     pub knock: f32,
+    pub ring: f32,
 }
 
 impl Numbers {
@@ -67,11 +68,15 @@ pub struct Spigot {
     pub flowing_since: u64,
     leaned: bool,
     stepped_home: bool,
+    /// How much of its window a stroke has now: the knots narrow it, 1 when none pull.
+    pub narrow: f32,
+    /// The pipe sounds until this sample, then rings out.
+    sounding_until: Option<u64>,
 }
 
 impl Spigot {
     pub fn new(n: Numbers) -> Spigot {
-        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, stepped_home: false }
+        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, stepped_home: false, narrow: 1.0, sounding_until: None }
     }
 
     fn pipe_note(&self, day: Note, overtone: u32) -> Note {
@@ -86,6 +91,11 @@ impl Spigot {
     #[allow(clippy::too_many_arguments)]
     pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, humming: bool, released: bool, now: u64, beat_off: f32, one: bool, day: Note, out: &mut Vec<Out>) {
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
+        // the pipe breathes with the strokes: it sounds as the handle comes down and rings out
+        if self.sounding_until.is_some_and(|t| now >= t) {
+            self.sounding_until = None;
+            out.push(Out::Pipe { at: now, note: day, gain: 0.0 });
+        }
         if self.flowing || !near {
             return;
         }
@@ -108,6 +118,7 @@ impl Spigot {
                     self.flowing_since = now;
                     let note = self.pipe_note(day, self.n.ladder[last_rung]);
                     out.push(Out::Pipe { at: now, note, gain: self.n.gain * 1.3 });
+                    self.sounding_until = Some(now + (self.n.ring * 2.0 * crate::RATE as f32) as u64);
                     out.push(Out::Third { at: now });
                 }
                 self.leaned = false;
@@ -121,10 +132,13 @@ impl Spigot {
         if now_degree == Some(Degree::Subdominant) && !self.raised {
             self.raised = true;
             out.push(Out::Knock { at: now, note: self.pipe_note(day, 3), gain: self.n.knock * 0.5 });
+            if self.sounding_until.take().is_some() {
+                out.push(Out::Pipe { at: now, note: day, gain: 0.0 });
+            }
         } else if now_degree == Some(Degree::Tonic) && self.raised {
             // an amen: one stroke
             self.raised = false;
-            let in_time = beat_off <= self.n.window;
+            let in_time = beat_off <= self.n.window * self.narrow;
             if in_time {
                 self.strokes += 1;
                 self.groove = (self.groove + 1.0 / self.n.groove_strokes.max(1) as f32).min(1.0);
@@ -137,8 +151,11 @@ impl Spigot {
                 self.strokes = 0;
             }
             out.push(Out::Knock { at: now, note: self.pipe_note(day, 1), gain: self.n.knock });
-            let (note, gain) = if self.rung == 0 { (self.pipe_note(day, 1), 0.0) } else { (self.pipe_note(day, self.n.ladder[self.rung - 1]), self.n.gain) };
-            out.push(Out::Pipe { at: now, note, gain });
+            if self.rung > 0 {
+                let note = self.pipe_note(day, self.n.ladder[self.rung - 1]);
+                out.push(Out::Pipe { at: now, note, gain: self.n.gain });
+                self.sounding_until = Some(now + (self.n.ring * crate::RATE as f32) as u64);
+            }
         }
     }
 }

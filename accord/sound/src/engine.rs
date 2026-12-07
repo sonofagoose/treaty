@@ -653,6 +653,11 @@ impl Voice {
     /// A held tone began, changed or (at no gain) ends. `voice` is its slot; its family says
     /// what it is: a stopped pipe, an open pipe, or a plain tone.
     fn tone(&mut self, e: &Event) {
+        // a tone let go fades on its own note: it is never retuned on its way out
+        if e.gain <= 0.0 {
+            self.tones[usize::from(e.voice) % TONES].target = 0.0;
+            return;
+        }
         let shape = self.palette.tone;
         let pipe = match e.family {
             accord_world::Family::StoppedPipe => partials::Pipe::Stopped,

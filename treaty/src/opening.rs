@@ -29,6 +29,8 @@ pub fn hands(input: &Input, sounded: bool) -> Hands {
         under: input.pressed.has(Buttons::DPAD_DOWN),
         over: input.pressed.has(Buttons::DPAD_UP),
         jump: input.pressed.has(Buttons::BOTTOM),
+        wheel: input.held.has(Buttons::R1),
+        wheel_up: input.released.has(Buttons::R1),
         sounded,
     }
 }
@@ -97,7 +99,7 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 source: st.source,
                 note: st.note,
                 gain: st.gain,
-                ring: 0.0,
+                ring: st.ring,
                 dull: st.dull,
             })),
             Sound::Pipe { at, note, gain } => out.push(Message::Event(Event {
@@ -208,6 +210,37 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     if groove > 0.0 {
         let end = [landing[0], 0.02, landing[2] + 26.0];
         d.line3(lay(landing), lay(end), 0.5 + 0.8 * groove, with(DRIP, 0.12 + 0.35 * groove));
+    }
+    // dusk's knots: two strands tangled and turning, each in its note's colour, pulsing; fallen in,
+    // a still loop on the ground in its root's colour
+    if o.knots.out_since.is_some() {
+        let secs_now = now as f32 / RATE as f32;
+        for (i, k) in o.knots.knots.iter().enumerate() {
+            if let Some(at) = k.fell_in {
+                let settle = ((now.saturating_sub(at)) as f32 / RATE as f32).min(1.0);
+                let c = with(colour_of(i32::from(k.cell.root())), 0.5 + 0.4 * (1.0 - settle));
+                d.ground_ring([k.x, 0.03, k.z], 1.2, 0.12, c);
+                continue;
+            }
+            let beat_glow = if now >= k.pulsed { (-((now - k.pulsed) as f32 / RATE as f32) * 6.0).exp() } else { 0.0 };
+            for (s_i, strand) in k.strands.iter().enumerate() {
+                let c = with(colour_of(i32::from(strand.cell())), 0.45 + 0.55 * beat_glow);
+                let n = 28;
+                let phase = s_i as f32 * 1.9 + i as f32;
+                let point = |j: usize| {
+                    let a = j as f32 / n as f32 * std::f32::consts::TAU;
+                    let t = secs_now * (0.8 + 0.3 * s_i as f32);
+                    [
+                        k.x + 0.9 * (2.0 * a + t + phase).sin(),
+                        1.5 + 0.5 * (3.0 * a + phase).sin(),
+                        k.z + 0.9 * (3.0 * a - t).cos(),
+                    ]
+                };
+                for j in 0..n {
+                    d.line3(point(j), point(j + 1), 0.05, c);
+                }
+            }
+        }
     }
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
@@ -352,6 +385,26 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let root = i32::from(sonido_theory::Key::C.chord_on(chords[bar]).root.cell());
         d.ground_ring([island[0], 0.05, island[1]], ev.island_radius + 40.0 * into, 0.6, with(colour_of(root), 0.9 * (1.0 - into)));
     }
+    // the whole wheel, while R1 is held: the day's chords lit, the chord under Hum brightest, the
+    // cell the right stick points at ringed
+    if o.wheel_open(now) {
+        d.set_camera(None);
+        let (w, h) = d.size();
+        let centre = [w as f32 * 0.5, h as f32 * 0.5];
+        let radius = h as f32 * 0.36;
+        let cell_of = |c: sonido_theory::Cell| match c.ring {
+            sonido_theory::Ring::Major => usize::from(c.at),
+            sonido_theory::Ring::Minor => 12 + usize::from(c.at),
+        };
+        let mut lit: Vec<(usize, f32)> = [0u8, 1, 11].iter().map(|&a| (a as usize, 0.45)).collect();
+        lit.extend([0u8, 1, 11].iter().map(|&a| (12 + a as usize, 0.3)));
+        lit.push((cell_of(g.cell), 1.0));
+        accord_draw::hud::wheel(d, centre, radius, &lit);
+        if let Some(p) = o.pointing {
+            let at = accord_draw::hud::cell_centre(centre, radius, cell_of(p));
+            d.ring(at, radius * 0.2, 2.5, HUM);
+        }
+    }
     // the words: Drip's captions, and the soft line asking for a button
     let (w, h) = d.size();
     let (w, h) = (w as f32, h as f32);
@@ -406,7 +459,13 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
                 let since = now.saturating_sub(s.flowing_since) as f32 / RATE as f32;
                 if (1.0..2.25).contains(&since) {
                     h.look = [1.0, 0.0];
-                } else if since >= 2.25 {
+                } else if (2.3..3.4).contains(&since) {
+                    // hold R1 for the whole wheel, point at G, and let go
+                    h.wheel = true;
+                    h.look = [0.5, -0.85];
+                } else if (3.4..3.42).contains(&since) {
+                    h.wheel_up = true;
+                } else if since >= 3.42 {
                     let p = o.pool();
                     let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
                     let l = (dx * dx + dz * dz).sqrt().max(0.001);

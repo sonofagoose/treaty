@@ -9,6 +9,7 @@ pub mod body;
 pub mod content;
 pub mod event;
 pub mod garden;
+pub mod knots;
 pub mod opening;
 pub mod spigot;
 

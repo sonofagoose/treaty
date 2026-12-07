@@ -80,6 +80,8 @@ pub struct Strike {
     pub gain: f32,
     pub dull: f32,
     pub source: u32,
+    /// How long it rings, in seconds; 0 for its family's own.
+    pub ring: f32,
 }
 
 /// Every thing of the Garden, a column each.
@@ -237,7 +239,7 @@ impl Garden {
             let near = 1.0 - d / k.reach;
             let gain = k.answer * near * near * if awake { 1.0 } else { k.resting_answer };
             t.rang[i] = when;
-            out.push(Strike { at: when, family: family_of(k.family), note: t.note[i], gain, dull: d / (k.reach * 4.0), source: source + i as u32 });
+            out.push(Strike { at: when, family: family_of(k.family), note: t.note[i], gain, dull: d / (k.reach * 4.0), source: source + i as u32, ring: 0.0 });
         }
     }
 }

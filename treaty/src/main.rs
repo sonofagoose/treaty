@@ -349,7 +349,13 @@ fn main() {
             (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
                 Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
                     Ok(sn) => match scene::Evening::from_content(&content) {
-                        Ok(ev) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, 0))),
+                        Ok(ev) => match accord_world::knots::Numbers::from_content(&content) {
+                            Ok(kn) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, accord_world::knots::Knots::new(kn, sonido_theory::Note::C), 0))),
+                            Err(e) => {
+                                log.line(&format!("the knots: {e}"));
+                                std::process::exit(1);
+                            }
+                        },
                         Err(e) => {
                             log.line(&format!("the evening: {e}"));
                             std::process::exit(1);

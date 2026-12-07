@@ -22,6 +22,7 @@ use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
 use crate::RATE;
 use crate::body::{Body, Legs};
 use crate::garden::{Garden, Strike};
+use crate::knots::{self, Knots};
 use crate::spigot::{self, Spigot};
 use crate::content::Content;
 
@@ -100,6 +101,7 @@ pub struct View {
     pub run_up: f32,
     pub run_wider: f32,
     pub view_run_ease: f32,
+    pub wheel_after: f32,
 }
 
 /// The opening's numbers.
@@ -166,6 +168,9 @@ pub struct Hands {
     pub over: bool,
     /// The bottom face went down: a jump.
     pub jump: bool,
+    /// R1 is held, and R1 came up this step: held long, it is the whole wheel.
+    pub wheel: bool,
+    pub wheel_up: bool,
     /// The call and the hum have sounded already, started on the sound thread at the press: the
     /// opening does everything else a press does, and asks for no sound of them.
     pub sounded: bool,
@@ -288,6 +293,11 @@ pub struct Opening {
     pub spigot: Spigot,
     /// The evening's end.
     pub evening: Evening,
+    /// Dusk's knots.
+    pub knots: Knots,
+    /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
+    pub wheel_since: Option<u64>,
+    pub pointing: Option<sonido_theory::Cell>,
     /// The chords Hum played through the day, in order, for the song.
     pub day_chords: Vec<sonido_theory::Cell>,
     /// Where the river took him from.
@@ -311,7 +321,8 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, now: u64) -> Opening {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, knots: Knots, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -347,6 +358,9 @@ impl Opening {
             garden,
             spigot,
             evening,
+            knots,
+            wheel_since: None,
+            pointing: None,
             day_chords: Vec::new(),
             river_from: [0.0, 0.0],
             song_from: 0,
@@ -486,6 +500,29 @@ impl Opening {
         }
         if self.phase == Phase::Garden {
             let before = self.garden.cell;
+            // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
+            if hands.wheel && self.wheel_since.is_none() {
+                self.wheel_since = Some(now);
+            }
+            let open = self.wheel_open(now);
+            if open {
+                let (x, y) = (hands.look[0], hands.look[1]);
+                let r = (x * x + y * y).sqrt();
+                if r > 0.5 {
+                    let a = libm::atan2f(x, -y).rem_euclid(core::f32::consts::TAU);
+                    let at = ((a / core::f32::consts::TAU * 12.0).round() as i32).rem_euclid(12) as u8;
+                    self.pointing = Some(if r > 0.85 { sonido_theory::Cell::major(at) } else { sonido_theory::Cell::minor(at) });
+                }
+            }
+            if hands.wheel_up {
+                if open {
+                    if let Some(c) = self.pointing.take() {
+                        self.garden.cell = c;
+                    }
+                }
+                self.wheel_since = None;
+                self.pointing = None;
+            }
             if hands.flat {
                 self.garden.cell = self.garden.cell.turned(-1);
             }
@@ -502,6 +539,27 @@ impl Opening {
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
                 self.day_chords.push(self.garden.cell);
             }
+            // dusk's knots: out once the pipe first sounds, pulling at the strokes until they fall in
+            if self.spigot.rung >= 1 && !self.spigot.flowing {
+                self.knots.come_out(now, self.origin, self.beat);
+            }
+            let pulling = self.knots.pulling(self.body.x, self.body.z);
+            self.spigot.narrow = 1.0 / (1.0 + self.knots.n.narrow * pulling as f32);
+            {
+                let mut said = Vec::new();
+                let deepen = self.knots.step(now, self.origin, self.beat, self.body.x, self.body.z, self.garden.cell, &mut said);
+                self.spigot.groove = (self.spigot.groove + deepen).min(1.0);
+                for o in said {
+                    match o {
+                        knots::Out::Pulse { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Tone, note, gain, dull: 0.0, source: 92, ring: 0.1 })),
+                        knots::Out::FellIn { at, chord } => {
+                            for (k, n) in chord.plain(sonido_theory::Voicing::TRIAD).notes().iter().enumerate() {
+                                out.push(Sound::Strike(Strike { at: at + k as u64 * 2400, family: crate::event::Family::Bell, note: *n, gain: 0.09, dull: 0.0, source: 93, ring: 0.0 }));
+                            }
+                        }
+                    }
+                }
+            }
             // the spigot, worked with the chords
             {
                 let foot = self.foot();
@@ -513,7 +571,7 @@ impl Opening {
                 for o in said {
                     match o {
                         spigot::Out::Pipe { at, note, gain } => out.push(Sound::Pipe { at, note, gain }),
-                        spigot::Out::Knock { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Bar, note, gain, dull: 0.1, source: 91 })),
+                        spigot::Out::Knock { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Bar, note, gain, dull: 0.1, source: 91, ring: 0.0 })),
                         spigot::Out::Third { at } => {
                             self.garden.third = true;
                             out.push(Sound::Open { third: true });
@@ -525,14 +583,16 @@ impl Opening {
             // Drip sleeps while things are simple; away from home he wakes and ticks the chord's
             // pulse against the day's: three for two on the lean, four for three on the lift.
             // Coming home settles him on the beat where the pulses meet.
-            let against = if Key::C.chord_degree(self.garden.cell) == Some(Degree::Tonic) {
+            let against = if let Some(k) = self.knots.nearest_pulling(self.body.x, self.body.z) {
+                Some(k.against)
+            } else if Key::C.chord_degree(self.garden.cell) == Some(Degree::Tonic) {
                 None
             } else {
                 pulse::against(self.garden.chord().root, self.day)
             };
             if against != self.drip_against {
                 self.drip_against = against;
-                if let Some((num, den)) = against {
+                if let Some((_, den)) = against {
                     // start on the next day's beat that is a meeting point
                     let k = (now.saturating_sub(self.origin)) / self.beat + 1;
                     let meet = k.div_ceil(den) * den;
@@ -568,10 +628,11 @@ impl Opening {
                     gain: (speed / 60.0).min(0.08),
                     dull: 0.0,
                     source: 90,
+                    ring: 0.0,
                 }));
             }
         }
-        if self.phase == Phase::Garden {
+        if self.phase == Phase::Garden && !self.wheel_open(now) {
             self.look[0] += hands.look[0] * 2.5 / 60.0;
             self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.9, 1.4);
             // Gameguy's follow: once the right stick rests, the view swings in behind where Hum
@@ -716,6 +777,11 @@ impl Opening {
         }
     }
 
+    /// Whether the whole wheel is open: R1 held long enough, in the Garden.
+    pub fn wheel_open(&self, now: u64) -> bool {
+        self.phase == Phase::Garden && self.wheel_since.is_some_and(|t| secs(now.saturating_sub(t)) >= self.n.view.wheel_after)
+    }
+
     /// The pool, where the groove ends: x and z.
     pub fn pool(&self) -> [f32; 2] {
         let m = self.mouth();
@@ -735,6 +801,10 @@ impl Opening {
         match self.phase {
             Phase::River => full * ease(t / self.evening.river.max(0.1)),
             Phase::Island | Phase::Song | Phase::Night => full,
+            Phase::Garden => match self.knots.out_since {
+                Some(since) => self.knots.n.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
+                None => 0.0,
+            },
             _ => 0.0,
         }
     }
@@ -880,6 +950,7 @@ mod tests {
             Garden::from_content(&c).unwrap(),
             Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
             Evening::from_content(&c).unwrap(),
+            Knots::new(knots::Numbers::from_content(&c).unwrap(), Note::C),
             0,
         )
     }

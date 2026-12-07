@@ -1,4 +1,5 @@
-//! The Garden: things as columns, kinds as data, and the one way they answer the chord under Hum
+//! The chord under Hum and what answers it: things as columns, kinds as data, and the one way they
+//! answer the chord
 //! (docs/engine.md, "Accord", 3 and 4). What is in the chord is awake; the chord's root shines; an
 //! awake head lifts. A call travels out at the speed of sound, and each thing it reaches answers in
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
@@ -88,7 +89,7 @@ pub struct Strike {
     pub ring: f32,
 }
 
-/// Every thing of the Garden, a column each.
+/// Every thing, a column each.
 #[derive(Clone, Debug, Default)]
 pub struct Things {
     pub kind: Vec<usize>,
@@ -143,8 +144,8 @@ fn family_of(n: u8) -> Family {
     }
 }
 
-/// The Garden, as it is now.
-pub struct Garden {
+/// The chord under Hum, whether the third is found, and the things that answer it.
+pub struct Harmony {
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
     pub things: Things,
@@ -154,8 +155,8 @@ pub struct Garden {
     pub third: bool,
 }
 
-impl Garden {
-    pub fn from_content(c: &Content) -> Result<Garden, String> {
+impl Harmony {
+    pub fn from_content(c: &Content) -> Result<Harmony, String> {
         let kinds_table: toml::Table = c.file("kinds.toml")?;
         let mut kinds = Vec::new();
         for (name, v) in kinds_table {
@@ -182,7 +183,7 @@ impl Garden {
             t.rise.push(0.0);
             t.rang.push(0);
         }
-        Ok(Garden {
+        Ok(Harmony {
             kinds,
             faces: f.faces,
             things: t,
@@ -193,7 +194,7 @@ impl Garden {
 
     /// Takes new numbers, keeping what the things are doing.
     pub fn renew(&mut self, c: &Content) {
-        if let Ok(mut g) = Garden::from_content(c) {
+        if let Ok(mut g) = Harmony::from_content(c) {
             if g.things.len() == self.things.len() {
                 g.things.light = std::mem::take(&mut self.things.light);
                 g.things.rise = std::mem::take(&mut self.things.rise);
@@ -315,14 +316,14 @@ impl Garden {
 mod tests {
     use super::*;
 
-    fn garden() -> Garden {
+    fn harmony() -> Harmony {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-        Garden::from_content(&Content::load(dir).unwrap()).unwrap()
+        Harmony::from_content(&Content::load(dir).unwrap()).unwrap()
     }
 
     #[test]
     fn what_is_in_the_chord_wakes() {
-        let mut g = garden();
+        let mut g = harmony();
         g.cell = Cell::major(0);
         for _ in 0..200 {
             g.react();
@@ -340,7 +341,7 @@ mod tests {
 
     #[test]
     fn the_lift_leaps_and_the_lean_runs() {
-        let mut g = garden();
+        let mut g = harmony();
         g.cell = Cell::major(11);
         assert!(g.feel().pull < 1.0, "F lifts");
         g.cell = Cell::major(1);
@@ -351,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_call_reaches_the_near_first() {
-        let mut g = garden();
+        let mut g = harmony();
         let mut out = Vec::new();
         g.answer(0, 0.0, 0.0, 48_000, 100, &mut out);
         assert!(!out.is_empty());

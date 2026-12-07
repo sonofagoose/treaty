@@ -8,7 +8,8 @@
 pub mod body;
 pub mod content;
 pub mod event;
-pub mod garden;
+pub mod eye;
+pub mod harmony;
 pub mod solid;
 
 pub use content::Content;

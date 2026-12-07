@@ -25,6 +25,7 @@
 //! `cave` the second evening; `hum` Hum's body and the eye; [`done`] what Hum has done and the
 //! songbook's pages; [`spigot`] the Garden's instrument; [`numbers`] the numbers from content.
 
+pub mod bot;
 mod cave;
 pub mod done;
 mod drip;
@@ -38,15 +39,16 @@ mod singing;
 mod sound;
 pub mod spigot;
 
+pub use accord_world::eye::Eye;
 pub use cave::Yesterday;
 pub use done::Done;
 pub use hands::Hands;
-pub use hum::Eye;
 pub use numbers::{Cave, Evening, Numbers};
 pub use sound::Sound;
 
 use accord_world::body::{Body, Legs};
-use accord_world::garden::Garden;
+use accord_world::eye::Follow;
+use accord_world::harmony::Harmony;
 use accord_world::{Content, RATE};
 use sonido_theory::{Note, REFERENCE_C_HZ, pulse};
 
@@ -138,12 +140,8 @@ pub struct Play {
     pub prompt: Option<String>,
     /// Calls, for their rings of light: when, and where Hum stood.
     pub rings: Vec<(u64, [f32; 2])>,
-    /// The view's turn and tilt, standing.
-    pub look: [f32; 2],
-    /// Steps since the right stick last moved, how far the follow has eased in, and the eased run.
-    rested: u32,
-    follow_in: f32,
-    view_run: f32,
+    /// The eye following Hum: the view's turn and tilt, standing.
+    pub follow: Follow,
     /// Drip ticking the beat, the next beat he ticks, and when he last ticked.
     pub drip_awake: bool,
     drip_next: u64,
@@ -152,8 +150,9 @@ pub struct Play {
     pub drip_fall: Option<u64>,
     /// The day's note.
     pub day: Note,
-    /// The Garden, waiting under the page until it stands.
-    pub garden: Garden,
+    /// The chord under Hum and the things that answer it: the Garden's, waiting under the page
+    /// until it stands.
+    pub harmony: Harmony,
     /// The Garden's instrument.
     pub spigot: Spigot,
     /// The evening's end.
@@ -206,7 +205,7 @@ impl Play {
     pub fn from_content(c: &Content, now: u64) -> Result<Play, String> {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let legs = Legs::from_content(c).map_err(|e| format!("the opening: {e}"))?;
-        let garden = Garden::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
+        let harmony = Harmony::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
         let spigot =
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
@@ -239,16 +238,13 @@ impl Play {
             caption: None,
             prompt: None,
             rings: Vec::new(),
-            look: [0.0, 0.0],
-            rested: 0,
-            follow_in: 0.0,
-            view_run: 0.0,
+            follow: Follow::default(),
             drip_awake: false,
             drip_next: 0,
             drip_ticked: 0,
             drip_fall: None,
             day,
-            garden,
+            harmony,
             spigot,
             evening,
             dusk_since: None,
@@ -276,7 +272,7 @@ impl Play {
         if let Ok(l) = Legs::from_content(c) {
             self.legs = l;
         }
-        self.garden.renew(c);
+        self.harmony.renew(c);
         if let Ok(sn) = spigot::Numbers::from_content(c) {
             self.spigot.n = sn;
         }
@@ -291,7 +287,7 @@ impl Play {
     /// The note a call strikes: the chord's root in the Garden, the day's note before it.
     pub fn call_root(&self) -> Note {
         if matches!(self.phase, Phase::Garden) {
-            self.garden.chord().root
+            self.harmony.chord().root
         } else {
             self.day
         }
@@ -380,7 +376,7 @@ impl Play {
             self.body.step(&self.legs, hands.stick, hands.sprint, 0.0);
         }
         if matches!(self.phase, Phase::Rise | Phase::Garden) {
-            self.garden.react();
+            self.harmony.react();
         }
         self.keep_yesterday(now);
         if self.phase == Phase::Cave {

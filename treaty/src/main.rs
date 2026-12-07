@@ -266,13 +266,16 @@ impl Game {
         let due = now / u64::from(STEP) + 1;
         let before = o.phase;
         let (rung_before, flowing_before, cell_before) =
-            (o.spigot.rung, o.spigot.flowing, o.garden.cell);
+            (o.spigot.rung, o.spigot.flowing, o.harmony.cell);
         let mut asked = Vec::new();
         while self.step < due {
             // the bot plays, and hands still count: a press of a person's or a script's is taken with its
             let h = if self.bot {
-                self.pending
-                    .then(opening::bot(&o, self.step * u64::from(STEP), self.step))
+                self.pending.then(treaty_play::bot::hands(
+                    &o,
+                    self.step * u64::from(STEP),
+                    self.step,
+                ))
             } else {
                 self.pending
             };
@@ -287,10 +290,10 @@ impl Game {
                 now as f64 / f64::from(RATE)
             ));
         }
-        if o.garden.cell != cell_before {
+        if o.harmony.cell != cell_before {
             self.log.line(&format!(
                 "the chord: {}, at {:.1} s",
-                book::chord_name(o.garden.cell),
+                book::chord_name(o.harmony.cell),
                 now as f64 / f64::from(RATE)
             ));
         }

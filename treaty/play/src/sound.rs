@@ -1,6 +1,6 @@
 //! What the play asks the sound for. The program turns each into Sonido's messages.
 
-use accord_world::garden::Strike;
+use accord_world::harmony::Strike;
 use sonido_theory::{Chord, Note};
 
 /// What the opening asks the sound for. The program turns each into Sonido's messages.

@@ -24,7 +24,7 @@ impl Play {
                     self.yesterday.calls.push((now, [self.body.x, self.body.z]));
                 }
                 let mut answers = Vec::new();
-                self.garden
+                self.harmony
                     .answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
@@ -117,7 +117,7 @@ impl Play {
     pub(crate) fn join(&mut self, k: u64, at: u64, now: u64, out: &mut Vec<Sound>) {
         self.drip_joins(k, at, out);
         let home = Key::C.chord(Degree::Tonic);
-        self.garden.cell = sonido_theory::Cell::major(0);
+        self.harmony.cell = sonido_theory::Cell::major(0);
         out.push(Sound::Chord {
             at: (self.origin + k * self.beat).max(at),
             chord: Some(home),

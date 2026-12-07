@@ -65,3 +65,4 @@ run_up = 0.4
 run_wider = 3.0            # and widens this many degrees,
 view_run_ease = 0.08       # eased this part each step
 wheel_after = 0.33         # R1 held this long opens the whole wheel, in seconds
+clear = 0.5                # the eye keeps this far off a solid's skin, so the screen's near edge never slices it

@@ -1,7 +1,7 @@
 //! The Garden's play: the chords under Hum, the wheel, the spigot, and its beats.
 
 use accord_world::Family;
-use accord_world::garden::Strike;
+use accord_world::harmony::Strike;
 use sonido_theory::{Degree, Key};
 
 use crate::{Hands, Phase, Play, Sound, samples, secs};
@@ -10,7 +10,7 @@ impl Play {
     /// A step in the Garden: the chords, the wheel, dusk, the spigot, Drip, Hum's legs.
     pub(crate) fn garden_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let tm = self.n.time;
-        let before = self.garden.cell;
+        let before = self.harmony.cell;
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
         if hands.wheel && self.wheel_since.is_none() {
             self.wheel_since = Some(now);
@@ -33,36 +33,36 @@ impl Play {
             if open {
                 self.done.wheels += 1;
                 if let Some(c) = self.pointing.take() {
-                    self.garden.cell = c;
+                    self.harmony.cell = c;
                 }
             }
             self.wheel_since = None;
             self.pointing = None;
         }
         if hands.flat {
-            self.garden.cell = self.garden.cell.turned(-1);
+            self.harmony.cell = self.harmony.cell.turned(-1);
         }
         if hands.sharp {
-            self.garden.cell = self.garden.cell.turned(1);
+            self.harmony.cell = self.harmony.cell.turned(1);
         }
-        if hands.under && self.garden.cell.ring == sonido_theory::Ring::Major {
-            self.garden.cell = self.garden.cell.relative();
+        if hands.under && self.harmony.cell.ring == sonido_theory::Ring::Major {
+            self.harmony.cell = self.harmony.cell.relative();
             self.done.unders += 1;
         }
-        if hands.over && self.garden.cell.ring == sonido_theory::Ring::Minor {
-            self.garden.cell = self.garden.cell.relative();
+        if hands.over && self.harmony.cell.ring == sonido_theory::Ring::Minor {
+            self.harmony.cell = self.harmony.cell.relative();
             self.done.unders += 1;
         }
         if hands.flat || hands.sharp {
             self.done.chords += 1;
         }
-        if self.garden.cell != before {
+        if self.harmony.cell != before {
             out.push(Sound::Chord {
                 at: now,
-                chord: Some(self.garden.chord()),
+                chord: Some(self.harmony.chord()),
             });
             if !self.second {
-                self.day_chords.push(self.garden.cell);
+                self.day_chords.push(self.harmony.cell);
             }
         }
         // dusk falls once the pipe first sounds
@@ -85,7 +85,7 @@ impl Play {
         // his G would rub (under A minor, or F, the chord's A a whole tone above him)
         if self.drip_singing
             && !matches!(
-                Key::C.chord_degree(self.garden.cell),
+                Key::C.chord_degree(self.harmony.cell),
                 Some(Degree::Dominant | Degree::Tonic)
             )
         {
@@ -93,14 +93,14 @@ impl Play {
         }
         // the spigot, worked with the chords
         let near = self.near_spigot();
-        let away = Key::C.chord_degree(self.garden.cell) != Some(Degree::Tonic);
+        let away = Key::C.chord_degree(self.harmony.cell) != Some(Degree::Tonic);
         {
             let (_, off) = self.nearest_beat(now);
             let mut said = Vec::new();
             self.spigot.step(
                 near,
                 Key::C.chord_degree(before),
-                Key::C.chord_degree(self.garden.cell),
+                Key::C.chord_degree(self.harmony.cell),
                 self.drip_singing,
                 now,
                 off,
@@ -124,11 +124,11 @@ impl Play {
                         }))
                     }
                     crate::spigot::Out::Third { at } => {
-                        self.garden.third = true;
+                        self.harmony.third = true;
                         out.push(Sound::Open { third: true });
                         out.push(Sound::Chord {
                             at,
-                            chord: Some(self.garden.chord()),
+                            chord: Some(self.harmony.chord()),
                         });
                         // the voices' fifth and the pipe's third ring a beat as a major chord,
                         // then Drip lets go: his part in the stroke is done
@@ -177,7 +177,7 @@ impl Play {
             Phase::Garden
                 if self.in_well()
                     && hands.under
-                    && self.garden.cell == sonido_theory::Cell::minor(0) =>
+                    && self.harmony.cell == sonido_theory::Cell::minor(0) =>
             {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone

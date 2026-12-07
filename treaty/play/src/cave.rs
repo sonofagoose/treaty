@@ -18,7 +18,7 @@ impl Play {
     /// The first evening, kept as it is played.
     pub(crate) fn keep_yesterday(&mut self, now: u64) {
         if self.phase == Phase::Garden && !self.second {
-            let (x, z, cell) = (self.body.x, self.body.z, self.garden.cell);
+            let (x, z, cell) = (self.body.x, self.body.z, self.harmony.cell);
             let keep = self.yesterday.path.last().is_none_or(|&(at, p, c)| {
                 let (dx, dz) = (x - p[0], z - p[1]);
                 dx * dx + dz * dz >= 0.25 || c != cell || now >= at + u64::from(RATE)
@@ -78,12 +78,12 @@ impl Play {
                 self.body.z = p[1] - self.evening.pool_radius - 2.0;
                 self.body.y = 0.0;
                 self.body.face = core::f32::consts::PI;
-                self.look = [core::f32::consts::PI, 0.0];
+                self.follow.look = [core::f32::consts::PI, 0.0];
                 self.second = true;
-                self.garden.cell = sonido_theory::Cell::major(0);
+                self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
                     at: now,
-                    chord: Some(self.garden.chord()),
+                    chord: Some(self.harmony.chord()),
                 });
                 self.go(Phase::Garden, now);
             }
@@ -93,7 +93,7 @@ impl Play {
                 self.body.z = 0.0;
                 self.body.y = 0.0;
                 self.body.face = 0.0;
-                self.look = [0.0, 0.0];
+                self.follow.look = [0.0, 0.0];
                 self.cave_since = now;
                 self.go(Phase::Cave, now);
             }
@@ -110,10 +110,10 @@ impl Play {
                     }
                 }
                 self.tick_drip(false, now, out);
-                self.garden.cell = sonido_theory::Cell::major(0);
+                self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
                     at: now,
-                    chord: Some(self.garden.chord()),
+                    chord: Some(self.harmony.chord()),
                 });
                 out.push(Sound::Room { which: 1 });
                 self.go(Phase::Ascend, now);

@@ -2,6 +2,7 @@
 //! (`evening.toml`) and the second evening's (`cave.toml`).
 
 use accord_world::Content;
+use accord_world::eye::View;
 use serde::Deserialize;
 
 #[derive(Deserialize, Clone, Debug)]
@@ -61,28 +62,6 @@ pub struct Theme {
     pub gain: f32,
     pub one_gain: f32,
     pub ring: f32,
-}
-
-#[derive(Deserialize, Clone, Copy, Debug)]
-#[serde(deny_unknown_fields)]
-pub struct View {
-    pub back: f32,
-    pub up: f32,
-    pub shoulder: f32,
-    pub look_height: f32,
-    pub fov: f32,
-    pub reveal_look: f32,
-    pub reveal_settle: f32,
-    pub follow_rate: f32,
-    pub follow_sprint: f32,
-    pub follow_after: u32,
-    pub follow_within: f32,
-    pub follow_ease_in: u32,
-    pub run_back: f32,
-    pub run_up: f32,
-    pub run_wider: f32,
-    pub view_run_ease: f32,
-    pub wheel_after: f32,
 }
 
 /// The opening's numbers.

@@ -1,7 +1,8 @@
 //! Hum's body among the solids, and the eye on him.
 
 use accord_world::Family;
-use accord_world::garden::Strike;
+use accord_world::eye::Eye;
+use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
 
 use crate::{Hands, Phase, Play, Sound, ease, secs};
@@ -12,23 +13,11 @@ const HUM_BODY: solid::Body = solid::Body {
     tall: 1.0,
 };
 
-/// How far the eye keeps off a solid's skin, so that the screen's near edge never slices it.
-const EYE_CLEAR: f32 = 0.5;
-
-/// Where the eye is, for the light.
-#[derive(Clone, Copy, Debug)]
-pub struct Eye {
-    pub eye: [f32; 3],
-    pub look: [f32; 3],
-    pub up: [f32; 3],
-    pub fov_deg: f32,
-}
-
 impl Play {
     /// Hum on his legs, as the chord under him lets him: a jump, a step, a landing.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        let feel = self.garden.feel();
-        let f = self.garden.faces;
+        let feel = self.harmony.feel();
+        let f = self.harmony.faces;
         if hands.jump && self.body.jump(f.jump_height, f.jump_air) {
             self.done.jumps += 1;
         }
@@ -42,7 +31,7 @@ impl Play {
             &self.legs,
             hands.stick,
             hands.sprint,
-            self.look[0],
+            self.follow.look[0],
             feel.speed,
             feel.slide,
             feel.pull,
@@ -76,7 +65,7 @@ impl Play {
         self.touching = met.against.is_some();
         if let Some(speed) = landed {
             // landing: the chord's root under him, low and short, as hard as he came down
-            let root = self.garden.chord().root;
+            let root = self.harmony.chord().root;
             out.push(Sound::Strike(Strike {
                 at: now,
                 family: Family::Tone,
@@ -148,44 +137,14 @@ impl Play {
     /// The eye follows: the right stick turns and tilts it, and once the stick rests it swings in
     /// behind where Hum is going, as Gameguy's did.
     pub(crate) fn follow(&mut self, hands: &Hands) {
-        self.look[0] += hands.look[0] * 2.5 / 60.0;
-        self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.9, 1.4);
-        // Gameguy's follow: once the right stick rests, the view swings in behind where Hum
-        // is going, faster the faster he goes; running at the screen leaves it where it is
         let v = self.n.view;
-        self.rested = if hands.look[0].abs() + hands.look[1].abs() > 0.1 {
-            0
-        } else {
-            self.rested.saturating_add(1)
-        };
-        let going = self.body.speed;
-        let following = self.rested > v.follow_after && going > 0.5;
-        self.follow_in = if following {
-            (self.follow_in + 1.0 / v.follow_ease_in.max(1) as f32).min(1.0)
-        } else {
-            0.0
-        };
-        if following {
-            let mut gap = self.body.face - self.look[0];
-            while gap > core::f32::consts::PI {
-                gap -= core::f32::consts::TAU;
-            }
-            while gap < -core::f32::consts::PI {
-                gap += core::f32::consts::TAU;
-            }
-            let run = (going / self.legs.run_speed).min(1.0);
-            let rate = if hands.sprint {
-                v.follow_sprint
-            } else {
-                v.follow_rate * run
-            };
-            let e = ease(self.follow_in);
-            if gap.abs() < v.follow_within {
-                self.look[0] += gap * rate / 60.0 * e;
-            }
-        }
-        let want_run = going / self.legs.run_speed.max(0.1);
-        self.view_run += (want_run - self.view_run) * v.view_run_ease;
+        self.follow.step(
+            &v,
+            hands.look,
+            hands.sprint,
+            &self.body,
+            self.legs.run_speed,
+        );
     }
 
     /// Where the eye is: from straight above while the page lies flat, behind Hum once it stands.
@@ -234,7 +193,6 @@ impl Play {
             };
         }
         let v = self.n.view;
-        let yaw = self.look[0];
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
         let gaze = match self.phase {
             Phase::Rise => v.reveal_look * self.stand,
@@ -244,38 +202,8 @@ impl Play {
             }
             _ => 0.0,
         };
-        let pitch = self.look[1] - gaze;
-        let (s, c) = (libm::sinf(yaw), libm::cosf(yaw));
-        // behind Hum as the view faces (-z turned by yaw), a little to his right
-        let back = [s * v.back, 0.0, c * v.back];
-        let right = [c * v.shoulder, 0.0, -s * v.shoulder];
-        let rise = v.up + v.back * libm::sinf(pitch.max(0.0));
-        let up_look = v.back * libm::tanf((-pitch).clamp(0.0, 1.2));
-        let pull = v.run_back * self.view_run;
-        let back = [
-            back[0] * (1.0 + pull / v.back.max(0.1)),
-            0.0,
-            back[2] * (1.0 + pull / v.back.max(0.1)),
-        ];
-        let rise = rise + v.run_up * self.view_run;
-        let wish = [
-            self.body.x + back[0] + right[0],
-            rise + self.body.y,
-            self.body.z + back[2] + right[2],
-        ];
-        // never inside a solid nor behind one: pulled in along its line to Hum's middle
-        let middle = [self.body.x, self.body.y + 0.6, self.body.z];
-        let eye = solid::sight(&self.solids(), middle, wish, EYE_CLEAR);
-        let behind = Eye {
-            eye,
-            look: [
-                self.body.x + right[0],
-                v.look_height + up_look + self.body.y,
-                self.body.z + right[2],
-            ],
-            up: [0.0, 1.0, 0.0],
-            fov_deg: v.fov + v.run_wider * self.view_run,
-        };
+        // behind Hum, never inside a solid nor behind one
+        let behind = self.follow.behind(&v, &self.body, gaze, &self.solids());
         let k = self.stand;
         let mix = |a: [f32; 3], b: [f32; 3]| {
             [
@@ -307,7 +235,7 @@ mod tests {
         let mut o = play();
         o.phase = Phase::Cave;
         o.stand = 1.0;
-        o.look = [0.0, 0.0];
+        o.follow.look = [0.0, 0.0];
         let p = o.cave.pillars[0];
         o.body.x = p[0] + 5.0;
         o.body.z = p[1];
@@ -316,7 +244,7 @@ mod tests {
         for k in 0..300u64 {
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
-            let (c, sn) = (libm::cosf(o.look[0]), libm::sinf(o.look[0]));
+            let (c, sn) = (libm::cosf(o.follow.look[0]), libm::sinf(o.follow.look[0]));
             let walk = Hands {
                 stick: [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l],
                 ..Hands::default()

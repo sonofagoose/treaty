@@ -128,7 +128,7 @@ mod tests {
             let f = o.foot();
             o.body.x = f[0] + metres_off;
             o.body.z = f[2];
-            o.garden.cell = cell;
+            o.harmony.cell = cell;
             let mut out = Vec::new();
             let mut now = 0;
             while now < 20 * o.beat {

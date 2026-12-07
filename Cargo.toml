@@ -1,4 +1,4 @@
-# Treaty, on Accord (docs/engine.md, "Accord"; ROADMAP.md, "Treaty on Accord").
+# Treaty, on Accord (docs/engine.md).
 # The engine's crates are in accord/, the game's program is in treaty/, and Treaty's world as data
 # is in content/. Sonido comes from ../sonido-bridge, a worktree of it on the branch game-bridge.
 [workspace]

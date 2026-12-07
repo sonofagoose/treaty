@@ -15,6 +15,7 @@ them is relative to the repository as it was then (`design/...` is now `archive/
 | `design/the-game.md`, `the-depths.md`, `the-wormhole.md`, `the-pulse.md` | the direction in four parts: the world, the hands, the rules, the depths, the wormhole, time tuned as pitch, every land | 2026-12-07 |
 | `design/in-one-page.md` | the digest of those four, printed into each session | 2026-12-07 |
 | `design/` (the rest) | brainstorms, audits, playthroughs and explorations, each saying at its top what of it the direction kept; `tap-tempo.md` is the exploration of R2's tap tempo | before 2026-12-07 |
+| `engine.md` | the engine's design: the audit of 2026-11-26, what the art of sonifying data adds, "The shape", Accord and the move to Rust | 2026-12-07 |
 | `ROADMAP.md` | the road: nine legs to the whole game, and "Treaty on Accord", A0 to A4 | 2026-12-07 |
 | `PROGRESS.md` | where the build stood, step by step, newest first | 2026-12-07 |
 | `SPEC.md`, `spec/`, `DECISIONS.md` | the specification of 2026-11-19, its annexes, decisions and tools | 2026-11-25 |

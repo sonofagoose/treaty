@@ -84,7 +84,7 @@ that grant. On 2026-12-06: "BE AMBITIOUS AND HAVE FUN".
 ## The build
 
 - **Treaty is a redesign on Accord, not a copy of Gameguy.** What is in `HELD.md` is carried across
-  by reading its numbers in the Zig. The rest is built to `docs/engine.md`, "Accord".
+  by reading its numbers in the Zig. The rest is built to `docs/engine.md`.
 - **Gameguy stays playable** on the black, frozen, beside Treaty, until Treaty is ahead in his
   hands.
   No new work goes into it.

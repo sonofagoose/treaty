@@ -17,11 +17,13 @@ decides what the game is; what his hands and ears have said yes to is in `HELD.m
 | `PROGRESS.md` | what the build does today ("Now"), and a short log |
 | `CLAUDE.md` | the standing notes for a working session |
 | `docs/engine.md` | the engine, Accord: how the code is laid out and kept |
-| `accord/` | the engine's crates: `plat` (screen, buttons, sound thread), `draw` (lines of light), `sound` (voices on Sonido), `world` (the world's parts) |
-| `treaty/` | the game's program |
+| `accord/` | the engine's crates: `plat` (screen, buttons, sound thread), `draw` (lines of light), `sound` (voices on Sonido), `world` (the clock's parts, bodies, solids, the eye, the harmony) |
+| `treaty/play/` | the game's rules and story (`treaty-play`): the play, Drip, the call and the hum, each place, the bot |
+| `treaty/` | the game's program: the loops, the drawing, the voice, the songbook, the bench |
 | `content/` | Treaty's world as data, read by the game and reloaded while it runs (`content/README.md`) |
-| `dev.sh` | build, run headless, push to a handheld, pull its results |
-| `tools/` | the handhelds' linker, the markdown wrapper |
+| `dev.sh` | check, run headless, measure a sound, push to a handheld, pull its results |
+| `tools/` | the ears (roughness of a sound), the handhelds' linker, the markdown wrapper |
+| `results/` | what the black measured |
 | `material/` | Morgan's own words, given to the project, verbatim |
 | `docs/hardware-target.md` | measured hardware numbers to design against |
 | `docs/other-platforms.md` | PC, other consoles and phones: what travels, what doesn't |

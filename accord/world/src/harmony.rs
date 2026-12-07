@@ -1,6 +1,6 @@
 //! The chord under Hum and what answers it: things as columns, kinds as data, and the one way they
 //! answer the chord
-//! (docs/engine.md, "Accord", 3 and 4). What is in the chord is awake; the chord's root shines; an
+//! (docs/engine.md, "What holds", 4). What is in the chord is awake; the chord's root shines; an
 //! awake head lifts. A call travels out at the speed of sound, and each thing it reaches answers in
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
 

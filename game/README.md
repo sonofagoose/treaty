@@ -12,7 +12,7 @@ The game's code.
   wheel's seven powers.
 - **What it does today:** `../archive/PROGRESS.md`, "Now". **What is built next, and in what order:**
   `../archive/ROADMAP.md`. **The shape this code is being moved to,** with an audit of how it is laid out
-  now: `../docs/engine.md`.
+  now: `../archive/engine.md`.
 
 ## What is here so far
 

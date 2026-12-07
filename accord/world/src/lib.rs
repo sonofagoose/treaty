@@ -1,9 +1,8 @@
-//! Accord's world: the clock, the harmony, the things, and what happens to them.
-//!
-//! It steps 60 times a second on the count of samples played, and never reads a clock. Whatever
-//! happens in it is an [`Event`], which the sound plays and the light draws. It is built to
-//! `docs/engine.md`, "Accord" and "The shape": a kind is data made from shared reactions, and solid
-//! things hide and stop.
+//! Accord's world: the parts a game's world is made of. The harmony and the things that answer it,
+//! bodies, solids, the eye that follows a body, the events the sound plays and the light draws,
+//! and content read strictly. It steps 60 times a second on the count of samples played, and never
+//! reads a clock. A kind is data made from shared reactions, and solid things hide and stop
+//! (`docs/engine.md`). It knows nothing of any game's story.
 
 pub mod body;
 pub mod content;

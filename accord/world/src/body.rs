@@ -375,3 +375,78 @@ impl Body {
         self.z -= self.speed * libm::cosf(self.face) * dt;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn on(y: f32) -> Support {
+        Support {
+            y,
+            carry: 0.0,
+            platform: None,
+            void: None,
+        }
+    }
+
+    #[test]
+    fn a_jump_forgives_a_moment_late_off_an_edge_and_a_moment_early_before_a_landing() {
+        let mut b = Body {
+            y: 1.0,
+            ..Body::default()
+        };
+        // walked off the edge: in the air, and a jump still goes for a few steps
+        assert_eq!(b.fall(&on(0.0), 30.0), None);
+        assert!(!b.grounded);
+        assert!(b.jump(3.0, 0.68), "a jump just off the edge goes");
+        // high in the air, a jump pressed is kept for the landing
+        let mut b = Body {
+            y: 5.0,
+            grounded: false,
+            ..Body::default()
+        };
+        // falling, and a few centimetres from the ground
+        while b.y > 0.6 {
+            b.fall(&on(0.0), 30.0);
+        }
+        assert!(!b.jump(3.0, 0.68), "no jump in the air");
+        assert!(b.jump_waiting());
+        let mut landed = false;
+        for _ in 0..200 {
+            if let Some(Landing::Ground(_)) = b.fall(&on(0.0), 30.0) {
+                landed = true;
+                break;
+            }
+        }
+        assert!(
+            landed && b.jump_waiting(),
+            "the press waits for a landing a tenth of a second off"
+        );
+    }
+
+    #[test]
+    fn a_fall_into_a_gap_lifts_hum_back_to_where_he_last_stood() {
+        let mut b = Body::default();
+        b.fall(&on(0.0), 30.0);
+        assert_eq!(b.safe, [0.0, 0.0, 0.0]);
+        b.x = 3.0;
+        let gap = Support {
+            y: -12.0,
+            carry: 0.0,
+            platform: None,
+            void: Some(0),
+        };
+        let mut lifted = false;
+        for _ in 0..400 {
+            if b.fall(&gap, 30.0) == Some(Landing::Lifted) {
+                lifted = true;
+            }
+            if lifted && !b.rescuing() {
+                break;
+            }
+        }
+        assert!(lifted, "never lifted");
+        assert!(!b.rescuing() && b.grounded);
+        assert!(b.x.abs() < 1e-4 && b.y.abs() < 1e-4, "{} {}", b.x, b.y);
+    }
+}

@@ -255,3 +255,84 @@ impl Play {
 fn secs(at: u64) -> f32 {
     at as f32 / RATE as f32
 }
+
+#[cfg(test)]
+mod tests {
+    use accord_world::combat::State;
+    use accord_world::pulse::Clock;
+    use sonido_theory::Cell;
+
+    use crate::testing::play;
+    use crate::{Hands, Phase, Play, Sound};
+
+    /// The play in the Garden, the page stood, Hum on the terrace a few metres off the nipper.
+    fn on_the_terrace() -> Play {
+        let mut o = play();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
+        let home = o.combat.creatures[0].home;
+        o.body.x = home[0] + 3.0;
+        o.body.y = home[1];
+        o.body.z = home[2];
+        o
+    }
+
+    #[test]
+    fn drip_ticks_once_a_beat_and_counts_the_danger_in_in_its_chord() {
+        let mut o = on_the_terrace();
+        o.harmony.cell = Cell::major(11);
+        let mut out = Vec::new();
+        for step in 0..600u64 {
+            o.body.iframes = 1.0;
+            o.step(&Hands::default(), step * 800, &mut out);
+        }
+        let ticks: Vec<(u64, Option<sonido_theory::Note>)> = out
+            .iter()
+            .filter_map(|s| match s {
+                Sound::DripTick { at, pitch, .. } => Some((*at, *pitch)),
+                _ => None,
+            })
+            .collect();
+        assert!(!ticks.is_empty(), "Drip wakes for the fight");
+        let mut ats: Vec<u64> = ticks.iter().map(|t| t.0).collect();
+        ats.dedup();
+        assert_eq!(ats.len(), ticks.len(), "one tick a beat");
+        // counting the nipper in: its root as it winds up, the octave as it lands
+        let f = sonido_theory::Key::C.chord_on(Cell::major(11)).root;
+        let pitched: Vec<sonido_theory::Note> = ticks.iter().filter_map(|t| t.1).collect();
+        assert!(pitched.contains(&f), "{pitched:?}");
+        assert!(pitched.contains(&f.up(sonido_theory::Note::OCTAVE)));
+    }
+
+    #[test]
+    fn the_round_up_brings_it_home_and_the_channel_runs() {
+        let mut o = on_the_terrace();
+        o.harmony.cell = Cell::major(11);
+        o.combat.creatures[0].state = State::Listening { bars_left: 4 };
+        let mut out = Vec::new();
+        let held = Hands {
+            hum_held: true,
+            ..Hands::default()
+        };
+        o.step(&held, 10_000, &mut out);
+        assert_eq!(o.combat.creatures[0].state, State::Lassoed { locked: true });
+        // home with the hum held
+        o.step(
+            &Hands {
+                sharp: true,
+                ..held
+            },
+            11_000,
+            &mut out,
+        );
+        assert!(o.combat.creatures[0].healed());
+        assert!(
+            o.terrain
+                .channels
+                .iter()
+                .any(|c| c.group == 0 && c.flowing_since.is_some())
+        );
+        assert_eq!(o.done.healed, 1);
+    }
+}

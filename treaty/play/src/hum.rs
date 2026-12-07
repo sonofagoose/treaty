@@ -322,4 +322,60 @@ mod tests {
         );
         assert!(e[2] < p[1], "the eye went behind the pillar: {e:?}");
     }
+
+    #[test]
+    fn hum_rides_a_lift_up_on_f_and_the_eye_keeps_out_of_the_terrace() {
+        let mut o = play();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        // on the second disc, a lift on F
+        let lift = o
+            .terrain
+            .platforms
+            .iter()
+            .position(|p| p.lift.is_some())
+            .unwrap();
+        let m = o.terrain.platforms[lift].shape.middle();
+        let rest = o.terrain.platforms[lift].top;
+        o.body.x = m[0];
+        o.body.z = m[1];
+        o.body.y = rest;
+        o.harmony.cell = sonido_theory::Cell::major(11);
+        let mut out = Vec::new();
+        for k in 0..180u64 {
+            o.step(&Hands::default(), 1_000_000 + k * 800, &mut out);
+        }
+        let (h, top) = (
+            o.terrain.platforms[lift].lift.unwrap().1,
+            o.terrain.platforms[lift].top,
+        );
+        assert!((top - (rest + h)).abs() < 0.05, "{top}");
+        assert!(
+            (o.body.y - top).abs() < 0.01,
+            "he rode it up: {} {top}",
+            o.body.y
+        );
+        // by the terrace's foot, facing away from it, the eye would stand inside it: it does not
+        let terrace = o
+            .terrain
+            .platforms
+            .iter()
+            .max_by(|a, b| a.top.total_cmp(&b.top))
+            .unwrap()
+            .shape;
+        let accord_world::terrain::Shape::Disc { x, z, r } = terrace else {
+            panic!("the terrace is a disc")
+        };
+        o.body.x = x + r + 1.0;
+        o.body.z = z;
+        o.body.y = 0.0;
+        o.harmony.cell = sonido_theory::Cell::major(0);
+        o.follow.look = [-core::f32::consts::FRAC_PI_2, 0.0];
+        let e = o.eye(2_000_000).eye;
+        let (dx, dz) = (e[0] - x, e[2] - z);
+        assert!(
+            (dx * dx + dz * dz).sqrt() >= r,
+            "the eye is in the terrace: {e:?}"
+        );
+    }
 }

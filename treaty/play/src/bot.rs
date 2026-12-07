@@ -1,9 +1,14 @@
 //! The bot: a scripted player that plays both evenings through, for headless runs, for the tests,
 //! and for measuring on the handheld with no one at the buttons.
 
-use accord_world::RATE;
+use accord_world::combat::State;
+use accord_world::{RATE, STEP};
+use sonido_theory::Cell;
 
 use crate::{Hands, Phase, Play};
+
+/// Where the page stands Hum, by the spigot.
+const BY_THE_SPIGOT: [f32; 2] = [0.0, -4.0];
 
 /// Plays the opening through, as the world's test does: walks up to the pipe, answers Drip, calls
 /// a bar on the beat, hums a bar with Drip, then walks the Garden. For headless runs and
@@ -46,6 +51,9 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             } else if l < o.evening.pool_radius + 4.0 && since > 1.5 {
                 h.stick = [-toward[0] * 0.5, -toward[1] * 0.5];
             }
+        }
+        Phase::Garden if !o.spigot.flowing && landmark_one(o, now).is_some() => {
+            h = landmark_one(o, now).unwrap_or_default();
         }
         Phase::Garden => {
             // work the pipe on the beat: amens (lift, then home on a beat) up its ladder, then the
@@ -123,6 +131,103 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         _ => {}
     }
     h
+}
+
+/// The stick that walks Hum toward `to` (x, z), `push` of the way, as the view turns it.
+fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
+    let (dx, dz) = (to[0] - o.body.x, to[1] - o.body.z);
+    let l = (dx * dx + dz * dz).sqrt().max(0.001);
+    let (c, sn) = (o.follow.look[0].cos(), o.follow.look[0].sin());
+    [
+        (c * dx + sn * dz) / l * push,
+        (-sn * dx + c * dz) / l * push,
+    ]
+}
+
+/// Landmark 1 first, as a player might: lift on F and climb the discs to the terrace; there, meet
+/// the nipper's count with a dodge on its landing tick and strike it calm in the pocket, in its own
+/// chord; tether it with the hum and step home; then go back to the spigot. None once that is done
+/// and Hum stands by the spigot again.
+fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
+    let mut h = Hands::default();
+    let won = o
+        .terrain
+        .channels
+        .iter()
+        .any(|c| c.group == 0 && c.flowing_since.is_some());
+    let (f, home) = (Cell::major(11), Cell::major(0));
+    if won {
+        // the tether let go, and back to where the page stood him; there, the spigot's turn
+        let (dx, dz) = (BY_THE_SPIGOT[0] - o.body.x, BY_THE_SPIGOT[1] - o.body.z);
+        if dx * dx + dz * dz <= 1.5 * 1.5 {
+            return None;
+        }
+        h.hum_up = o.humming;
+        h.stick = steer(o, BY_THE_SPIGOT, 0.9);
+        return Some(h);
+    }
+    // let the eye settle after the page stands
+    if now.saturating_sub(o.since) < u64::from(RATE) * 3 / 2 {
+        return Some(h);
+    }
+    let id = o.combat.creatures.iter().position(|c| c.group == 0)?;
+    let creature = o.combat.creatures[id];
+    if let State::Listening { .. } | State::Lassoed { .. } = creature.state {
+        // calm: the hum tethers it, and once it is locked, home
+        h.hum_held = true;
+        h.hum_down = !o.humming;
+        h.sharp = creature.state == (State::Lassoed { locked: true }) && o.harmony.cell == f;
+        return Some(h);
+    }
+    // the lift: F, a fifth flatward
+    if o.harmony.cell != f {
+        h.flat = o.harmony.cell == home;
+        return Some(h);
+    }
+    if o.body.y < 7.5 {
+        // the next platform up of the landmark's, and a jump when near enough
+        let next = o
+            .terrain
+            .platforms
+            .iter()
+            .filter(|p| p.group == Some(0) && p.top > o.body.y + 0.3)
+            .min_by(|a, b| a.top.total_cmp(&b.top))?;
+        let m = next.shape.middle();
+        h.stick = steer(o, m, 0.9);
+        let (dx, dz) = (m[0] - o.body.x, m[1] - o.body.z);
+        let reach = match next.shape {
+            accord_world::terrain::Shape::Disc { r, .. } => r,
+            accord_world::terrain::Shape::Box { hx, hz, .. } => hx.min(hz),
+        };
+        h.jump = o.body.grounded && (dx * dx + dz * dz).sqrt() < reach + 2.0;
+        return Some(h);
+    }
+    // on the terrace: stand off the nipper, dodge its landing, and strike in the pocket
+    let c = [creature.at[0], creature.at[2]];
+    let (dx, dz) = (o.body.x - c[0], o.body.z - c[1]);
+    let d = (dx * dx + dz * dz).sqrt().max(0.001);
+    if let Some(t) = o.combat.threat(&o.clock)
+        && t.land_at >= now
+        && t.land_at < now + u64::from(STEP)
+    {
+        // sideways to it, toward the terrace's middle
+        let side = [-dz / d, dx / d];
+        let middle = creature.home;
+        let toward = (middle[0] - o.body.x) * side[0] + (middle[2] - o.body.z) * side[1];
+        let s = if toward >= 0.0 { 1.0 } else { -1.0 };
+        h.stick = steer(o, [o.body.x + side[0] * s, o.body.z + side[1] * s], 1.0);
+        h.dodge = true;
+        return Some(h);
+    }
+    if o.combat.in_pocket(now) {
+        h.strike = true;
+        if d > 3.5 {
+            h.stick = steer(o, c, 0.6);
+        }
+    } else if d > 4.0 {
+        h.stick = steer(o, c, 0.6);
+    }
+    Some(h)
 }
 
 #[cfg(test)]

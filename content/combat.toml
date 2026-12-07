@@ -4,8 +4,8 @@
 # metres, times in seconds unless a key says beats.
 
 [dodge]
-speed = 24.0              # the dash, metres a second
-time = 0.22               # how long it dashes
+speed = 16.0              # the dash, metres a second: 3.2 m, short enough for a terrace
+time = 0.20               # how long it dashes
 iframes = 0.20            # how long nothing touches Hum
 cooldown = 0.35           # before the next
 on = "right"              # the face it is on: "right" (A, beside the sprint it starts) or "top" (X)

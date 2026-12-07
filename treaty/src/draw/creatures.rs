@@ -77,7 +77,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         let size = match kind.name.as_str() {
             "charger" => 1.4,
             "heavy" => 1.9,
-            _ => 0.9,
+            _ => 1.2,
         } * tight;
         let points: usize = match kind.name.as_str() {
             "charger" => 4,
@@ -104,7 +104,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         };
         let c4 = with(colour, (0.7 * bright * glow).min(1.0));
         for k in 0..n {
-            d.line3(corner(k), corner(k + 1), 0.06, c4);
+            d.line3(corner(k), corner(k + 1), 0.09, c4);
         }
         // the way it faces
         d.line3(

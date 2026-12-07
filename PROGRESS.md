@@ -4,30 +4,26 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**Treaty on Accord: step A0 is in.** Morgan named the game Treaty and asked for it to be rebuilt in
-Rust on an engine of its own, with Sonido as its whole voice, as a redesign, worked in a lean way
-(`CLAUDE.md`, "How we work"; `ROADMAP.md`, "Treaty on Accord"; `docs/engine.md`, "Accord").
+**A1, his tools, is on the black.** Pick "Treaty" in the console's apps, beside Gameguy.
 
-- **In:**
-  - The records: `CLAUDE.md` rewritten, `HELD.md`, `LICENSE` (AGPL-3.0-or-later, as Sonido's),
-    `NOTICE` (Treaty's world reserved, in his legal name), the readme, the one page, the road and
-    the engine.
-  - Sonido's worktree, `../sonido-bridge`, on the branch `game-bridge`. His seven files from main
-    are
-    committed there as they stood (`06dc48c`). Then come the author by his legal name, a notice, and
-    `sonido-theory` begun with the exact note (`397dda5`): 4 tests pass and Sonido's lints are
-    clean. `sonido-synth` builds there. His main is untouched. The branch is local, not pushed.
-  - The workspace: `accord/` (plat, world, draw, sound), `treaty/` and `content/`, with the event
-    type. It builds on the laptop and cross-builds for the handheld (`cargo build`). The program
-    only says what it is.
-  - Removed: the exact-match crates (`gg-math`, `gg-sqrt`, `gg-zig-reference`, `gg-bench`,
-    `gg-bench-sonido`) and the build script's Rust gates. The tag `zig-reference` keeps them.
-  - Renamed, on GitHub and on the laptop: `gameguy` to `treaty`, `r36s-cradle` to `handy`, and the
-    synth's `handy` to `sonido-r36s`. The scripts that named the old folders were moved with them:
-    `cradle-host`'s key, the loader, and the synth's linker and deploy. Names on the units are
-    unchanged.
-- **On the black:** Gameguy, as before.
-- **Next: A1, his tools** (`ROADMAP.md`, "Treaty on Accord").
+- **What it does:**
+  - the wheel of fifths in lines of light, with the chord under Hum lit;
+  - L1 and L2 step the chord a fifth flatward and sharpward, held under in just intonation on
+    Sonido; down on the D-pad goes under to the relative minor, and up comes back;
+  - R1 calls, a struck sound on the chord's root with a ring of light that follows it;
+  - R2 hums. R1 and R2 are read from the kernel on the sound thread, so their sounds start on the
+    buffer after the press;
+  - Start opens the bench: every number in `content/`, heard as it is nudged, kept with A into
+    `content/hand.toml`, let go with B, with L1 and L2 jumping between groups;
+  - `./dev.sh live` sends `content/` to the running game, which takes it up without a restart;
+    `./dev.sh pull` brings home what he set by hand.
+- **Measured on the black** (`game/results/treaty/a1-black-busiest-2026-12-06.txt`, the busiest
+  scene played by scripted hands): a frame every 16.69 to 16.74 ms; the work in a frame 1.1 ms on
+  average and 1.84 ms at most; the slowest sound buffer 645 us of its 2,667 (24%), with real-time
+  priority. On the laptop the ears put the scene at 2.65% rough.
+- **Not yet in his hands or ears:** every bit of it. The sound is the designer's palette
+  (`target/a1-x.txt` is its account, not committed), and the sounds are Claude's until he says.
+- **Next:** A2, his opening as he told it.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

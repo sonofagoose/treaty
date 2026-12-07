@@ -335,7 +335,19 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
     for line in plat.said.clone() {
         game.log.line(&line);
     }
-    let kernel = match plat.presses() {
+    // Scripted hands on a live run, for measuring the busiest moments with no one at the buttons:
+    // then R1 and R2 come from the script, a frame at a time.
+    let mut script = match &a.hands {
+        Some(p) => match hands::Script::load(p) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                game.log.line(&e);
+                return 1;
+            }
+        },
+        None => None,
+    };
+    let kernel = match plat.presses().filter(|_| script.is_none()) {
         Some(p) => {
             game.log.line(&format!("hands: R1 and R2 read from the kernel on the sound's own thread (/dev/input/event{}), so a call or a hum starts on the buffer after the press", p.event));
             let _ = presses_tx.push(p);
@@ -359,9 +371,15 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
     game.control.send(first);
     let mut frame: u64 = 0;
     loop {
-        let input = plat.poll();
+        let mut input = plat.poll();
         if input.quit || a.frames.is_some_and(|n| frame >= n) {
             break;
+        }
+        if let Some(s) = script.as_mut() {
+            let scripted = s.input(frame);
+            input.held |= scripted.held;
+            input.pressed |= scripted.pressed;
+            input.released |= scripted.released;
         }
         let now = plat.samples_played();
         while let Ok(s) = edges_rx.pop() {

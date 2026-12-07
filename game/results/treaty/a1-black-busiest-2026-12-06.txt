@@ -1,0 +1,12 @@
+Treaty, on Accord (step A1), 0.1.0
+content: /roms/ports/treaty/content (500 numbers on the bench)
+display: switched from its 59 Hz mode to its 60 Hz mode
+video: KMSDRM, 640x480, Mali-G31 / OpenGL ES 3.2 v1.g29p1-12eac0.d033ab2a431b2d440b7c941a0e8e1ffa
+controls: GO-Super Gamepad; face buttons by the kernel's codes: bottom 0, right 1, left 3, top 2
+sound: alsa, 48000 Hz, 2 channels, 128-frame buffer (2.67 ms)
+hands: R1 and R2 read with the rest, a frame at a time
+the screen: a frame shown every 16.69 ms on average over 300 frames; the work in a frame 1.18 ms on average, 16.78 ms at most
+the sound: the slowest buffer so far took 597 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.10 ms on average, 1.84 ms at most
+the sound: the slowest buffer so far took 645 us of its 2667; real-time priority granted
+quit after 840 frames

@@ -33,11 +33,15 @@ pub fn colour_of(fifths: i32) -> [f32; 4] {
 /// Hum's own colour, bone-white.
 pub const HUM: [f32; 4] = [0.93, 0.90, 0.82, 1.0];
 
+/// Drip's teal.
+pub const DRIP: [f32; 4] = [0.35, 0.88, 0.82, 1.0];
+
 const LINE_VS: &str = r"#version 300 es
 layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_ab;
 layout(location = 2) in float a_w;
 layout(location = 3) in vec4 a_col;
+layout(location = 4) in vec2 a_depth;
 uniform vec2 u_size;
 out vec2 v_p;
 flat out float v_len;
@@ -57,7 +61,25 @@ void main() {
     v_len = len;
     v_half = h;
     v_col = a_col;
-    gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, 0.0, 1.0);
+    float f = clamp(along / max(len, 0.0001), 0.0, 1.0);
+    float z = mix(a_depth.x, a_depth.y, f) * 2.0 - 1.0;
+    gl_Position = vec4(p.x / u_size.x * 2.0 - 1.0, 1.0 - p.y / u_size.y * 2.0, z, 1.0);
+}
+";
+
+const SOLID_VS: &str = r"#version 300 es
+layout(location = 0) in vec3 a_pos;
+uniform mat4 u_vp;
+void main() {
+    gl_Position = u_vp * vec4(a_pos, 1.0);
+}
+";
+
+const SOLID_FS: &str = r"#version 300 es
+precision mediump float;
+out vec4 o;
+void main() {
+    o = vec4(0.0, 0.0, 0.0, 1.0);
 }
 ";
 
@@ -96,7 +118,7 @@ void main() {
 }
 ";
 
-const FLOATS: usize = 9;
+const FLOATS: usize = 11;
 
 /// The light of a frame, and the frames' afterglow.
 pub struct Draw {
@@ -111,6 +133,13 @@ pub struct Draw {
     data: Vec<f32>,
     targets: [(glow::Framebuffer, glow::Texture); 2],
     cur: usize,
+    solid: glow::Program,
+    solid_vao: glow::VertexArray,
+    solid_buffer: glow::Buffer,
+    solid_capacity: usize,
+    tris: Vec<f32>,
+    vp: [f32; 16],
+    camera: Option<Camera>,
     /// How much of the last frame's light each frame keeps, 0 to 1.
     pub keep: f32,
 }
@@ -165,6 +194,10 @@ fn target(gl: &glow::Context, size: (u32, u32)) -> Result<(glow::Framebuffer, gl
         let fb = gl.create_framebuffer()?;
         gl.bind_framebuffer(glow::FRAMEBUFFER, Some(fb));
         gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(tex), 0);
+        let depth = gl.create_renderbuffer()?;
+        gl.bind_renderbuffer(glow::RENDERBUFFER, Some(depth));
+        gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT16, size.0 as i32, size.1 as i32);
+        gl.framebuffer_renderbuffer(glow::FRAMEBUFFER, glow::DEPTH_ATTACHMENT, glow::RENDERBUFFER, Some(depth));
         if gl.check_framebuffer_status(glow::FRAMEBUFFER) != glow::FRAMEBUFFER_COMPLETE {
             return Err("the light's framebuffer is not complete".into());
         }
@@ -179,6 +212,7 @@ impl Draw {
     /// Makes the light for a screen of `size` pixels on the current context.
     pub fn new(gl: Arc<glow::Context>, size: (u32, u32)) -> Result<Draw, String> {
         let lines = program(&gl, LINE_VS, LINE_FS)?;
+        let solid = program(&gl, SOLID_VS, SOLID_FS)?;
         let quad = program(&gl, QUAD_VS, QUAD_FS)?;
         let targets = [target(&gl, size)?, target(&gl, size)?];
         // SAFETY: makes and fills buffers and vertex arrays it owns, on the current context.
@@ -203,9 +237,23 @@ impl Draw {
             gl.enable_vertex_attrib_array(3);
             gl.vertex_attrib_pointer_f32(3, 4, glow::FLOAT, false, stride, 20);
             gl.vertex_attrib_divisor(3, 1);
+            gl.enable_vertex_attrib_array(4);
+            gl.vertex_attrib_pointer_f32(4, 2, glow::FLOAT, false, stride, 36);
+            gl.vertex_attrib_divisor(4, 1);
             gl.bind_vertex_array(None);
             let quad_vao = gl.create_vertex_array()?;
             (vao, quad_vao, instances)
+        };
+        // SAFETY: as above, for the solids' positions.
+        let (solid_vao, solid_buffer) = unsafe {
+            let vao = gl.create_vertex_array()?;
+            gl.bind_vertex_array(Some(vao));
+            let buffer = gl.create_buffer()?;
+            gl.bind_buffer(glow::ARRAY_BUFFER, Some(buffer));
+            gl.enable_vertex_attrib_array(0);
+            gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 12, 0);
+            gl.bind_vertex_array(None);
+            (vao, buffer)
         };
         Ok(Draw {
             gl,
@@ -219,6 +267,13 @@ impl Draw {
             data: Vec::with_capacity(4096 * FLOATS),
             targets,
             cur: 0,
+            solid,
+            solid_vao,
+            solid_buffer,
+            solid_capacity: 0,
+            tris: Vec::with_capacity(4096 * 9),
+            vp: IDENTITY,
+            camera: None,
             keep: 0.6,
         })
     }
@@ -232,11 +287,65 @@ impl Draw {
     /// Begins a frame: nothing drawn yet.
     pub fn begin(&mut self) {
         self.data.clear();
+        self.tris.clear();
+    }
+
+    /// The camera the 3D calls of this frame see through; `None` for none.
+    pub fn set_camera(&mut self, camera: Option<Camera>) {
+        self.camera = camera;
+        self.vp = match camera {
+            Some(c) => c.view_projection(self.size.0 as f32 / self.size.1.max(1) as f32),
+            None => IDENTITY,
+        };
+    }
+
+    /// A line of light between two points in the world, `width` metres wide, hidden where a solid
+    /// is in front of it.
+    pub fn line3(&mut self, a: [f32; 3], b: [f32; 3], width: f32, colour: [f32; 4]) {
+        let Some(camera) = self.camera else { return };
+        let mut ca = mul(&self.vp, a);
+        let mut cb = mul(&self.vp, b);
+        let near = 1e-3;
+        if ca[3] < near && cb[3] < near {
+            return;
+        }
+        if ca[3] < near {
+            let t = (near - ca[3]) / (cb[3] - ca[3]);
+            ca = lerp4(ca, cb, t);
+        } else if cb[3] < near {
+            let t = (near - cb[3]) / (ca[3] - cb[3]);
+            cb = lerp4(cb, ca, t);
+        }
+        let (w, h) = (self.size.0 as f32, self.size.1 as f32);
+        let screen = |c: [f32; 4]| [(c[0] / c[3] + 1.0) * 0.5 * w, (1.0 - c[1] / c[3]) * 0.5 * h, (c[2] / c[3] + 1.0) * 0.5];
+        let (pa, pb) = (screen(ca), screen(cb));
+        let focal = h * 0.5 / (camera.fov_y * 0.5).tan();
+        let px = (width * focal * 2.0 / (ca[3] + cb[3])).max(0.8);
+        // a hair toward the eye, so that a solid's own outline is not hidden by the solid
+        let bias = 5e-5;
+        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3], pa[2] - bias, pb[2] - bias]);
+    }
+
+    /// A ring of light lying flat at `centre`, in the world.
+    pub fn ground_ring(&mut self, centre: [f32; 3], radius: f32, width: f32, colour: [f32; 4]) {
+        let n = 40;
+        let point = |k: usize| {
+            let t = k as f32 / n as f32 * std::f32::consts::TAU;
+            [centre[0] + radius * t.sin(), centre[1], centre[2] - radius * t.cos()]
+        };
+        for k in 0..n {
+            self.line3(point(k), point(k + 1), width, colour);
+        }
+    }
+
+    /// A black solid triangle in the world: it hides the light behind it.
+    pub fn tri3(&mut self, a: [f32; 3], b: [f32; 3], c: [f32; 3]) {
+        self.tris.extend_from_slice(&[a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]]);
     }
 
     /// A line of light from `a` to `b`, in screen pixels from the top left.
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], width: f32, colour: [f32; 4]) {
-        self.data.extend_from_slice(&[a[0], a[1], b[0], b[1], width, colour[0], colour[1], colour[2], colour[3]]);
+        self.data.extend_from_slice(&[a[0], a[1], b[0], b[1], width, colour[0], colour[1], colour[2], colour[3], 0.0, 0.0]);
     }
 
     /// A ring of light.
@@ -295,7 +404,28 @@ impl Draw {
             gl.uniform_1_f32(gl.get_uniform_location(self.quad, "u_keep").as_ref(), self.keep);
             gl.bind_vertex_array(Some(self.quad_vao));
             gl.draw_arrays(glow::TRIANGLES, 0, 3);
+            gl.clear_depth_f32(1.0);
+            gl.clear(glow::DEPTH_BUFFER_BIT);
+            let solids = self.tris.len() / 3;
+            if solids > 0 {
+                gl.enable(glow::DEPTH_TEST);
+                gl.depth_func(glow::LEQUAL);
+                gl.depth_mask(true);
+                gl.use_program(Some(self.solid));
+                gl.uniform_matrix_4_f32_slice(gl.get_uniform_location(self.solid, "u_vp").as_ref(), false, &self.vp);
+                gl.bind_vertex_array(Some(self.solid_vao));
+                gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.solid_buffer));
+                if self.tris.len() > self.solid_capacity {
+                    self.solid_capacity = self.tris.len().next_power_of_two();
+                    gl.buffer_data_size(glow::ARRAY_BUFFER, (self.solid_capacity * 4) as i32, glow::STREAM_DRAW);
+                }
+                gl.buffer_sub_data_u8_slice(glow::ARRAY_BUFFER, 0, bytes(&self.tris));
+                gl.draw_arrays(glow::TRIANGLES, 0, solids as i32);
+            }
             if count > 0 {
+                gl.enable(glow::DEPTH_TEST);
+                gl.depth_func(glow::LEQUAL);
+                gl.depth_mask(false);
                 gl.enable(glow::BLEND);
                 gl.blend_func(glow::ONE, glow::ONE);
                 gl.use_program(Some(self.lines));
@@ -310,6 +440,8 @@ impl Draw {
                 gl.draw_arrays_instanced(glow::TRIANGLE_STRIP, 0, 4, count as i32);
                 gl.disable(glow::BLEND);
             }
+            gl.disable(glow::DEPTH_TEST);
+            gl.depth_mask(true);
             gl.bind_framebuffer(glow::FRAMEBUFFER, None);
             gl.viewport(0, 0, w, h);
             gl.use_program(Some(self.quad));
@@ -350,6 +482,79 @@ impl Draw {
     }
 }
 
+/// Where the eye is and where it looks.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Camera {
+    pub eye: [f32; 3],
+    pub look: [f32; 3],
+    /// Which way is up on the screen.
+    pub up: [f32; 3],
+    /// The height of the view, in radians.
+    pub fov_y: f32,
+    pub near: f32,
+    pub far: f32,
+}
+
+impl Camera {
+    /// The view and projection together, column by column, for a screen `aspect` wide to 1 high.
+    #[must_use]
+    pub fn view_projection(&self, aspect: f32) -> [f32; 16] {
+        let f = norm(sub(self.look, self.eye));
+        let s = norm(cross(f, self.up));
+        let u = cross(s, f);
+        let view = [
+            s[0], u[0], -f[0], 0.0,
+            s[1], u[1], -f[1], 0.0,
+            s[2], u[2], -f[2], 0.0,
+            -dot(s, self.eye), -dot(u, self.eye), dot(f, self.eye), 1.0,
+        ];
+        let t = 1.0 / (self.fov_y * 0.5).tan();
+        let (n, fa) = (self.near, self.far);
+        let proj = [
+            t / aspect, 0.0, 0.0, 0.0,
+            0.0, t, 0.0, 0.0,
+            0.0, 0.0, (fa + n) / (n - fa), -1.0,
+            0.0, 0.0, 2.0 * fa * n / (n - fa), 0.0,
+        ];
+        mat_mul(&proj, &view)
+    }
+}
+
+const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+
+fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+fn norm(a: [f32; 3]) -> [f32; 3] {
+    let l = dot(a, a).sqrt().max(1e-9);
+    [a[0] / l, a[1] / l, a[2] / l]
+}
+fn mat_mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+    let mut o = [0.0; 16];
+    for c in 0..4 {
+        for r in 0..4 {
+            o[c * 4 + r] = (0..4).map(|k| a[k * 4 + r] * b[c * 4 + k]).sum();
+        }
+    }
+    o
+}
+fn mul(m: &[f32; 16], p: [f32; 3]) -> [f32; 4] {
+    let mut o = [0.0; 4];
+    for (r, v) in o.iter_mut().enumerate() {
+        *v = m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r];
+    }
+    o
+}
+fn lerp4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]
+}
+
 /// The bytes of a slice of f32, for uploading.
 fn bytes(data: &[f32]) -> &[u8] {
     // SAFETY: f32 has no padding and every byte of it may be read; the length is the slice's in
@@ -367,5 +572,55 @@ mod tests {
         assert!(across[0] > across[1] && across[2] > across[1], "{across:?}");
         assert_eq!(super::colour_of(12), super::colour_of(0));
         assert_eq!(super::colour_of(-1), super::colour_of(11));
+    }
+}
+
+/// Solid shapes made of black triangles, for things that hide what is behind them. Every point
+/// passes through `map`, so that a shape can lie flat on the page and stand up with it.
+pub mod solid {
+    use crate::Draw;
+
+    /// A point's place as the frame sees it.
+    pub type Map<'a> = &'a dyn Fn([f32; 3]) -> [f32; 3];
+
+    /// An upright round stalk from `a` to `b`, `r` metres from its middle, as a prism of `sides`.
+    pub fn stalk(d: &mut Draw, a: [f32; 3], b: [f32; 3], r: f32, sides: usize, map: Map<'_>) {
+        let ring = |c: [f32; 3], k: usize| {
+            let t = k as f32 / sides as f32 * std::f32::consts::TAU;
+            map([c[0] + r * t.cos(), c[1], c[2] + r * t.sin()])
+        };
+        let top = map(b);
+        for k in 0..sides {
+            let (p0, p1, q0, q1) = (ring(a, k), ring(a, k + 1), ring(b, k), ring(b, k + 1));
+            d.tri3(p0, p1, q1);
+            d.tri3(p0, q1, q0);
+            d.tri3(top, q0, q1);
+        }
+    }
+
+    /// A level stalk from `a` to `b`, `r` metres thick, as a box (a spout).
+    pub fn beam(d: &mut Draw, a: [f32; 3], b: [f32; 3], r: f32, map: Map<'_>) {
+        let dx = b[0] - a[0];
+        let dz = b[2] - a[2];
+        let l = (dx * dx + dz * dz).sqrt().max(1e-6);
+        let (sx, sz) = (-dz / l * r, dx / l * r);
+        let c = |p: [f32; 3], u: f32, v: f32| map([p[0] + sx * u, p[1] + r * v, p[2] + sz * u]);
+        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+        for k in 0..4 {
+            let (u0, v0) = corners[k];
+            let (u1, v1) = corners[(k + 1) % 4];
+            d.tri3(c(a, u0, v0), c(a, u1, v1), c(b, u1, v1));
+            d.tri3(c(a, u0, v0), c(b, u1, v1), c(b, u0, v0));
+        }
+    }
+
+    /// A round flat disc at `c`, `r` metres across from its middle.
+    pub fn disc(d: &mut Draw, c: [f32; 3], r: f32, sides: usize, map: Map<'_>) {
+        let m = map(c);
+        for k in 0..sides {
+            let t0 = k as f32 / sides as f32 * std::f32::consts::TAU;
+            let t1 = (k + 1) as f32 / sides as f32 * std::f32::consts::TAU;
+            d.tri3(m, map([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]), map([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]));
+        }
     }
 }

@@ -655,6 +655,7 @@ pub struct Palette {
     pub(crate) families: [Instrument; 9],
     pub(crate) drop: DropPatch,
     pub(crate) room: RoomShape,
+    pub(crate) rooms: [RoomShape; 3],
     /// In the order of [`Cue`].
     pub(crate) shell: [CuePatch; 5],
 }
@@ -1055,6 +1056,7 @@ impl Palette {
         let shell_room = room(&f.room.shell, "room.shell")?;
         let garden_room = room(&f.room.garden, "room.garden")?;
         let light_room = room(&f.room.garden_light, "room.garden_light")?;
+        let rooms = [shell_room, garden_room, light_room];
         let room = match f.room.which {
             0 => shell_room,
             1 => garden_room,
@@ -1089,6 +1091,7 @@ impl Palette {
             families,
             drop,
             room,
+            rooms,
             shell,
         })
     }
@@ -1097,6 +1100,17 @@ impl Palette {
     #[must_use]
     pub fn strengths(&self) -> Strengths {
         self.levels
+    }
+
+    /// The same palette in another room: 0 the shell's, 1 the Garden's, 2 the lighter Garden.
+    /// The Garden's own room, the harmonic habitat, is not built yet, so it falls back to the
+    /// lighter Garden.
+    #[must_use]
+    pub fn in_room(&self, which: usize) -> Palette {
+        let mut p = self.clone();
+        let r = self.rooms[which.min(2)];
+        p.room = if r.kind == RoomKind::Habitat { self.rooms[2] } else { r };
+        p
     }
 
     /// The hertz of C, which every note is counted from.

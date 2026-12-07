@@ -4,26 +4,30 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**A1, his tools, is on the black.** Pick "Treaty" in the console's apps, beside Gameguy.
+**A2, his opening, is on the black.** Pick "Treaty" in the console's apps; it opens with it. (A1's
+wheel is `--shell`.)
 
-- **What it does:**
-  - the wheel of fifths in lines of light, with the chord under Hum lit;
-  - L1 and L2 step the chord a fifth flatward and sharpward, held under in just intonation on
-    Sonido; down on the D-pad goes under to the relative minor, and up comes back;
-  - R1 calls, a struck sound on the chord's root with a ring of light that follows it;
-  - R2 hums. R1 and R2 are read from the kernel on the sound thread, so their sounds start on the
-    buffer after the press;
-  - Start opens the bench: every number in `content/`, heard as it is nudged, kept with A into
-    `content/hand.toml`, let go with B, with L1 and L2 jumping between groups;
-  - `./dev.sh live` sends `content/` to the running game, which takes it up without a restart;
-    `./dev.sh pull` brings home what he set by hand.
-- **Measured on the black** (`game/results/treaty/a1-black-busiest-2026-12-06.txt`, the busiest
-  scene played by scripted hands): a frame every 16.69 to 16.74 ms; the work in a frame 1.1 ms on
-  average and 1.84 ms at most; the slowest sound buffer 645 us of its 2,667 (24%), with real-time
-  priority. On the laptop the ears put the scene at 2.65% rough.
-- **Not yet in his hands or ears:** every bit of it. The sound is the designer's palette
-  (`target/a1-x.txt` is its account, not committed), and the sounds are Claude's until he says.
-- **Next:** A2, his opening as he told it.
+- **What it does, beat by beat as he told it** (`material/the-opening.md`):
+  - black, then Hum wakes, seen from above on a page;
+  - drops fall from the top on the day's pulse (61.32 a minute in C) and splash partway down;
+  - walk up the page (left stick) to the spigot lying in profile; stop by it, and the drops stop,
+    the last one hanging at the lip: Drip;
+  - the frame closes on Drip and his theme comes in; his lines in captions;
+  - R1 is asked for and answered; "Er, hum? what's that?"; then a bar of four calls on Drip's
+    beat, while he pulses with it;
+  - the bar earns R2: hum with Drip and let go on his tick;
+  - "Oh, you're in.": the page stands up into asters tall as cathedrals, the spigot towers over
+    Hum, and Drip drops onto his head. Then the Garden: walk it, look with the right stick, call.
+- **Drip's hello and his asking for help are Morgan's to write:** `content/opening.toml`,
+  `captions.hello` and `captions.help`, empty until he does. Every staging number is on the bench.
+- **Measured on the black** (`game/results/treaty/a2-black-opening-bot-2026-12-06.txt`, the
+  opening played through by the bot): a frame every 16.74 ms throughout, the reveal included; the
+  work in a frame 1.3 to 1.4 ms on average, 2.4 ms at most; the slowest sound buffer 476 us of
+  2,667. On the laptop the ears put its sound at 3.0% rough.
+- **A1, his tools:** the bench (Start), `./dev.sh live` and `./dev.sh pull` work in the opening too.
+- **Not yet in his hands or ears:** all of it. The staging is Claude's, a bet until he has played
+  it.
+- **Next:** A3, the Garden and the evening.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

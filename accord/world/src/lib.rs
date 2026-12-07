@@ -5,8 +5,10 @@
 //! `docs/engine.md`, "Accord" and "The shape": a kind is data made from shared reactions, and solid
 //! things hide and stop.
 
+pub mod body;
 pub mod content;
 pub mod event;
+pub mod opening;
 
 pub use content::Content;
 pub use event::{Event, Family, What};

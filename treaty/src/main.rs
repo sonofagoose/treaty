@@ -7,6 +7,7 @@
 
 mod bench;
 mod hands;
+mod opening;
 mod shell;
 
 use std::io::Write;
@@ -17,10 +18,13 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use accord_draw::Draw;
 use accord_plat::{Buttons, Config, Edge, Input, Plat};
 use accord_sound::{Call, Control, Message, Palette, engine};
+use accord_world::body::Legs;
+use accord_world::opening::{self as scene, Opening};
 use accord_world::{Content, Event, Family, RATE, STEP, What};
 use sonido_theory::Note;
 
 use bench::{Bench, Did};
+use opening::KernelHands;
 use shell::{CALL, HUM_SOURCE, Numbers, Shell};
 
 struct Args {
@@ -33,9 +37,11 @@ struct Args {
     hands: Option<PathBuf>,
     content: Option<PathBuf>,
     log: Option<PathBuf>,
+    shell: bool,
+    bot: bool,
 }
 
-const USAGE: &str = "treaty [--headless] [--windowed] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE]";
+const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE]";
 
 fn args() -> Result<Args, String> {
     let mut a = Args {
@@ -48,6 +54,8 @@ fn args() -> Result<Args, String> {
         hands: None,
         content: None,
         log: None,
+        shell: false,
+        bot: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -55,6 +63,8 @@ fn args() -> Result<Args, String> {
         match arg.as_str() {
             "--headless" => a.headless = true,
             "--windowed" => a.windowed = true,
+            "--shell" => a.shell = true,
+            "--bot" => a.bot = true,
             "--frames" => a.frames = Some(value("--frames")?.parse().map_err(|_| "--frames wants a number".to_string())?),
             "--dump" => a.dump = Some(value("--dump")?.into()),
             "--dump-every" => a.dump_every = value("--dump-every")?.parse().map_err(|_| "--dump-every wants a number".to_string())?,
@@ -113,14 +123,13 @@ struct Ready {
 }
 
 impl Ready {
-    fn update(&self, shell: &Shell, palette: &Palette) {
-        let day = shell.day();
-        self.root.store(pack(shell.chord().root), Ordering::Relaxed);
+    fn update(&self, root: Note, day: Note, palette: &Palette) {
+        self.root.store(pack(root), Ordering::Relaxed);
         self.day.store(pack(day), Ordering::Relaxed);
         let hum = palette.hum(0, true, day, HUM_SOURCE);
         self.hum_note.store(pack(hum.note), Ordering::Relaxed);
         self.hum_gain.store(hum.gain.to_bits(), Ordering::Relaxed);
-        let call = palette.call(0, shell.chord().root, day, CALL);
+        let call = palette.call(0, root, day, CALL);
         self.call_gain.store(call.gain.to_bits(), Ordering::Relaxed);
     }
 }
@@ -139,6 +148,15 @@ struct Game {
     content: Content,
     palette: Palette,
     shell: Shell,
+    /// The opening, unless the shell was asked for.
+    opening: Option<Box<Opening>>,
+    /// The world's step: the next sixtieth of a second it will take.
+    step: u64,
+    /// Presses that came between steps, for the next step to take.
+    pending: scene::Hands,
+    /// The room the sound is in: 0 the shell's, 1 the Garden's.
+    room: usize,
+    bot: bool,
     bench: Bench,
     control: Control,
     stamp: u64,
@@ -152,12 +170,63 @@ impl Game {
     fn play_from(&mut self, content: &Content, why: &str) {
         match Palette::from_content(content) {
             Ok(p) => {
+                let p = if self.room == 0 { p } else { p.in_room(self.room) };
                 self.palette = p.clone();
                 self.control.send(Message::Palette(Box::new(p)));
             }
             Err(e) => self.log.line(&format!("{why}: the palette is not right, so the sound keeps its old one: {e}")),
         }
         self.shell.numbers = bench::numbers_or(content, self.shell.numbers);
+        if let Some(o) = self.opening.as_mut() {
+            if let Ok(n) = scene::Numbers::from_content(content) {
+                o.n = n;
+            }
+            if let Ok(l) = Legs::from_content(content) {
+                o.legs = l;
+            }
+        }
+    }
+
+    /// The root and the day, for the hands' own sounds.
+    fn root_day(&self) -> (Note, Note) {
+        match &self.opening {
+            Some(o) => (o.day, o.day),
+            None => (self.shell.chord().root, self.shell.day()),
+        }
+    }
+
+    /// The opening's steps due by `now`, each taking the hands; presses go to the first.
+    fn steps(&mut self, hands: scene::Hands, now: u64) {
+        let Some(mut o) = self.opening.take() else { return };
+        let p = &mut self.pending;
+        p.stick = hands.stick;
+        p.look = hands.look;
+        p.sprint = hands.sprint;
+        p.call |= hands.call;
+        p.hum_down |= hands.hum_down;
+        p.hum_up |= hands.hum_up;
+        p.sounded |= hands.sounded;
+        let due = now / u64::from(STEP) + 1;
+        let before = o.phase;
+        let mut asked = Vec::new();
+        while self.step < due {
+            let h = if self.bot { opening::bot(&o, self.step * u64::from(STEP), self.step) } else { self.pending };
+            o.step(&h, self.step * u64::from(STEP), &mut asked);
+            self.pending = scene::Hands { stick: h.stick, look: h.look, sprint: h.sprint, ..scene::Hands::default() };
+            self.step += 1;
+        }
+        if o.phase != before {
+            self.log.line(&format!("the opening: {:?}, at {:.1} s", o.phase, now as f64 / f64::from(RATE)));
+        }
+        if asked.iter().any(|s| matches!(s, scene::Sound::Room { .. })) {
+            self.room = 1;
+        }
+        let mut messages = Vec::new();
+        opening::sounds(&o, &asked, &mut self.palette, &mut messages);
+        for m in messages {
+            self.control.send(m);
+        }
+        self.opening = Some(o);
     }
 
     fn frame(&mut self, input: &Input, now: u64, kernel: bool) {
@@ -187,6 +256,8 @@ impl Game {
                 }
                 Did::Nothing => {}
             }
+        } else if self.opening.is_some() {
+            self.steps(opening::hands(input, false).without_kernel(kernel), now);
         } else {
             self.shell.input(input, now, kernel, &self.palette, &mut self.control);
         }
@@ -212,8 +283,11 @@ impl Game {
     fn draw(&mut self, d: &mut Draw, now: u64, levels: &accord_sound::Levels) {
         d.keep = self.shell.numbers.afterglow;
         d.begin();
+        d.set_camera(None);
         if self.bench.open {
             self.bench.draw(d, &self.content);
+        } else if let Some(o) = &self.opening {
+            opening::draw(o, d, now, levels);
         } else {
             self.shell.draw(d, now, levels);
         }
@@ -254,8 +328,24 @@ fn main() {
         }
     };
     log.line(&format!("content: {} ({} numbers on the bench)", dir.display(), content.numbers().len()));
+    let opening = if a.shell {
+        None
+    } else {
+        match (scene::Numbers::from_content(&content), Legs::from_content(&content)) {
+            (Ok(n), Ok(l)) => Some(Box::new(Opening::new(n, l, 0))),
+            (Err(e), _) | (_, Err(e)) => {
+                log.line(&format!("the opening: {e}"));
+                std::process::exit(1);
+            }
+        }
+    };
     let (control, voice) = engine(RATE, palette.clone());
     let game = Game {
+        opening,
+        step: 0,
+        pending: scene::Hands::default(),
+        room: 0,
+        bot: a.bot,
         stamp: Content::stamp(&dir),
         dir,
         content,
@@ -280,7 +370,8 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         hum_gain: AtomicU32::new(0),
         paused: AtomicBool::new(false),
     });
-    ready.update(&game.shell, &game.palette);
+    let (root, day) = game.root_day();
+    ready.update(root, day, &game.palette);
     let (mut presses_tx, mut presses_rx) = rtrb::RingBuffer::<accord_plat::Presses>::new(1);
     let (mut edges_tx, mut edges_rx) = rtrb::RingBuffer::<Started>::new(256);
     let r = Arc::clone(&ready);
@@ -347,7 +438,7 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         },
         None => None,
     };
-    let kernel = match plat.presses().filter(|_| script.is_none()) {
+    let kernel = match plat.presses().filter(|_| script.is_none() && !a.bot) {
         Some(p) => {
             game.log.line(&format!("hands: R1 and R2 read from the kernel on the sound's own thread (/dev/input/event{}), so a call or a hum starts on the buffer after the press", p.event));
             let _ = presses_tx.push(p);
@@ -367,8 +458,10 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
     };
     let levels = game.control.levels();
     let now = plat.samples_played();
-    let first = game.shell.chord_message(&game.palette, now);
-    game.control.send(first);
+    if game.opening.is_none() {
+        let first = game.shell.chord_message(&game.palette, now);
+        game.control.send(first);
+    }
     let mut frame: u64 = 0;
     loop {
         let mut input = plat.poll();
@@ -383,13 +476,24 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         }
         let now = plat.samples_played();
         while let Ok(s) = edges_rx.pop() {
-            if !game.bench.open {
+            if game.bench.open {
+                continue;
+            }
+            if game.opening.is_some() {
+                let b = Buttons(s.button);
+                let p = &mut game.pending;
+                p.call |= b == Buttons::R1 && s.down;
+                p.hum_down |= b == Buttons::R2 && s.down;
+                p.hum_up |= b == Buttons::R2 && !s.down;
+                p.sounded = true;
+            } else {
                 game.shell.edge(Buttons(s.button), s.down, s.sample);
             }
         }
         game.frame(&input, now, kernel);
         ready.paused.store(game.bench.open, Ordering::Relaxed);
-        ready.update(&game.shell, &game.palette);
+        let (root, day) = game.root_day();
+        ready.update(root, day, &game.palette);
         if frame % 30 == 0 {
             game.reload();
         }
@@ -454,8 +558,10 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
     let levels = game.control.levels();
     let mut wav: Vec<f32> = Vec::new();
     let mut buffer = [0.0f32; 256];
-    let first = game.shell.chord_message(&game.palette, 0);
-    game.control.send(first);
+    if game.opening.is_none() {
+        let first = game.shell.chord_message(&game.palette, 0);
+        game.control.send(first);
+    }
     let frames = a.frames.unwrap_or(900);
     for step in 0..frames {
         let now = step * u64::from(STEP);

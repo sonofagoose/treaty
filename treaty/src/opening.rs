@@ -1,0 +1,259 @@
+//! The opening on the screen and in the speaker: the scene of `accord_world::opening`, drawn in
+//! lines of light, its sounds played on Sonido, and a bot that plays it through for headless runs
+//! and measurements.
+
+use accord_draw::{Camera, DRIP, Draw, HUM, colour_of, solid};
+use accord_plat::{Buttons, Input};
+use accord_sound::{Levels, Message, Palette, Stream};
+use accord_world::opening::{Hands, Opening, Phase, Sound};
+use accord_world::{Event, Family, RATE, What};
+
+use crate::shell::{CALL, CHORD, HUM_SOURCE};
+
+pub const DRIP_SOURCE: u32 = 5;
+pub const DROP_SOURCE: u32 = 6;
+pub const THEME_SOURCE: u32 = 7;
+
+/// The hands as the opening takes them.
+pub fn hands(input: &Input, sounded: bool) -> Hands {
+    Hands {
+        stick: input.left,
+        look: input.right,
+        call: input.pressed.has(Buttons::R1),
+        hum_down: input.pressed.has(Buttons::R2),
+        hum_up: input.released.has(Buttons::R2),
+        sprint: input.held.has(Buttons::RIGHT),
+        sounded,
+    }
+}
+
+/// Leaves out R1 and R2 when the sound thread reads them from the kernel: they come as edges.
+pub trait KernelHands {
+    fn without_kernel(self, kernel: bool) -> Hands;
+}
+
+impl KernelHands for Hands {
+    fn without_kernel(mut self, kernel: bool) -> Hands {
+        if kernel {
+            self.call = false;
+            self.hum_down = false;
+            self.hum_up = false;
+        }
+        self
+    }
+}
+
+/// What the opening asked for, as Sonido's messages. A room changes the palette itself.
+pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Message>) {
+    let day = o.day;
+    for s in asked {
+        match *s {
+            Sound::Call { at, root } => out.push(palette.call(at, root, day, CALL).into()),
+            Sound::Hum { at, on } => out.push(palette.hum(at, on, day, HUM_SOURCE).into()),
+            Sound::Drip { at, on } => out.push(palette.drip(at, on, day, DRIP_SOURCE).into()),
+            Sound::Drop { at, one } => out.push(palette.droplet(at, one, day, DROP_SOURCE).into()),
+            Sound::Theme { at, one } => {
+                let t = o.n.theme;
+                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| day.checked_up(r)).unwrap_or(day);
+                out.push(Message::Event(Event {
+                    at,
+                    what: What::Strike,
+                    family: Family::Fork,
+                    voice: Stream::Beat as u8,
+                    source: THEME_SOURCE,
+                    note,
+                    gain: if one { t.one_gain } else { t.gain },
+                    ring: t.ring,
+                    dull: 0.0,
+                }));
+            }
+            Sound::Chord { at, chord } => out.push(palette.chord(at, chord, day, CHORD).into()),
+            Sound::Room { which } => {
+                *palette = palette.in_room(which);
+                out.push(Message::Palette(Box::new(palette.clone())));
+            }
+        }
+    }
+}
+
+fn with(c: [f32; 4], a: f32) -> [f32; 4] {
+    [c[0], c[1], c[2], (c[3] * a).clamp(0.0, 1.0)]
+}
+
+/// Draws the opening as it is at `now`.
+pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+    let e = o.eye(now);
+    d.set_camera(Some(Camera { eye: e.eye, look: e.look, up: e.up, fov_y: e.fov_deg.to_radians(), near: 0.3, far: 600.0 }));
+    let lay = |p: [f32; 3]| o.lay(p);
+    let awake = o.awake(now);
+    let hum_level = levels.get(HUM_SOURCE);
+    let call_level = levels.get(CALL);
+    let (bx, bz) = (o.body.x, o.body.z);
+    // the asters: dark on the page, as tall as cathedrals once it stands
+    for a in &o.n.aster {
+        let c = with(colour_of(a.fifths), 0.05 + 0.85 * o.stand);
+        let foot = [a.at[0], 0.0, a.at[1]];
+        let top = [a.at[0], a.tall, a.at[1]];
+        d.line3(lay(foot), lay(top), 0.35, c);
+        let petals = 12;
+        for k in 0..petals {
+            let t = k as f32 / petals as f32 * std::f32::consts::TAU;
+            let tip = [a.at[0] + a.head * t.cos(), a.tall + a.head * 0.25, a.at[1] + a.head * t.sin()];
+            d.line3(lay(top), lay(tip), 0.25, c);
+        }
+    }
+    // the spigot: a solid, outlined where Hum's light, his call or the drops reach it
+    let page = o.n.page;
+    let f = o.foot();
+    let tall = page.tall;
+    let near = {
+        let m = o.mouth();
+        let (dx, dz) = (bx - m[0], bz - m[2]);
+        (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
+    };
+    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand).min(1.0);
+    let brass = with(colour_of(0), lit);
+    let at = |h: f32| [f[0], tall * h, f[2]];
+    let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];
+    let spout_low = [f[0], tall * 0.45, f[2] + page.spout_out];
+    if o.stand > 0.02 {
+        solid::stalk(d, at(0.0), at(0.7), 0.9, 12, &lay);
+        solid::stalk(d, at(0.7), at(0.86), 1.7, 14, &lay);
+        solid::stalk(d, at(0.86), at(1.0), 0.18, 8, &lay);
+        solid::disc(d, at(1.0), 1.6, 16, &lay);
+        solid::beam(d, at(0.78), spout_end, 0.35, &lay);
+        solid::stalk(d, spout_low, spout_end, 0.35, 8, &lay);
+    }
+    let ring = |d: &mut Draw, c: [f32; 3], r: f32, colour: [f32; 4]| {
+        let n = 24;
+        for k in 0..n {
+            let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
+            let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
+            d.line3(lay([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]), lay([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]), 0.08, colour);
+        }
+    };
+    for (h, r) in [(0.0, 0.9), (0.7, 0.9), (0.7, 1.7), (0.86, 1.7), (0.86, 0.18), (1.0, 1.6)] {
+        ring(d, at(h), r, brass);
+    }
+    for k in 0..4 {
+        let t = k as f32 * std::f32::consts::FRAC_PI_2;
+        let (cx, cz) = (t.cos(), t.sin());
+        d.line3(lay([f[0] + 0.9 * cx, 0.0, f[2] + 0.9 * cz]), lay([f[0] + 0.9 * cx, tall * 0.7, f[2] + 0.9 * cz]), 0.08, brass);
+        d.line3(lay([f[0] + 1.7 * cx, tall * 0.7, f[2] + 1.7 * cz]), lay([f[0] + 1.7 * cx, tall * 0.86, f[2] + 1.7 * cz]), 0.08, brass);
+    }
+    for dx in [-0.35, 0.35] {
+        d.line3(lay([f[0] + dx, tall * 0.78 + 0.35, f[2]]), lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]), 0.08, brass);
+        d.line3(lay([f[0] + dx, tall * 0.78 - 0.35, f[2]]), lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]), 0.08, brass);
+        d.line3(lay([f[0] + dx, tall * 0.78 + 0.35, spout_end[2] + 0.35]), lay([f[0] + dx, tall * 0.45, spout_end[2] + 0.35]), 0.08, brass);
+        d.line3(lay([f[0] + dx, tall * 0.78 - 0.35, spout_end[2] - 0.35]), lay([f[0] + dx, tall * 0.45, spout_end[2] - 0.35]), 0.08, brass);
+    }
+    ring(d, spout_low, 0.35, brass);
+    // the drops: a spark falling from the mouth, landing on the beat with a ring
+    let m = o.mouth();
+    for drop in &o.drops {
+        if now < drop.born {
+            continue;
+        }
+        if now < drop.lands {
+            let t = (now - drop.born) as f32 / (drop.lands - drop.born).max(1) as f32;
+            let y = m[1] * (1.0 - t * t);
+            d.line3(lay([m[0], y, m[2]]), lay([m[0], (y + 0.5).min(m[1]), m[2]]), 0.18, DRIP);
+        } else {
+            let s = (now - drop.lands) as f32 / (RATE as f32 * 0.5);
+            let r = 0.2 + if drop.one { 2.2 } else { 1.5 } * s;
+            d.ground_ring([m[0], 0.01, m[2]], r, 0.08, with(DRIP, 1.0 - s));
+        }
+    }
+    // Drip, at the lip: pulsing with his theme while the bar is asked for
+    if o.drip_shown() {
+        let p = o.drip(now);
+        let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
+            1.0 + 0.45 * (-o.beat_part(now) * 7.0).exp()
+        } else {
+            1.0
+        };
+        let swell = if o.phase == Phase::Hang { ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0) } else { 1.0 };
+        let r = 0.3 * pulse * (0.6 + 0.4 * swell);
+        let glow = (0.6 + 6.0 * levels.get(DRIP_SOURCE)).min(1.0);
+        for k in 0..12 {
+            let t0 = k as f32 / 12.0 * std::f32::consts::TAU;
+            let t1 = (k + 1) as f32 / 12.0 * std::f32::consts::TAU;
+            d.line3(lay([p[0] + r * t0.cos(), p[1] + r * t0.sin(), p[2]]), lay([p[0] + r * t1.cos(), p[1] + r * t1.sin(), p[2]]), 0.06, with(DRIP, glow));
+        }
+        d.line3(lay([p[0], p[1] + r, p[2]]), lay([p[0], p[1] + r * 1.9, p[2]]), 0.06, with(DRIP, glow));
+    }
+    // Hum: bone-white, his light breathing with his sound
+    let light = awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45));
+    let hc = with(HUM, light);
+    for (y, r) in [(0.02, 0.35), (0.5, 0.42), (1.0, 0.3)] {
+        let n = 16;
+        for k in 0..n {
+            let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
+            let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
+            d.line3(lay([bx + r * t0.cos(), y, bz + r * t0.sin()]), lay([bx + r * t1.cos(), y, bz + r * t1.sin()]), 0.05, hc);
+        }
+    }
+    for k in 0..4 {
+        let t = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
+        d.line3(lay([bx + 0.35 * t.cos(), 0.02, bz + 0.35 * t.sin()]), lay([bx + 0.3 * t.cos(), 1.0, bz + 0.3 * t.sin()]), 0.05, hc);
+    }
+    let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
+    d.line3(lay([bx, 0.5, bz]), lay([bx + 0.7 * fx, 0.5, bz + 0.7 * fz]), 0.05, hc);
+    d.ground_ring([bx, 0.01, bz], 1.3, 0.05, with(HUM, 0.12 * awake));
+    // the calls: a ring of light from where Hum stood, as bright as the call sounds
+    let span = (RATE as f32 * 2.6) as u64;
+    for &(at, p) in &o.rings {
+        if now < at || now - at > span {
+            continue;
+        }
+        let t = (now - at) as f32 / span as f32;
+        d.ground_ring([p[0], 0.02, p[1]], 0.6 + 14.0 * t, 0.12, with(colour_of(0), (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)));
+    }
+    // the words: Drip's captions, and the soft line asking for a button
+    let (w, h) = d.size();
+    let (w, h) = (w as f32, h as f32);
+    if let Some((text, since)) = &o.caption {
+        let s = (now.saturating_sub(*since)) as f32 / RATE as f32;
+        let fade = (s / 0.3).min(1.0) * ((o.n.captions.seconds - s) / 0.4).clamp(0.0, 1.0);
+        let size = 16.0;
+        let tw = Draw::text_width(size, text);
+        d.text([(w - tw) * 0.5, h * 0.82], size, with(DRIP, fade), text);
+    }
+    if let Some(p) = &o.prompt {
+        let size = 12.0;
+        let tw = Draw::text_width(size, p);
+        let breathe = 0.35 + 0.25 * (-o.beat_part(now) * 5.0).exp();
+        d.text([(w - tw) * 0.5, h * 0.92], size, with(HUM, breathe), p);
+    }
+}
+
+/// Plays the opening through, as the world's test does: walks up to the pipe, answers Drip, calls
+/// a bar on the beat, hums and lets go on the tick, then walks the Garden. For headless runs and
+/// measurements on the handheld with no one at the buttons.
+pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
+    let mut h = Hands::default();
+    let beat_near = |o: &Opening| {
+        let (_, off) = o.nearest_beat(now);
+        off < 0.5 * 800.0 / RATE as f32
+    };
+    match o.phase {
+        Phase::Walk => {
+            let m = o.mouth();
+            let dz = m[2] - o.body.z;
+            if dz.abs() > 3.0 {
+                h.stick = [0.0, dz.signum() * 0.55];
+            }
+        }
+        Phase::AskCall if (now - o.since) > RATE as u64 => h.call = true,
+        Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
+        Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = true,
+        Phase::Humming if (now - o.since) as f32 / RATE as f32 > o.n.time.hold_least => h.hum_up = beat_near(o),
+        Phase::Garden => {
+            let t = step as f32 / 60.0;
+            h.stick = [0.25 * (t * 0.5).sin(), -0.3];
+            h.call = step % 150 == 0;
+        }
+        _ => {}
+    }
+    h
+}

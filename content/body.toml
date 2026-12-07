@@ -1,0 +1,16 @@
+# Hum's legs, carried from Gameguy (game/src/world/world.zig and feel.zig). Every number is for the
+# bench. Speeds in metres a second; eases are the part of the way gone each sixtieth of a second.
+
+run_speed = 12.0          # a run, at the stick's full push
+sprint_speed = 20.0       # a sprint, the right face held
+go_ease = 0.25            # the first stage: nine tenths of the way to quick_speed in 0.13 s
+stop_ease = 0.28          # let go: a slide of about 0.4 m from a run
+quick_speed = 8.0         # the first stage's top
+run_climb = 8.0           # then this many metres a second each second, to a run
+sprint_climb = 12.0       # and to a sprint
+turn_slow = 12.0          # radians a second while slow
+turn_radius_run = 1.5     # a turn this wide at a run, in metres
+turn_radius_sprint = 5.0  # and at a sprint
+stick_dead = 0.12         # nothing inside the stick's dead middle
+stick_full = 0.85         # a full run from here out
+stick_power = 1.2         # between, the push raised to this power

@@ -1,0 +1,626 @@
+//! The opening, as Morgan told it (`material/the-opening.md`; `design/the-pulse.md`, "The opening,
+//! as Morgan told it"), followed beat by beat:
+//!
+//! 1. Black, then Hum wakes, seen from above on what looks like a flat page.
+//! 2. Drops come in from the top and splash partway down to him, one to a beat.
+//! 3. He walks up to the commotion: a spigot standing out of the ground, curving back down.
+//! 4. As he stops, so do the drops; the last one hangs at the lip. That is Drip.
+//! 5. The frame closes on Drip, and a small beat at the drops' tempo comes in: Drip's theme.
+//! 6. Drip's hello, and "and who are you?", in captions.
+//! 7. R1 is asked for; it rings; "Er, hum? what's that?"
+//! 8. Drip pulses with his theme, and R1 is asked for in time: a bar of calls on the beat.
+//! 9. The bar earns R2: Hum hums with Drip and lets go on his tick.
+//! 10. "Oh, you're in.": the page stands up, the asters are as tall as cathedrals, and Drip lands
+//!     on Hum's head.
+//!
+//! The scene is his. Its staging is Claude's and its numbers are `content/opening.toml`. Drip's
+//! words are his, and an empty one shows nothing.
+
+use serde::Deserialize;
+use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
+
+use crate::RATE;
+use crate::body::{Body, Legs};
+use crate::content::Content;
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Captions {
+    pub hello: String,
+    pub who: String,
+    pub what: String,
+    pub inside: String,
+    pub help: String,
+    pub seconds: f32,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Prompt {
+    pub call: String,
+    pub hum: String,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Page {
+    pub spigot: [f32; 2],
+    pub tall: f32,
+    pub spout_out: f32,
+    pub frame: f32,
+    pub close: f32,
+    pub fov: f32,
+    pub stop_within: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Time {
+    pub dark: f32,
+    pub wake: f32,
+    pub first_drop: f32,
+    pub hang: f32,
+    pub close: f32,
+    pub called: f32,
+    pub bar: u32,
+    pub window: f32,
+    pub hold_least: f32,
+    pub tick_window: f32,
+    pub inside: f32,
+    pub stand: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Theme {
+    pub ratio: [u32; 2],
+    pub gain: f32,
+    pub one_gain: f32,
+    pub ring: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct View {
+    pub back: f32,
+    pub up: f32,
+    pub shoulder: f32,
+    pub look_height: f32,
+    pub fov: f32,
+}
+
+/// An aster of the Garden: where it stands, how tall, how wide its head, and its note in fifths up
+/// from home.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Aster {
+    pub at: [f32; 2],
+    pub tall: f32,
+    pub head: f32,
+    pub fifths: i32,
+}
+
+/// The opening's numbers.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Numbers {
+    pub captions: Captions,
+    pub prompt: Prompt,
+    pub page: Page,
+    pub time: Time,
+    pub theme: Theme,
+    pub view: View,
+    pub aster: Vec<Aster>,
+}
+
+impl Numbers {
+    pub fn from_content(c: &Content) -> Result<Numbers, String> {
+        c.file("opening.toml")
+    }
+}
+
+/// The hands, as the opening takes them.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Hands {
+    /// The left stick, x right and y down, -1 to 1.
+    pub stick: [f32; 2],
+    /// The right stick.
+    pub look: [f32; 2],
+    /// R1 went down this step.
+    pub call: bool,
+    /// R2 went down this step, or came up.
+    pub hum_down: bool,
+    pub hum_up: bool,
+    /// The right face held: a sprint.
+    pub sprint: bool,
+    /// The call and the hum have sounded already, started on the sound thread at the press: the
+    /// opening does everything else a press does, and asks for no sound of them.
+    pub sounded: bool,
+}
+
+/// What the opening asks the sound for. The program turns each into Sonido's messages.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sound {
+    Call { at: u64, root: Note },
+    Hum { at: u64, on: bool },
+    Drip { at: u64, on: bool },
+    Drop { at: u64, one: bool },
+    Theme { at: u64, one: bool },
+    Chord { at: u64, chord: Option<Chord> },
+    Room { which: usize },
+}
+
+/// Where the opening stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Phase {
+    Dark,
+    Wake,
+    Walk,
+    Hang,
+    Close,
+    Hello,
+    Who,
+    AskCall,
+    Called,
+    What,
+    Bar,
+    AskHum,
+    Humming,
+    Inside,
+    Rise,
+    Garden,
+}
+
+/// A drop: born at the spout's mouth one beat before it lands.
+#[derive(Clone, Copy, Debug)]
+pub struct Drop {
+    pub born: u64,
+    pub lands: u64,
+    pub one: bool,
+}
+
+/// Where the eye is, for the light.
+#[derive(Clone, Copy, Debug)]
+pub struct Eye {
+    pub eye: [f32; 3],
+    pub look: [f32; 3],
+    pub up: [f32; 3],
+    pub fov_deg: f32,
+}
+
+/// The opening, as it is now.
+pub struct Opening {
+    pub n: Numbers,
+    pub legs: Legs,
+    pub body: Body,
+    pub phase: Phase,
+    /// The sample the phase began on.
+    pub since: u64,
+    /// Samples in a beat of the day's pulse, and the sample of beat nought.
+    pub beat: u64,
+    pub origin: u64,
+    pub drops: Vec<Drop>,
+    next_drop: u64,
+    next_theme: u64,
+    /// The page standing: 0 lying flat, 1 standing.
+    pub stand: f32,
+    /// Calls on the beat in a row, and the beat of the last.
+    pub count: u32,
+    last_beat: Option<u64>,
+    hum_since: u64,
+    pub humming: bool,
+    /// The caption showing, and since when.
+    pub caption: Option<(String, u64)>,
+    /// The soft line asking for a button.
+    pub prompt: Option<String>,
+    /// Calls, for their rings of light: when, and where Hum stood.
+    pub rings: Vec<(u64, [f32; 2])>,
+    /// The view's turn and tilt, standing.
+    pub look: [f32; 2],
+    /// When Drip began to fall to Hum's head, if he has.
+    pub drip_fall: Option<u64>,
+    /// The day's note.
+    pub day: Note,
+}
+
+fn secs(samples: u64) -> f32 {
+    samples as f32 / RATE as f32
+}
+
+fn samples(s: f32) -> u64 {
+    (s.max(0.0) * RATE as f32) as u64
+}
+
+/// Eased 0 to 1.
+fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+impl Opening {
+    pub fn new(n: Numbers, legs: Legs, now: u64) -> Opening {
+        let day = Note::C;
+        let per_minute = pulse::of(day, REFERENCE_C_HZ);
+        let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
+        Opening {
+            n,
+            legs,
+            body: Body::default(),
+            phase: Phase::Dark,
+            since: now,
+            beat,
+            origin: now,
+            drops: Vec::new(),
+            next_drop: 0,
+            next_theme: 0,
+            stand: 0.0,
+            count: 0,
+            last_beat: None,
+            hum_since: 0,
+            humming: false,
+            caption: None,
+            prompt: None,
+            rings: Vec::new(),
+            look: [0.0, 0.0],
+            drip_fall: None,
+            day,
+        }
+    }
+
+    /// The beats a minute of the day's pulse.
+    pub fn per_minute(&self) -> f32 {
+        RATE as f32 * 60.0 / self.beat as f32
+    }
+
+    fn go(&mut self, phase: Phase, now: u64) {
+        self.phase = phase;
+        self.since = now;
+        let say = |s: &str| if s.is_empty() { None } else { Some((s.to_string(), now)) };
+        match phase {
+            Phase::Hello => self.caption = say(&self.n.captions.hello),
+            Phase::Who => self.caption = say(&self.n.captions.who),
+            Phase::What => self.caption = say(&self.n.captions.what),
+            Phase::Inside => self.caption = say(&self.n.captions.inside),
+            Phase::Garden => self.caption = say(&self.n.captions.help),
+            _ => {}
+        }
+        self.prompt = match phase {
+            Phase::AskCall | Phase::Bar => Some(self.n.prompt.call.clone()),
+            Phase::AskHum => Some(self.n.prompt.hum.clone()),
+            _ => None,
+        };
+    }
+
+    /// The nearest beat to `now`, and how far from it in seconds.
+    pub fn nearest_beat(&self, now: u64) -> (u64, f32) {
+        if now < self.origin {
+            return (0, secs(self.origin - now));
+        }
+        let k = (now - self.origin + self.beat / 2) / self.beat;
+        let at = self.origin + k * self.beat;
+        (k, secs(at.abs_diff(now)))
+    }
+
+    /// How far into the beat `now` is, 0 to 1.
+    pub fn beat_part(&self, now: u64) -> f32 {
+        if now < self.origin {
+            return 0.0;
+        }
+        ((now - self.origin) % self.beat) as f32 / self.beat as f32
+    }
+
+    /// Where the spigot stands.
+    pub fn foot(&self) -> [f32; 3] {
+        [self.n.page.spigot[0], 0.0, self.n.page.spigot[1]]
+    }
+
+    /// The spout's mouth, where the drops leave and Drip hangs.
+    pub fn mouth(&self) -> [f32; 3] {
+        let f = self.foot();
+        [f[0], self.n.page.tall * 0.45 - 0.35, f[2] + self.n.page.spout_out]
+    }
+
+    /// Lays a point flat on the page as far as the page lies: its height becomes a way up the page.
+    pub fn lay(&self, p: [f32; 3]) -> [f32; 3] {
+        let a = (1.0 - self.stand) * core::f32::consts::FRAC_PI_2;
+        [p[0], p[1] * libm::cosf(a), p[2] - p[1] * libm::sinf(a)]
+    }
+
+    /// One step, `now` being its first sample.
+    pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        let t = secs(now.saturating_sub(self.since));
+        let tm = self.n.time;
+        // the hands: a call rings whenever Hum is awake; a hum is his own
+        if self.phase != Phase::Dark && hands.call {
+            if !hands.sounded {
+                out.push(Sound::Call { at: now, root: self.day });
+            }
+            self.rings.push((now, [self.body.x, self.body.z]));
+            match self.phase {
+                Phase::AskCall => self.go(Phase::Called, now),
+                Phase::Bar => self.count_call(now),
+                _ => {}
+            }
+        }
+        if self.phase != Phase::Dark && hands.hum_down {
+            if !hands.sounded {
+                out.push(Sound::Hum { at: now, on: true });
+            }
+            self.humming = true;
+            self.hum_since = now;
+            if self.phase == Phase::AskHum {
+                out.push(Sound::Drip { at: now, on: true });
+                self.go(Phase::Humming, now);
+            }
+        }
+        if hands.hum_up && self.humming {
+            if !hands.sounded {
+                out.push(Sound::Hum { at: now, on: false });
+            }
+            self.humming = false;
+            if self.phase == Phase::Humming {
+                out.push(Sound::Drip { at: now, on: false });
+                let held = secs(now - self.hum_since);
+                let (_, off) = self.nearest_beat(now);
+                if held >= tm.hold_least && off <= tm.tick_window {
+                    let home = Key::C.chord(Degree::Tonic);
+                    out.push(Sound::Chord { at: now, chord: Some(home) });
+                    self.go(Phase::Inside, now);
+                } else {
+                    self.go(Phase::AskHum, now);
+                }
+            }
+        }
+        if self.phase == Phase::Bar {
+            if let Some(b) = self.last_beat {
+                let next = self.origin + (b + 1) * self.beat + samples(tm.window);
+                if now > next {
+                    self.count = 0;
+                    self.last_beat = None;
+                }
+            }
+        }
+        // the body: free on the page and in the Garden, held while Drip speaks
+        if matches!(self.phase, Phase::Walk | Phase::Garden) {
+            let yaw = if self.phase == Phase::Garden { self.look[0] } else { 0.0 };
+            self.body.step(&self.legs, hands.stick, hands.sprint, yaw);
+        }
+        if self.phase == Phase::Garden {
+            self.look[0] += hands.look[0] * 2.5 / 60.0;
+            self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.3, 1.4);
+        }
+        // the drops: one to a beat, from the mouth, landing on the beat
+        if matches!(self.phase, Phase::Walk) {
+            while self.origin + self.next_drop * self.beat <= now + self.beat {
+                let lands = self.origin + self.next_drop * self.beat;
+                let one = self.next_drop % 4 == 0;
+                self.drops.push(Drop { born: lands - self.beat, lands, one });
+                out.push(Sound::Drop { at: lands, one });
+                self.next_drop += 1;
+            }
+        }
+        self.drops.retain(|d| now < d.lands + RATE as u64 / 2);
+        // Drip's theme, from the moment the frame closes on him until he rides on Hum's head
+        if matches!(
+            self.phase,
+            Phase::Close | Phase::Hello | Phase::Who | Phase::AskCall | Phase::Called | Phase::What | Phase::Bar | Phase::AskHum | Phase::Humming | Phase::Inside
+        ) {
+            if self.next_theme == 0 {
+                self.next_theme = (now.saturating_sub(self.origin)) / self.beat + 1;
+            }
+            while self.origin + self.next_theme * self.beat <= now + self.beat / 2 {
+                let at = self.origin + self.next_theme * self.beat;
+                out.push(Sound::Theme { at, one: self.next_theme % 4 == 0 });
+                self.next_theme += 1;
+            }
+        }
+        if let Some((_, since)) = &self.caption {
+            if secs(now.saturating_sub(*since)) > self.n.captions.seconds {
+                self.caption = None;
+            }
+        }
+        // the beats of the scene
+        match self.phase {
+            Phase::Dark if t >= tm.dark => self.go(Phase::Wake, now),
+            Phase::Wake if t >= tm.wake => {
+                self.origin = now + samples(tm.first_drop);
+                self.next_drop = 0;
+                self.go(Phase::Walk, now);
+            }
+            Phase::Walk => {
+                let m = self.mouth();
+                let (dx, dz) = (self.body.x - m[0], self.body.z - m[2]);
+                if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within && self.body.speed < 0.5 && now > self.origin {
+                    self.go(Phase::Hang, now);
+                }
+            }
+            Phase::Hang if t >= tm.hang => self.go(Phase::Close, now),
+            Phase::Close if t >= tm.close => self.go(Phase::Hello, now),
+            Phase::Hello if self.caption.is_none() || t >= self.n.captions.seconds => self.go(Phase::Who, now),
+            Phase::Who if self.caption.is_none() || t >= self.n.captions.seconds => self.go(Phase::AskCall, now),
+            Phase::Called if t >= tm.called => self.go(Phase::What, now),
+            Phase::What if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.count = 0;
+                self.last_beat = None;
+                self.go(Phase::Bar, now);
+            }
+            Phase::Bar if self.count >= tm.bar => self.go(Phase::AskHum, now),
+            Phase::Inside if t >= tm.inside => {
+                out.push(Sound::Room { which: 1 });
+                self.drip_fall = Some(now + samples(tm.stand * 0.5));
+                self.go(Phase::Rise, now);
+            }
+            Phase::Rise => {
+                self.stand = ease(t / tm.stand.max(0.1));
+                if t >= tm.stand {
+                    self.stand = 1.0;
+                    self.go(Phase::Garden, now);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn count_call(&mut self, now: u64) {
+        let (k, off) = self.nearest_beat(now);
+        if off > self.n.time.window || self.last_beat == Some(k) {
+            return;
+        }
+        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) { self.count + 1 } else { 1 };
+        self.last_beat = Some(k);
+    }
+
+    /// Where Drip is: at the lip until the page stands, then falling to Hum's head, then riding it.
+    pub fn drip(&self, now: u64) -> [f32; 3] {
+        let lip = self.mouth();
+        let head = [self.body.x, 1.25, self.body.z];
+        match self.drip_fall {
+            Some(from) if now >= from => {
+                let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);
+                let y = lip[1] + (head[1] - lip[1]) * t * t;
+                [lip[0] + (head[0] - lip[0]) * t, y, lip[2] + (head[2] - lip[2]) * t]
+            }
+            _ => lip,
+        }
+    }
+
+    /// Whether Drip is there to be seen: from the moment the drops stop.
+    pub fn drip_shown(&self) -> bool {
+        !matches!(self.phase, Phase::Dark | Phase::Wake | Phase::Walk)
+    }
+
+    /// How awake Hum's light is, 0 to 1.
+    pub fn awake(&self, now: u64) -> f32 {
+        match self.phase {
+            Phase::Dark => 0.0,
+            Phase::Wake => ease(secs(now - self.since) / self.n.time.wake.max(0.1)),
+            _ => 1.0,
+        }
+    }
+
+    /// Where the eye is: from straight above while the page lies flat, behind Hum once it stands.
+    pub fn eye(&self, now: u64) -> Eye {
+        let page = self.n.page;
+        let closing = match self.phase {
+            Phase::Dark | Phase::Wake | Phase::Walk | Phase::Hang => 0.0,
+            Phase::Close => ease(secs(now - self.since) / self.n.time.close.max(0.1)),
+            _ => 1.0,
+        };
+        let frame = page.frame + (page.close - page.frame) * closing;
+        let m = self.mouth();
+        let lip = self.lay(m);
+        let hum = [self.body.x, self.body.z];
+        // at first Hum is low on the page, the commotion above him; closing, the frame holds both
+        let cx = hum[0] + (0.5 * (hum[0] + lip[0]) - hum[0]) * closing;
+        let cz = (hum[1] - page.frame * 0.22) + (0.5 * (hum[1] + lip[2]) - (hum[1] - page.frame * 0.22)) * closing;
+        let fov = page.fov.to_radians();
+        let height = frame * 0.5 / libm::tanf(fov * 0.5);
+        let above = Eye { eye: [cx, height, cz + 0.001], look: [cx, 0.0, cz], up: [0.0, 0.0, -1.0], fov_deg: page.fov };
+        if self.stand <= 0.0 {
+            return above;
+        }
+        let v = self.n.view;
+        let yaw = self.look[0];
+        let pitch = self.look[1];
+        let (s, c) = (libm::sinf(yaw), libm::cosf(yaw));
+        // behind Hum as the view faces (-z turned by yaw), a little to his right
+        let back = [s * v.back, 0.0, c * v.back];
+        let right = [c * v.shoulder, 0.0, -s * v.shoulder];
+        let rise = v.up + v.back * libm::sinf(pitch.max(0.0));
+        let behind = Eye {
+            eye: [self.body.x + back[0] + right[0], rise, self.body.z + back[2] + right[2]],
+            look: [self.body.x + right[0], v.look_height, self.body.z + right[2]],
+            up: [0.0, 1.0, 0.0],
+            fov_deg: v.fov,
+        };
+        let k = self.stand;
+        let mix = |a: [f32; 3], b: [f32; 3]| [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+        let up = mix(above.up, behind.up);
+        let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt().max(1e-6);
+        Eye {
+            eye: mix(above.eye, behind.eye),
+            look: mix(above.look, behind.look),
+            up: [up[0] / l, up[1] / l, up[2] / l],
+            fov_deg: above.fov_deg + (behind.fov_deg - above.fov_deg) * k,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn opening() -> Opening {
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
+        let c = Content::load(dir).unwrap();
+        Opening::new(Numbers::from_content(&c).unwrap(), Legs::from_content(&c).unwrap(), 0)
+    }
+
+    #[test]
+    fn the_drops_keep_the_days_pulse() {
+        let o = opening();
+        assert!((o.per_minute() - 61.32).abs() < 0.01, "{}", o.per_minute());
+    }
+
+    #[test]
+    fn the_scene_follows_his_beats_from_waking_to_the_page_standing() {
+        let mut o = opening();
+        let mut out = Vec::new();
+        let mut now = 0u64;
+        let step = |o: &mut Opening, h: Hands, out: &mut Vec<Sound>, now: &mut u64| {
+            o.step(&h, *now, out);
+            *now += 800;
+        };
+        while o.phase != Phase::Walk {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        // walk up the page to the spigot and stop
+        for _ in 0..600 {
+            let m = o.mouth();
+            let dz = m[2] - o.body.z;
+            let stick = if dz.abs() > 2.0 { [0.0, dz.signum() * 0.6] } else { [0.0, 0.0] };
+            step(&mut o, Hands { stick, ..Hands::default() }, &mut out, &mut now);
+            if o.phase != Phase::Walk {
+                break;
+            }
+        }
+        assert_eq!(o.phase, Phase::Hang, "the drops stop when Hum stops by the pipe");
+        assert!(out.iter().any(|s| matches!(s, Sound::Drop { .. })), "drops fell");
+        while o.phase != Phase::AskCall {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        step(&mut o, Hands { call: true, ..Hands::default() }, &mut out, &mut now);
+        assert_eq!(o.phase, Phase::Called);
+        while o.phase != Phase::Bar {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        // four calls on four beats in a row
+        for _ in 0..4 {
+            let (k, _) = o.nearest_beat(now);
+            let mut target = o.origin + (k + 1) * o.beat;
+            while target <= now {
+                target += o.beat;
+            }
+            while now + 800 <= target {
+                step(&mut o, Hands::default(), &mut out, &mut now);
+            }
+            step(&mut o, Hands { call: true, ..Hands::default() }, &mut out, &mut now);
+        }
+        assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
+        step(&mut o, Hands { hum_down: true, ..Hands::default() }, &mut out, &mut now);
+        assert_eq!(o.phase, Phase::Humming);
+        // hold at least a second, let go on a tick
+        let (k, _) = o.nearest_beat(now);
+        let tick = o.origin + (k + 2) * o.beat;
+        while now + 800 <= tick {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        step(&mut o, Hands { hum_up: true, ..Hands::default() }, &mut out, &mut now);
+        assert_eq!(o.phase, Phase::Inside, "letting go on the tick lands it");
+        while o.phase != Phase::Garden {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        assert_eq!(o.stand, 1.0);
+        assert!(out.iter().any(|s| matches!(s, Sound::Room { .. })));
+    }
+}

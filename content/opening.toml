@@ -1,0 +1,89 @@
+# The opening, as Morgan told it (material/the-opening.md; design/the-pulse.md, "The opening, as
+# Morgan told it"). The scene is his; these numbers are its staging, Claude's, and every one is a
+# bet for the bench. Drip's words are Morgan's: an empty line is one he has not written, and shows
+# nothing. Distances in metres, times in seconds; up the page is -z.
+
+[captions]
+hello = ""                # Drip's hello, "in a quirky and "don't you know me?" - type way": his to write
+who = "and who are you?"
+what = "Er, hum? what's that?"
+inside = "Oh, you're in."
+help = ""                 # Drip asking for help: his to write
+seconds = 3.0             # how long a line stays
+
+[prompt]
+call = "R1"               # asked for the way the page toy asks: one soft line, only while needed
+hum = "R2"
+
+[page]
+spigot = [0.0, -9.0]      # where the spigot stands, from where Hum wakes
+tall = 10.0               # a slightly raised garden spigot, at the size of a one-metre Hum
+spout_out = 3.0           # its spout reaches this far toward Hum before it bends down
+frame = 20.0              # metres of the page seen top to bottom at first
+close = 9.0               # and once the frame closes on Drip
+fov = 50.0                # degrees
+stop_within = 4.0         # Hum stopping this near where the drops land stops them
+
+[time]
+dark = 2.0                # black, before Hum wakes
+wake = 1.5                # Hum's light coming up
+first_drop = 1.5          # the first drop lands on the first beat after this, once awake
+hang = 1.2                # the last drop swelling at the lip
+close = 2.0               # the frame closing on Drip
+called = 2.6              # the call ringing out, and appreciated
+bar = 4                   # calls on the beat in a row that earn the hum
+window = 0.12             # how near a beat a call must fall to count
+hold_least = 1.0          # the hum held at least this long
+tick_window = 0.12        # letting go this near Drip's tick lands it
+inside = 2.5              # "Oh, you're in." before the page stands
+stand = 3.5               # the page standing up
+
+[theme]                   # Drip's theme: a small beat at the drops' tempo
+ratio = [3, 1]            # Drip's note over the day's
+gain = 0.035
+one_gain = 0.05
+ring = 0.18
+
+[view]                    # standing, behind Hum: Gameguy's cam_zoom 1.0 and cam_shoulder 0.42 m
+back = 4.5
+up = 1.6
+shoulder = 0.42
+look_height = 1.0
+fov = 60.0
+
+# The Garden's asters, tall as cathedrals, in open fifths round home (fifths up from C).
+[[aster]]
+at = [-14.0, -24.0]
+tall = 34.0
+head = 5.0
+fifths = 1
+[[aster]]
+at = [12.0, -30.0]
+tall = 42.0
+head = 6.0
+fifths = 0
+[[aster]]
+at = [-26.0, -6.0]
+tall = 28.0
+head = 4.0
+fifths = 11
+[[aster]]
+at = [22.0, -8.0]
+tall = 31.0
+head = 4.5
+fifths = 2
+[[aster]]
+at = [-6.0, -40.0]
+tall = 46.0
+head = 7.0
+fifths = 0
+[[aster]]
+at = [30.0, -26.0]
+tall = 24.0
+head = 3.5
+fifths = 1
+[[aster]]
+at = [-32.0, -30.0]
+tall = 38.0
+head = 5.5
+fifths = 11

@@ -1,0 +1,64 @@
+Treaty, on Accord (step A3), 0.1.0
+content: /roms/ports/treaty/content (723 numbers on the bench)
+display: switched from its 59 Hz mode to its 60 Hz mode
+video: KMSDRM, 640x480, Mali-G31 / OpenGL ES 3.2 v1.g29p1-12eac0.d033ab2a431b2d440b7c941a0e8e1ffa
+controls: GO-Super Gamepad; face buttons by the kernel's codes: bottom 0, right 1, left 3, top 2
+sound: alsa, 48000 Hz, 2 channels, 128-frame buffer (2.67 ms)
+hands: R1 and R2 read with the rest, a frame at a time
+the opening: Wake, at 2.0 s
+the opening: Walk, at 3.5 s
+the opening: Hang, at 5.0 s
+the screen: a frame shown every 16.69 ms on average over 300 frames; the work in a frame 1.48 ms on average, 19.16 ms at most
+the sound: the slowest buffer so far took 264 us of its 2667; real-time priority granted
+the opening: Close, at 6.2 s
+the opening: Hello, at 8.2 s
+the opening: Who, at 8.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.37 ms on average, 2.06 ms at most
+the sound: the slowest buffer so far took 273 us of its 2667; real-time priority granted
+the opening: AskCall, at 11.2 s
+the opening: Called, at 12.3 s
+the opening: What, at 14.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.39 ms on average, 2.26 ms at most
+the sound: the slowest buffer so far took 288 us of its 2667; real-time priority granted
+the opening: Bar, at 17.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.44 ms on average, 2.31 ms at most
+the sound: the slowest buffer so far took 288 us of its 2667; real-time priority granted
+the opening: AskHum, at 21.6 s
+the opening: Humming, at 22.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.48 ms on average, 2.49 ms at most
+the sound: the slowest buffer so far took 311 us of its 2667; real-time priority granted
+the opening: Inside, at 26.5 s
+the opening: Rise, at 29.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.54 ms on average, 2.68 ms at most
+the sound: the slowest buffer so far took 554 us of its 2667; real-time priority granted
+the opening: Garden, at 32.5 s
+the chord: F, at 34.4 s
+the chord: C, at 35.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.49 ms on average, 2.32 ms at most
+the sound: the slowest buffer so far took 678 us of its 2667; real-time priority granted
+the chord: F, at 36.3 s
+the chord: C, at 37.3 s
+the spigot: rung 1 of its ladder, at 37.3 s
+the chord: F, at 38.3 s
+the chord: C, at 39.3 s
+the chord: F, at 40.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.55 ms on average, 2.71 ms at most
+the sound: the slowest buffer so far took 825 us of its 2667; real-time priority granted
+the chord: C, at 41.2 s
+the spigot: rung 2 of its ladder, at 41.2 s
+the chord: G, at 45.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.57 ms on average, 2.45 ms at most
+the sound: the slowest buffer so far took 825 us of its 2667; real-time priority granted
+the chord: C, at 47.1 s
+the spigot: rung 3 of its ladder, at 47.1 s
+the spigot: the third is found and the water comes, at 47.1 s
+the chord: G, at 50.5 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.64 ms on average, 2.90 ms at most
+the sound: the slowest buffer so far took 825 us of its 2667; real-time priority granted
+the opening: Lie, at 53.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.56 ms on average, 2.73 ms at most
+the sound: the slowest buffer so far took 850 us of its 2667; real-time priority granted
+the opening: River, at 56.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.52 ms on average, 2.50 ms at most
+the sound: the slowest buffer so far took 850 us of its 2667; real-time priority granted
+quit after 3600 frames

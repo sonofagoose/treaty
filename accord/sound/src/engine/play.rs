@@ -232,12 +232,20 @@ impl Voice {
             self.chord_source = h.source;
         }
         for pad in &mut self.pads {
-            if pad.held() && !want[..n].iter().any(|w| Some(w.0) == pad.note) {
+            if pad.held()
+                && !want[..n]
+                    .iter()
+                    .any(|w| pad.note.is_some_and(|p| same_pitch(p, w.0)))
+            {
                 pad.amp.gate_off();
             }
         }
         for &(note, gain, pan, release) in &want[..n] {
-            if self.pads.iter().any(|p| p.held() && p.note == Some(note)) {
+            if self
+                .pads
+                .iter()
+                .any(|p| p.held() && p.note.is_some_and(|q| same_pitch(q, note)))
+            {
                 continue;
             }
             let i = self
@@ -257,6 +265,68 @@ impl Voice {
                 });
             let f0 = self.hz(note);
             self.pads[i].start(note, f0, gain, pan, release, &shape);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::engine;
+    use crate::palette::tests::palette;
+    use sonido_theory::{Cell, Key};
+
+    #[test]
+    fn twelve_equal_fifths_come_home_seven_octaves_up() {
+        let c4 = 261.6256;
+        let mut n = Note::C;
+        for _ in 0..12 {
+            n = n.up(Note::FIFTH);
+        }
+        let home = equal_hz(c4, n) / 128.0;
+        assert!((home - c4).abs() < 1e-4 * c4, "{home}");
+        // a fifth is 700 cents, a major third 400: equal, not pure
+        assert!((equal_hz(c4, Note::FIFTH) / c4 - 2f32.powf(7.0 / 12.0)).abs() < 1e-5);
+        assert!((equal_hz(c4, Note::MAJOR_THIRD) / c4 - 2f32.powf(4.0 / 12.0)).abs() < 1e-5);
+        // and A4 is 440
+        assert!((equal_hz(c4, Note::of(5, 3)) - 440.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn c_am_f_g_c_keeps_the_tones_they_share_on_the_same_pads() {
+        let p = palette();
+        let (_control, mut voice) = engine(48_000, p.clone());
+        // which pad holds which pitch (in equal cents) once `cell` is held
+        let mut held = |voice: &mut Voice, cell: Cell| {
+            voice.chord(&p.chord(0, Some(Key::C.chord_on(cell)), Note::C, 1));
+            let mut pads: Vec<(i64, usize)> = voice
+                .pads
+                .iter()
+                .enumerate()
+                .filter(|(_, pad)| pad.held())
+                .filter_map(|(i, pad)| pad.note.map(|n| (n.equal_cents().round() as i64, i)))
+                .collect();
+            pads.sort_unstable();
+            pads
+        };
+        let mut before = held(&mut voice, Cell::major(0));
+        assert!(!before.is_empty());
+        for cell in [
+            Cell::minor(0),
+            Cell::major(11),
+            Cell::major(1),
+            Cell::major(0),
+        ] {
+            let after = held(&mut voice, cell);
+            for (cents, pad) in &after {
+                if let Some((_, was)) = before.iter().find(|(c, _)| c == cents) {
+                    assert_eq!(
+                        pad, was,
+                        "{cents} cents moved to another pad going to {cell:?}"
+                    );
+                }
+            }
+            before = after;
         }
     }
 }

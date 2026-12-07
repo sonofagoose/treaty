@@ -49,6 +49,16 @@ const CHUNK: usize = 256;
 /// Messages stamped with a later sample, waiting for it.
 const PENDING: usize = 64;
 
+/// `note`'s hertz in twelve-tone equal temperament over C4 at `c4_hz`.
+pub(crate) fn equal_hz(c4_hz: f32, note: Note) -> f32 {
+    (f64::from(c4_hz) * libm::exp2(note.equal_cents() / 1200.0)) as f32
+}
+
+/// Whether two notes sound the same in equal temperament: 5/4 and 81/64 are both E.
+pub(crate) fn same_pitch(a: Note, b: Note) -> bool {
+    (a.equal_cents() - b.equal_cents()).abs() < 0.5
+}
+
 fn pack(source: u32, level: f32) -> u64 {
     (u64::from(source) << 32) | u64::from(level.to_bits())
 }
@@ -244,8 +254,10 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
 }
 
 impl Voice {
-    fn hz(&self, note: Note) -> f32 {
-        self.palette.c4_hz * note.ratio() as f32
+    /// A note's hertz, in twelve-tone equal temperament: the note's own step of the twelve, in the
+    /// octave it truly is in, over C4. The only place a note becomes hertz.
+    pub(crate) fn hz(&self, note: Note) -> f32 {
+        equal_hz(self.palette.c4_hz, note)
     }
 
     fn open(&self) -> Open {

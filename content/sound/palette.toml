@@ -7,11 +7,14 @@
 # and the ears tool. Nothing here has been heard on a handheld yet.
 #
 # How to read it:
-# - Pitch is exact. `ratio = [num, den]` is a ratio of 2, 3, 5 and 7 over the note an event carries;
-#   `mult` is a body's own out-of-tune mode, not a note. Hertz exist only where Sonido is called.
+# - Every note sounds in twelve-tone equal temperament (DESIGN.md): its own step of the twelve over
+#   C4 at 261.6256 Hz, A4 at 440. A note is still named exactly in the game, as a ratio of 2, 3, 5
+#   and 7, and becomes hertz in one place, the engine's Voice::hz.
+# - A partial's `ratio = [num, den]` or `mult` is a body's own timbre over the note it sounds, not a
+#   note of the scale, and stays as written.
 # - Seconds, unless a key says ms or samples. Samples are at 48 kHz.
 # - Sonido's envelope times are time constants: a level moves 63% of the way in that time.
-# - The day's note is the note a place is in: C, 261.63 Hz, in the Garden and in the shell.
+# - The day's note is the note a place is in: C, in the Garden and in the shell.
 # - A partial with `opens = 5` sounds only once the third is found, and one with `opens = 7` only
 #   once the seventh is. Hum's voice opens them, and every sound in the world changes with it.
 # - Choices are numbers, and the comment beside each says what each number means.
@@ -19,7 +22,7 @@
 #   stopped pipe 3, bar 4, skin 5, fork 6, fork with octave 7, tone 8.
 
 [tuning]
-c4_hz = 261.63                # the hertz of C, the day's note in the Garden (Gameguy's land.note)
+c4_hz = 261.6256              # the hertz of C4 in equal temperament, A4 at 440
 minor = 0                     # 1 in a minor place: a bell's third is then 6/5, and its 5/2 is 12/5
 
 [open]                        # what of Hum's voice is open: 1, or 0 for not yet

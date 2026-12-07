@@ -1,0 +1,18 @@
+# The evening's end (design/in-one-page.md, "The first evening"; design/the-pulse.md, "The Garden,
+# told again"): the water runs to the pool and on down the dry channel toward the lake; Hum lies
+# down in it, the river carries him to the island as night falls, and the day comes back as eight
+# bars, the last with a third in it. The staging is Claude's; every number is a bet for the bench.
+# Distances in metres from where the drops landed, down the page (+z).
+
+pool = 26.0               # the pool, where the groove ends
+pool_radius = 4.0
+lake = 110.0              # the lake's shore, down the dry channel
+island = 140.0            # the island, out in the lake
+island_radius = 7.0
+lie = 2.5                 # Hum lying down in the water, in seconds
+river = 12.0              # the river carrying him to the island
+arrive = 3.0              # coming to rest on the island
+bars = 8                  # the day sung back
+night = 0.7               # how dark the night is, 0 to 1
+river_height = 26.0       # the eye over the river
+song_gain = 0.9           # the day's song against the chord's own level

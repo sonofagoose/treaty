@@ -188,6 +188,9 @@ impl Game {
             if let Ok(sn) = accord_world::spigot::Numbers::from_content(content) {
                 o.spigot.n = sn;
             }
+            if let Ok(ev) = scene::Evening::from_content(content) {
+                o.evening = ev;
+            }
         }
     }
 
@@ -345,7 +348,13 @@ fn main() {
         match (scene::Numbers::from_content(&content), Legs::from_content(&content)) {
             (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
                 Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
-                    Ok(sn) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), 0))),
+                    Ok(sn) => match scene::Evening::from_content(&content) {
+                        Ok(ev) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, 0))),
+                        Err(e) => {
+                            log.line(&format!("the evening: {e}"));
+                            std::process::exit(1);
+                        }
+                    },
                     Err(e) => {
                         log.line(&format!("the spigot: {e}"));
                         std::process::exit(1);

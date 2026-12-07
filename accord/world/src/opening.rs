@@ -120,6 +120,30 @@ impl Numbers {
     }
 }
 
+/// The evening's end: the pool, the river, the island and the day sung back.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Evening {
+    pub pool: f32,
+    pub pool_radius: f32,
+    pub lake: f32,
+    pub island: f32,
+    pub island_radius: f32,
+    pub lie: f32,
+    pub river: f32,
+    pub arrive: f32,
+    pub bars: u32,
+    pub night: f32,
+    pub river_height: f32,
+    pub song_gain: f32,
+}
+
+impl Evening {
+    pub fn from_content(c: &Content) -> Result<Evening, String> {
+        c.file("evening.toml")
+    }
+}
+
 /// The hands, as the opening takes them.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -186,6 +210,16 @@ pub enum Phase {
     Inside,
     Rise,
     Garden,
+    /// Hum lies down in the running water.
+    Lie,
+    /// The river carries him to the island, as night falls.
+    River,
+    /// He comes to rest on the island.
+    Island,
+    /// The day comes back as eight bars.
+    Song,
+    /// Night, after the song.
+    Night,
 }
 
 /// A drop: born at the spout's mouth one beat before it lands.
@@ -252,6 +286,14 @@ pub struct Opening {
     pub garden: Garden,
     /// The Garden's instrument.
     pub spigot: Spigot,
+    /// The evening's end.
+    pub evening: Evening,
+    /// The chords Hum played through the day, in order, for the song.
+    pub day_chords: Vec<sonido_theory::Cell>,
+    /// Where the river took him from.
+    river_from: [f32; 2],
+    /// The song's first bar.
+    song_from: u64,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -269,7 +311,7 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, now: u64) -> Opening {
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -304,6 +346,10 @@ impl Opening {
             day,
             garden,
             spigot,
+            evening,
+            day_chords: Vec::new(),
+            river_from: [0.0, 0.0],
+            song_from: 0,
         }
     }
 
@@ -454,6 +500,7 @@ impl Opening {
             }
             if self.garden.cell != before {
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                self.day_chords.push(self.garden.cell);
             }
             // the spigot, worked with the chords
             {
@@ -620,8 +667,95 @@ impl Opening {
                     self.go(Phase::Garden, now);
                 }
             }
+            Phase::Garden if self.spigot.flowing => {
+                // the water reached the pool: lying down in it
+                let p = self.pool();
+                let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
+                if (dx * dx + dz * dz).sqrt() < self.evening.pool_radius && self.body.y <= 0.0 {
+                    if self.humming {
+                        out.push(Sound::Hum { at: now, on: false });
+                        self.humming = false;
+                    }
+                    self.river_from = [self.body.x, self.body.z];
+                    self.go(Phase::Lie, now);
+                }
+            }
+            Phase::Lie if t >= self.evening.lie => self.go(Phase::River, now),
+            Phase::River => {
+                let k = ease(t / self.evening.river.max(0.1));
+                let to = self.island_at();
+                self.body.x = self.river_from[0] + (to[0] - self.river_from[0]) * k;
+                self.body.z = self.river_from[1] + (to[1] - self.river_from[1]) * k;
+                self.body.face = 0.0;
+                if t >= self.evening.river {
+                    self.go(Phase::Island, now);
+                }
+            }
+            Phase::Island if t >= self.evening.arrive => {
+                // the song begins on the next one
+                let k = (now.saturating_sub(self.origin)) / self.beat + 1;
+                self.song_from = self.origin + k.div_ceil(4) * 4 * self.beat;
+                let bars = self.evening.bars.max(1) as u64;
+                let chords = self.song_chords();
+                for b in 0..bars {
+                    let at = self.song_from + b * 4 * self.beat;
+                    let cell = chords[b as usize];
+                    let chord = Key::C.chord_on(cell);
+                    out.push(Sound::Chord { at, chord: Some(chord) });
+                    out.push(Sound::Call { at, root: chord.root });
+                    out.push(Sound::DripTick { at, one: true });
+                    for beat in 1..4 {
+                        out.push(Sound::DripTick { at: at + beat * self.beat, one: false });
+                    }
+                }
+                out.push(Sound::Chord { at: self.song_from + bars * 4 * self.beat + 2 * self.beat, chord: None });
+                self.go(Phase::Song, now);
+            }
+            Phase::Song if now >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat => self.go(Phase::Night, now),
             _ => {}
         }
+    }
+
+    /// The pool, where the groove ends: x and z.
+    pub fn pool(&self) -> [f32; 2] {
+        let m = self.mouth();
+        [m[0], m[2] + self.evening.pool]
+    }
+
+    /// The island, out in the lake: x and z.
+    pub fn island_at(&self) -> [f32; 2] {
+        let m = self.mouth();
+        [m[0], m[2] + self.evening.island]
+    }
+
+    /// How far night has fallen, 0 to 1.
+    pub fn night(&self, now: u64) -> f32 {
+        let t = secs(now.saturating_sub(self.since));
+        let full = self.evening.night;
+        match self.phase {
+            Phase::River => full * ease(t / self.evening.river.max(0.1)),
+            Phase::Island | Phase::Song | Phase::Night => full,
+            _ => 0.0,
+        }
+    }
+
+    /// The bar of the song playing now, if it is playing.
+    pub fn song_bar(&self, now: u64) -> Option<u64> {
+        (matches!(self.phase, Phase::Song) && now >= self.song_from).then(|| (now - self.song_from) / (4 * self.beat))
+    }
+
+    /// The day's chords as eight bars: the chords he played, in order, spread over the bars, and
+    /// the last bar home, warm with the third once it is found.
+    pub fn song_chords(&self) -> Vec<sonido_theory::Cell> {
+        let bars = self.evening.bars.max(1) as usize;
+        let home = sonido_theory::Cell::major(0);
+        let played: Vec<sonido_theory::Cell> = self.day_chords.iter().copied().collect();
+        let mut out = Vec::with_capacity(bars);
+        for b in 0..bars - 1 {
+            out.push(if played.is_empty() { home } else { played[b * played.len() / (bars - 1)] });
+        }
+        out.push(home);
+        out
     }
 
     fn count_call(&mut self, now: u64) {
@@ -682,6 +816,20 @@ impl Opening {
         if self.stand <= 0.0 {
             return above;
         }
+        if matches!(self.phase, Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night) {
+            let t = secs(now.saturating_sub(self.since));
+            let rise = match self.phase {
+                Phase::Lie => ease(t / self.evening.lie.max(0.1)),
+                _ => 1.0,
+            };
+            let h = 4.0 + (self.evening.river_height - 4.0) * rise;
+            return Eye {
+                eye: [self.body.x, h, self.body.z + 6.0 + 10.0 * rise],
+                look: [self.body.x, 0.0, self.body.z - 4.0 * rise],
+                up: [0.0, 1.0, 0.0],
+                fov_deg: self.n.view.fov,
+            };
+        }
         let v = self.n.view;
         let yaw = self.look[0];
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
@@ -731,6 +879,7 @@ mod tests {
             Legs::from_content(&c).unwrap(),
             Garden::from_content(&c).unwrap(),
             Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
+            Evening::from_content(&c).unwrap(),
             0,
         )
     }

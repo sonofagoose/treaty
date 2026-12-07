@@ -4,30 +4,34 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**A2, his opening, is on the black.** Pick "Treaty" in the console's apps; it opens with it. (A1's
-wheel is `--shell`.)
+**On the black: A1, A2, and A3's first half.** Pick "Treaty" in the console's apps; it opens with
+his opening. (A1's wheel is `--shell`; the bench is Start, everywhere.)
 
-- **What it does, beat by beat as he told it** (`material/the-opening.md`):
-  - black, then Hum wakes, seen from above on a page;
-  - drops fall from the top on the day's pulse (61.32 a minute in C) and splash partway down;
-  - walk up the page (left stick) to the spigot lying in profile; stop by it, and the drops stop,
-    the last one hanging at the lip: Drip;
-  - the frame closes on Drip and his theme comes in; his lines in captions;
-  - R1 is asked for and answered; "Er, hum? what's that?"; then a bar of four calls on Drip's
-    beat, while he pulses with it;
-  - the bar earns R2: hum with Drip and let go on his tick;
-  - "Oh, you're in.": the page stands up into asters tall as cathedrals, the spigot towers over
-    Hum, and Drip drops onto his head. Then the Garden: walk it, look with the right stick, call.
-- **Drip's hello and his asking for help are Morgan's to write:** `content/opening.toml`,
-  `captions.hello` and `captions.help`, empty until he does. Every staging number is on the bench.
-- **Measured on the black** (`game/results/treaty/a2-black-opening-bot-2026-12-06.txt`, the
-  opening played through by the bot): a frame every 16.74 ms throughout, the reveal included; the
-  work in a frame 1.3 to 1.4 ms on average, 2.4 ms at most; the slowest sound buffer 476 us of
-  2,667. On the laptop the ears put its sound at 3.0% rough.
-- **A1, his tools:** the bench (Start), `./dev.sh live` and `./dev.sh pull` work in the opening too.
-- **Not yet in his hands or ears:** all of it. The staging is Claude's, a bet until he has played
-  it.
-- **Next:** A3, the Garden and the evening.
+- **A2, his opening, beat by beat as he told it** (`material/the-opening.md`): the dark page, the
+  drops on the day's pulse, the walk to the spigot and the drops stopping, Drip at the lip, his
+  theme, his lines in captions, R1, a bar of four calls on his beat, R2 with him let go on his tick,
+  "Oh, you're in.", the page standing up into asters as tall as cathedrals, Drip onto Hum's head.
+  Drip's hello and his asking for help are Morgan's to write (`content/opening.toml`).
+- **A3 so far, the Garden:**
+  - L1 and L2 step the chord, the D-pad goes under and back; Hum's body is the chord's (Gameguy's
+    six
+    bodies: the lift leaps, the lean runs, home lands); B jumps;
+  - what is in the chord wakes and lifts its head; a call travels out at the speed of sound and each
+    aster answers in its sound and light as the ring reaches it;
+  - Drip sleeps at home and, away from it, ticks the chord's pulse against the day's (three for two
+    on the lean, four for three on the lift), settling where the pulses meet;
+  - the spigot is the Garden's instrument: near it, lift then home is one stroke; strokes in time
+    climb its stopped pipe's ladder (root, then twelfth) and cut the groove, out of time it sinks
+    back; the last stroke, lean, hum, step home, let go on the one, sounds its fifth overtone: the
+    third is found, the chords turn warm, the water comes and runs along the groove;
+  - the eye follows as Gameguy's did: it swings in behind where Hum goes once the right stick rests,
+    and pulls back and widens at a run.
+- **Measured:** on the black, the opening and the pipe's work played by the bot: a frame every
+  16.74 ms throughout, 1.4 ms of work a frame, the slowest sound buffer 765 us of 2,667
+  (`game/results/treaty/`). On the laptop the evening's sound is 2.7% rough by the ears.
+- **Not yet in his hands or ears:** all of it. The staging and the sounds are Claude's bets.
+- **Next in A3:** dusk's knots; the water to the pool, the river and the island, the day sung back
+  as eight bars; the second evening, under the Garden; the songbook and the whole wheel on R1 held.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

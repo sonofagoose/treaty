@@ -74,6 +74,21 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 }));
             }
             Sound::Chord { at, chord } => out.push(palette.chord(at, chord, day, CHORD).into()),
+            Sound::DripTick { at, one } => {
+                let t = o.n.theme;
+                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| day.checked_up(r)).unwrap_or(day);
+                out.push(Message::Event(Event {
+                    at,
+                    what: What::Strike,
+                    family: Family::Tone,
+                    voice: Stream::Beat as u8,
+                    source: THEME_SOURCE,
+                    note,
+                    gain: if one { t.one_gain } else { t.gain },
+                    ring: t.ring,
+                    dull: 0.0,
+                }));
+            }
             Sound::Strike(st) => out.push(Message::Event(Event {
                 at: st.at,
                 what: What::Strike,
@@ -236,12 +251,19 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let p = o.drip(now);
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
             1.0 + 0.45 * (-o.beat_part(now) * 7.0).exp()
+        } else if o.phase == Phase::Garden {
+            if o.drip_against.is_some() && now >= o.drip_ticked {
+                1.0 + 0.5 * (-((now - o.drip_ticked) as f32 / RATE as f32) * 9.0).exp()
+            } else {
+                0.85 + 0.05 * ((now as f32 / RATE as f32) * 1.2).sin()
+            }
         } else {
             1.0
         };
         let swell = if o.phase == Phase::Hang { ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0) } else { 1.0 };
         let r = 0.3 * pulse * (0.6 + 0.4 * swell);
-        let glow = (0.6 + 6.0 * levels.get(DRIP_SOURCE)).min(1.0);
+        let asleep = o.phase == Phase::Garden && o.drip_against.is_none();
+        let glow = if asleep { 0.35 } else { (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0) };
         for k in 0..12 {
             let t0 = k as f32 / 12.0 * std::f32::consts::TAU;
             let t1 = (k + 1) as f32 / 12.0 * std::f32::consts::TAU;

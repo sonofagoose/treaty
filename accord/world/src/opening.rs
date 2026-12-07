@@ -163,6 +163,8 @@ pub enum Sound {
     Pipe { at: u64, note: Note, gain: f32 },
     /// What of Hum's voice the world has opened: the third, once found.
     Open { third: bool },
+    /// Drip, awake on Hum's head, ticking the chord's pulse against the day's.
+    DripTick { at: u64, one: bool },
 }
 
 /// Where the opening stands.
@@ -236,6 +238,12 @@ pub struct Opening {
     rested: u32,
     follow_in: f32,
     view_run: f32,
+    /// Drip in the Garden: the chord's pulse against the day's while he is awake, his next tick,
+    /// the time between his ticks, how many he has ticked, and when he last ticked.
+    pub drip_against: Option<(u64, u64)>,
+    drip_meet: u64,
+    drip_ticks: u64,
+    pub drip_ticked: u64,
     /// When Drip began to fall to Hum's head, if he has.
     pub drip_fall: Option<u64>,
     /// The day's note.
@@ -288,6 +296,10 @@ impl Opening {
             rested: 0,
             follow_in: 0.0,
             view_run: 0.0,
+            drip_against: None,
+            drip_meet: 0,
+            drip_ticks: 0,
+            drip_ticked: 0,
             drip_fall: None,
             day,
             garden,
@@ -461,6 +473,36 @@ impl Opening {
                             out.push(Sound::Chord { at, chord: Some(self.garden.chord()) });
                         }
                     }
+                }
+            }
+            // Drip sleeps while things are simple; away from home he wakes and ticks the chord's
+            // pulse against the day's: three for two on the lean, four for three on the lift.
+            // Coming home settles him on the beat where the pulses meet.
+            let against = if Key::C.chord_degree(self.garden.cell) == Some(Degree::Tonic) {
+                None
+            } else {
+                pulse::against(self.garden.chord().root, self.day)
+            };
+            if against != self.drip_against {
+                self.drip_against = against;
+                if let Some((num, den)) = against {
+                    // start on the next day's beat that is a meeting point
+                    let k = (now.saturating_sub(self.origin)) / self.beat + 1;
+                    let meet = k.div_ceil(den) * den;
+                    self.drip_meet = self.origin + meet * self.beat;
+                    self.drip_ticks = 0;
+                }
+            }
+            if let Some((num, den)) = self.drip_against {
+                // each tick counted from the meeting point, so that nothing drifts
+                loop {
+                    let at = self.drip_meet + self.drip_ticks * den * self.beat / num.max(1);
+                    if at > now + self.beat / 2 {
+                        break;
+                    }
+                    out.push(Sound::DripTick { at, one: self.drip_ticks % num == 0 });
+                    self.drip_ticked = at;
+                    self.drip_ticks += 1;
                 }
             }
             let feel = self.garden.feel();
@@ -691,6 +733,30 @@ mod tests {
             Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
             0,
         )
+    }
+
+    #[test]
+    fn drip_sleeps_at_home_and_ticks_the_chords_pulse_against_the_days_away_from_it() {
+        let ticks_over = |cell: sonido_theory::Cell, beats: u64| {
+            let mut o = opening();
+            o.phase = Phase::Garden;
+            o.origin = 0;
+            o.garden.cell = cell;
+            let mut out = Vec::new();
+            let mut now = 0;
+            while now < beats * o.beat {
+                o.step(&Hands::default(), now, &mut out);
+                now += 800;
+            }
+            // from beat 6 to beat 18: meeting points both of two-beat and of three-beat patterns
+            let from = 6 * o.beat;
+            let to = 18 * o.beat;
+            let n = out.iter().filter(|s| matches!(s, Sound::DripTick { at, .. } if *at >= from && *at < to)).count();
+            (n, 12)
+        };
+        assert_eq!(ticks_over(sonido_theory::Cell::major(0), 20), (0, 12), "home: asleep");
+        assert_eq!(ticks_over(sonido_theory::Cell::major(1), 20), (18, 12), "the lean: three for two");
+        assert_eq!(ticks_over(sonido_theory::Cell::major(11), 20), (16, 12), "the lift: four for three");
     }
 
     #[test]

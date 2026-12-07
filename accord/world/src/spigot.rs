@@ -5,10 +5,13 @@
 //! - Kept in time, each stroke holds what the last one raised, and the pipe's note climbs its own
 //!   ladder: the root, then the twelfth. Out of time, it sinks back. Nobody is told they missed.
 //! - Each stroke in time cuts the groove deeper: it is the bed the water will run in.
-//! - The last stroke is the game's oldest gesture made easy: lean, hum, and step home on the beat.
-//!   The pipe sounds its fifth overtone, a note Hum has never had, and the water comes. (It asked
-//!   Hum to let go on the one; Morgan, of Gameguy's: "I often find myself impatiently waiting to
-//!   let go of R2 right on a slow-tempo downbeat".)
+//! - The last stroke: lean, come in humming on a drop so that Drip sings with Hum a fifth above,
+//!   and step home. Hum's C4 and Drip's G4 are an open fifth; the pipe sounds its fifth overtone,
+//!   E5, the third their fifth lacks (above them both, the chord's middle member), a note Hum has
+//!   never had, and the water comes. (It asked Hum to let
+//!   go on the one. Morgan, of Gameguy's: "I often find myself impatiently waiting to let go of R2
+//!   right on a slow-tempo downbeat"; and of Treaty's: "perhaps it would make more sense to be
+//!   tracking/rewarding when the player **pressess down** on a hum".)
 //! - Out of time, a stroke only knocks: nothing climbed is lost.
 //!
 //! Its numbers are `content/spigot.toml`.
@@ -89,28 +92,30 @@ impl Spigot {
     }
 
     /// One step. `was` and `now_degree` are the chord's place in the day before and after this
-    /// step; `beat_off` is how far `now` is from the nearest beat, in seconds.
+    /// step; `joined`, whether Drip sings with Hum (he came in on the beat); `beat_off` is how far
+    /// `now` is from the nearest beat, in seconds.
     #[allow(clippy::too_many_arguments)]
-    pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, humming: bool, now: u64, beat_off: f32, day: Note, out: &mut Vec<Out>) {
+    pub fn step(&mut self, near: bool, was: Option<Degree>, now_degree: Option<Degree>, joined: bool, now: u64, beat_off: f32, day: Note, out: &mut Vec<Out>) {
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
-        // the pipe breathes with the strokes: it sounds as the handle comes down and rings out
-        if self.sounding_until.is_some_and(|t| now >= t) {
+        // the pipe breathes with the strokes: it sounds as the handle comes down and rings out, and
+        // lets go when the chord leaves the one it rang in, whose overtone it is
+        let changed = was != now_degree;
+        if self.sounding_until.is_some_and(|t| now >= t) || (changed && self.sounding_until.is_some()) {
             self.sounding_until = None;
             out.push(Out::Pipe { at: now, note: day, gain: 0.0 });
         }
         if self.flowing || !near {
             return;
         }
-        let changed = was != now_degree;
         let last_rung = self.n.ladder.len() - 1;
-        // the last stroke: lean, hum, and step home on the beat while humming
+        // the last stroke: leaned, and home with Drip singing with Hum
         if self.rung == last_rung {
             if changed && now_degree == Some(Degree::Dominant) {
                 self.leaned = true;
             }
             if changed && now_degree == Some(Degree::Tonic) && self.leaned {
                 self.leaned = false;
-                if humming && beat_off <= self.n.window * self.narrow {
+                if joined {
                     self.rung = last_rung + 1;
                     self.flowing = true;
                     self.flowing_since = now;
@@ -194,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn the_last_stroke_is_lean_hum_and_home_on_the_beat() {
+    fn the_last_stroke_is_lean_come_in_with_drip_and_home() {
         let mut s = spigot();
         let mut out = Vec::new();
         for _ in 0..4 {
@@ -202,19 +207,15 @@ mod tests {
         }
         assert_eq!(s.rung, 2);
         let d = Note::C;
-        // lean and come home on the beat without humming: a knock, nothing more
+        // lean and come home without Drip singing: a knock, nothing more, nothing lost
         s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), false, 0, 0.5, d, &mut out);
         s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), false, 0, 0.02, d, &mut out);
         assert!(!s.flowing);
-        // humming, but home off the beat: a knock, nothing lost
-        s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), true, 0, 0.5, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.45, d, &mut out);
-        assert!(!s.flowing);
         assert_eq!(s.rung, 2);
-        // lean, hum, and home on the beat
+        // lean, with Drip come in, and home whenever: the water comes
         s.step(true, Some(Degree::Tonic), Some(Degree::Dominant), true, 0, 0.5, d, &mut out);
-        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.03, d, &mut out);
-        assert!(s.flowing, "lean, hum, home on the beat: the water comes");
+        s.step(true, Some(Degree::Dominant), Some(Degree::Tonic), true, 0, 0.4, d, &mut out);
+        assert!(s.flowing, "leaned, Drip singing, home: the water comes");
         assert!(out.iter().any(|o| matches!(o, Out::Third { .. })));
         let third = out.iter().rev().find_map(|o| if let Out::Pipe { note, .. } = o { Some(*note) } else { None }).unwrap();
         assert_eq!(Some(third), Note::from_ratio(5, 2), "the pipe sounds its fifth overtone: the pure third");

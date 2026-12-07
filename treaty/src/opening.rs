@@ -35,6 +35,8 @@ pub fn hands(input: &Input, sounded: bool) -> Hands {
         wheel: input.held.has(Buttons::R1),
         wheel_up: input.released.has(Buttons::R1),
         sounded,
+        call_at: None,
+        hum_at: None,
     }
 }
 
@@ -606,7 +608,8 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let side = [(anchor[0] + w * 0.25).min(w - 70.0), anchor[1]];
     if let Some(c) = shoulder {
         let bp = if now >= o.origin { o.beat_part(now) } else { 1.0 };
-        let glow = if c == accord_draw::hud::Control::R1 { (-bp * 5.0).exp() } else { 0.6 + 0.4 * f32::from(u8::from(o.humming)) };
+        // both flash on Drip's beat: a call and a hum are each judged where they come in
+        let glow = (-bp * 5.0).exp();
         let scale = 0.55;
         let at = [side[0] - 50.0 * scale, side[1] - 120.0 * scale];
         accord_draw::hud::handheld(d, at, scale, &[c], glow, 0.95);
@@ -619,7 +622,7 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let lw = Draw::text_width(size, label);
         d.text([(side[0] - lw * 0.5).min(w - lw - 8.0), side[1] + 44.0], size, with(accord_draw::hud::LIT, 0.55 + 0.45 * glow), label);
     }
-    if let Some((done, of)) = o.marks(now) {
+    if let Some((done, of)) = o.marks() {
         let of = of.max(1);
         for i in 0..of {
             let x = side[0] + (i as f32 - (of - 1) as f32 * 0.5) * 20.0;
@@ -658,7 +661,7 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
         }
         Phase::AskCall if (now - o.since) > RATE as u64 => h.call = true,
         Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
-        Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = true,
+        Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = beat_near(o),
         Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.humming => h.hum_up = true,
         Phase::Garden if o.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
@@ -719,7 +722,8 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
             } else if !o.humming {
                 if on && cell == c && k % 4 == 1 {
                     h.sharp = true;
-                } else if cell == g {
+                } else if cell == g && on {
+                    // come in on a drop, and Drip sings with him
                     h.hum_down = true;
                 } else if cell == fsub && on {
                     h.sharp = true;

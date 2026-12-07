@@ -48,10 +48,10 @@ impl Page {
         match self {
             Page::Walk => "walking, and looking round",
             Page::Call => "the call, and a bar of them on Drip's beat",
-            Page::Hum => "humming a bar with Drip",
+            Page::Hum => "hum: R2 in on Drip's beat, and he sings with you",
             Page::Chords => "the lift and the lean",
             Page::Stroke => "a stroke of the handle: lift, then home on the beat",
-            Page::Third => "the last stroke: lean, hum, and step home on the beat",
+            Page::Third => "the last stroke: lean, hum in on a drop, and come home",
             Page::Jump => "the jump",
             Page::Run => "the run",
             Page::Under => "under, and back",

@@ -14,7 +14,7 @@ seconds = 3.0             # how long a line stays
 [prompt]
 call = "R1"               # asked for the way the page toy asks: one soft line, only while needed,
 bar = "R1 on his beat"    # beside a drawing of the handheld with that shoulder lit
-hum = "hold R2"
+hum = "R2 on his beat"
 
 [page]
 spigot = [0.0, -9.0]      # where the spigot stands, from where Hum wakes
@@ -36,7 +36,8 @@ close = 2.0               # the frame closing on Drip
 called = 2.6              # the call ringing out, and appreciated
 bar = 4                   # calls on the beat in a row that earn the hum
 window = 0.2              # how near a beat a call must fall to count (Morgan's first play: 0.12 was hard)
-hum_bar = 4               # beats hummed together with Drip that land the hum, on the beat after them
+hum_bar = 4               # a hum come in off his beat and held this many beats: Drip comes to it anyway
+together = 1.5            # Hum and Drip humming together, the fifth blooming, before a word is said
 inside = 2.5              # "Oh, you're in." before the page stands
 stand = 3.5               # the page standing up
 

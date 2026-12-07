@@ -634,9 +634,17 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             }
             if game.opening.is_some() {
                 let b = Buttons(s.button);
+                // the sample the press was read at, in the world's time: it is judged by that
+                let at = s.sample.saturating_sub(game.paused_total);
                 let p = &mut game.pending;
-                p.call |= b == Buttons::R1 && s.down;
-                p.hum_down |= b == Buttons::R2 && s.down;
+                if b == Buttons::R1 && s.down {
+                    p.call = true;
+                    p.call_at = p.call_at.or(Some(at));
+                }
+                if b == Buttons::R2 && s.down {
+                    p.hum_down = true;
+                    p.hum_at = p.hum_at.or(Some(at));
+                }
                 p.hum_up |= b == Buttons::R2 && !s.down;
                 p.sounded = true;
             } else {

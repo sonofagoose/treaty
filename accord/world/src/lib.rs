@@ -10,7 +10,6 @@ pub mod book;
 pub mod content;
 pub mod event;
 pub mod garden;
-pub mod knots;
 pub mod opening;
 pub mod solid;
 pub mod spigot;

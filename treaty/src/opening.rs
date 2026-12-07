@@ -242,8 +242,8 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
 }
 
-/// Above ground: the asters, the spigot and its handle, the groove and the water, dusk's knots,
-/// the pool and its well, the lake and the island, the stars, and the drops.
+/// Above ground: the asters, the spigot and its handle, the groove and the water, the pool and its
+/// well, the lake and the island, the stars, and the drops.
 fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let lay = |p: [f32; 3]| o.lay(p);
     let awake = o.awake(now);
@@ -319,37 +319,6 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     if groove > 0.0 {
         let end = [landing[0], 0.02, landing[2] + 26.0];
         d.line3(lay(landing), lay(end), 0.5 + 0.8 * groove, with(DRIP, 0.12 + 0.35 * groove));
-    }
-    // dusk's knots: two strands tangled and turning, each in its note's colour, pulsing; fallen in,
-    // a still loop on the ground in its root's colour
-    if o.knots.out_since.is_some() && o.phase == Phase::Garden {
-        let secs_now = now as f32 / RATE as f32;
-        for (i, k) in o.knots.knots.iter().enumerate() {
-            if let Some(at) = k.fell_in {
-                let settle = ((now.saturating_sub(at)) as f32 / RATE as f32).min(1.0);
-                let c = with(colour_of(i32::from(k.cell.root())), 0.5 + 0.4 * (1.0 - settle));
-                d.ground_ring([k.x, 0.03, k.z], 1.2, 0.12, c);
-                continue;
-            }
-            let beat_glow = if now >= k.pulsed { (-((now - k.pulsed) as f32 / RATE as f32) * 6.0).exp() } else { 0.0 };
-            for (s_i, strand) in k.strands.iter().enumerate() {
-                let c = with(colour_of(i32::from(strand.cell())), 0.45 + 0.55 * beat_glow);
-                let n = 28;
-                let phase = s_i as f32 * 1.9 + i as f32;
-                let point = |j: usize| {
-                    let a = j as f32 / n as f32 * std::f32::consts::TAU;
-                    let t = secs_now * (0.8 + 0.3 * s_i as f32);
-                    [
-                        k.x + 0.9 * (2.0 * a + t + phase).sin(),
-                        1.5 + 0.5 * (3.0 * a + phase).sin(),
-                        k.z + 0.9 * (3.0 * a - t).cos(),
-                    ]
-                };
-                for j in 0..n {
-                    d.line3(point(j), point(j + 1), 0.05, c);
-                }
-            }
-        }
     }
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
@@ -461,7 +430,7 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
             1.0 + 0.45 * (-o.beat_part(now) * 7.0).exp()
         } else if o.phase == Phase::Garden {
-            if o.drip_against.is_some() && now >= o.drip_ticked {
+            if o.drip_awake && now >= o.drip_ticked {
                 1.0 + 0.5 * (-((now - o.drip_ticked) as f32 / RATE as f32) * 9.0).exp()
             } else {
                 0.85 + 0.05 * ((now as f32 / RATE as f32) * 1.2).sin()
@@ -482,7 +451,7 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             let grow = if one { 3.2 } else { 2.2 };
             d.ground_ring([at[0], 0.01, at[2]], 0.5 + grow * bp, if one { 0.09 } else { 0.06 }, with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)));
         }
-        let asleep = o.phase == Phase::Garden && o.drip_against.is_none();
+        let asleep = o.phase == Phase::Garden && !o.drip_awake;
         let glow = if asleep { 0.35 } else { (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0) };
         for k in 0..12 {
             let t0 = k as f32 / 12.0 * std::f32::consts::TAU;

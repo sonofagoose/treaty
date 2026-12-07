@@ -22,7 +22,6 @@ use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
 use crate::RATE;
 use crate::body::{Body, Legs};
 use crate::garden::{Garden, Strike};
-use crate::knots::{self, Knots};
 use crate::solid::{self, Solid};
 use crate::spigot::{self, Spigot};
 use crate::content::Content;
@@ -140,6 +139,7 @@ pub struct Evening {
     pub arrive: f32,
     pub bars: u32,
     pub night: f32,
+    pub dusk: f32,
     pub river_height: f32,
     pub song_gain: f32,
 }
@@ -424,11 +424,9 @@ pub struct Opening {
     rested: u32,
     follow_in: f32,
     view_run: f32,
-    /// Drip in the Garden: the chord's pulse against the day's while he is awake, his next tick,
-    /// the time between his ticks, how many he has ticked, and when he last ticked.
-    pub drip_against: Option<(u64, u64)>,
-    drip_meet: u64,
-    drip_ticks: u64,
+    /// Drip ticking the beat, the next beat he ticks, and when he last ticked.
+    pub drip_awake: bool,
+    drip_next: u64,
     pub drip_ticked: u64,
     /// When Drip began to fall to Hum's head, if he has.
     pub drip_fall: Option<u64>,
@@ -440,8 +438,8 @@ pub struct Opening {
     pub spigot: Spigot,
     /// The evening's end.
     pub evening: Evening,
-    /// Dusk's knots.
-    pub knots: Knots,
+    /// When dusk began to fall: the pipe's first sound.
+    pub dusk_since: Option<u64>,
     /// The second evening.
     pub cave: Cave,
     /// The first evening, kept.
@@ -483,8 +481,7 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, knots: Knots, cave: Cave, now: u64) -> Opening {
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, cave: Cave, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -517,16 +514,15 @@ impl Opening {
             rested: 0,
             follow_in: 0.0,
             view_run: 0.0,
-            drip_against: None,
-            drip_meet: 0,
-            drip_ticks: 0,
+            drip_awake: false,
+            drip_next: 0,
             drip_ticked: 0,
             drip_fall: None,
             day,
             garden,
             spigot,
             evening,
-            knots,
+            dusk_since: None,
             cave,
             yesterday: Yesterday::default(),
             cave_since: 0,
@@ -673,11 +669,9 @@ impl Opening {
                 self.yesterday.path.push((now, [x, z], cell));
             }
         }
-        // under the Garden Hum walks as the chord under him lets him, and Drip ticks the cave's
-        // pulse against the day's: five for three, as every cave a third away
+        // under the Garden Hum walks as the chord under him lets him; Drip sleeps
         if self.phase == Phase::Cave {
-            let against = self.cave_note(0).and_then(|r| pulse::against(r, self.day));
-            self.tick_drip(against, now, out);
+            self.tick_drip(false, now, out);
             self.walk(hands, now, out);
         }
         // down the well with the water, and back up it
@@ -745,26 +739,9 @@ impl Opening {
                     self.day_chords.push(self.garden.cell);
                 }
             }
-            // dusk's knots: out once the pipe first sounds, pulling at the strokes until they fall in
-            if self.spigot.rung >= 1 && !self.spigot.flowing {
-                self.knots.come_out(now, self.origin, self.beat);
-            }
-            let pulling = self.knots.pulling(self.body.x, self.body.z);
-            self.spigot.narrow = 1.0 / (1.0 + self.knots.n.narrow * pulling as f32);
-            {
-                let mut said = Vec::new();
-                let deepen = self.knots.step(now, self.origin, self.beat, self.body.x, self.body.z, self.garden.cell, &mut said);
-                self.spigot.groove = (self.spigot.groove + deepen).min(1.0);
-                for o in said {
-                    match o {
-                        knots::Out::Pulse { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Tone, note, gain, dull: 0.0, source: 92, ring: 0.1 })),
-                        knots::Out::FellIn { at, chord } => {
-                            for (k, n) in chord.plain(sonido_theory::Voicing::TRIAD).notes().iter().enumerate() {
-                                out.push(Sound::Strike(Strike { at: at + k as u64 * 2400, family: crate::event::Family::Bell, note: *n, gain: 0.09, dull: 0.0, source: 93, ring: 0.0 }));
-                            }
-                        }
-                    }
-                }
+            // dusk falls once the pipe first sounds
+            if self.spigot.rung >= 1 && !self.spigot.flowing && self.dusk_since.is_none() {
+                self.dusk_since = Some(now);
             }
             // at the last rung, humming through a bar off the beat, Drip comes in anyway; a hum that
             // was already sounding when Hum came to the spot is counted from there
@@ -782,27 +759,12 @@ impl Opening {
                 self.drip_lets_go(now, out);
             }
             // the spigot, worked with the chords
+            let near = self.near_spigot();
+            let away = Key::C.chord_degree(self.garden.cell) != Some(Degree::Tonic);
             {
-                let foot = self.foot();
-                let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
-                let near = (dx * dx + dz * dz).sqrt() < self.spigot.n.near;
                 let (_, off) = self.nearest_beat(now);
                 let mut said = Vec::new();
                 self.spigot.step(near, Key::C.chord_degree(before), Key::C.chord_degree(self.garden.cell), self.drip_singing, now, off, self.day, &mut said);
-                // away from home near it, the spigot drips on the day's beat, the beat a stroke
-                // comes home on: the drops that were the first metronome, back while it is worked
-                let away = Key::C.chord_degree(self.garden.cell) != Some(Degree::Tonic);
-                if near && away && !self.spigot.flowing && now >= self.origin {
-                    let beats_now = (now - self.origin) / self.beat;
-                    self.next_drop = self.next_drop.max(beats_now + 1);
-                    while self.origin + self.next_drop * self.beat <= now + self.beat {
-                        let lands = self.origin + self.next_drop * self.beat;
-                        let one = self.next_drop % 4 == 0;
-                        self.drops.push(Drop { born: lands - self.beat, lands, one });
-                        out.push(Sound::Drop { at: lands, one });
-                        self.next_drop += 1;
-                    }
-                }
                 for o in said {
                     match o {
                         spigot::Out::Pipe { at, note, gain } => out.push(Sound::Pipe { at, note, gain }),
@@ -820,17 +782,11 @@ impl Opening {
                     }
                 }
             }
-            // Drip sleeps while things are simple; away from home he wakes and ticks the chord's
-            // pulse against the day's: three for two on the lean, four for three on the lift.
-            // Coming home settles him on the beat where the pulses meet.
-            let against = if let Some(k) = self.knots.nearest_pulling(self.body.x, self.body.z) {
-                Some(k.against)
-            } else if Key::C.chord_degree(self.garden.cell) == Some(Degree::Tonic) {
-                None
-            } else {
-                pulse::against(self.garden.chord().root, self.day)
-            };
-            self.tick_drip(against, now, out);
+            // Drip sleeps while things are simple. At the spigot, while its handle is worked away
+            // from home, he wakes and ticks the beat a stroke comes home on; he ticks while he
+            // sings with Hum too. He is the only metronome.
+            let awake = (near && away && !self.spigot.flowing) || self.drip_singing;
+            self.tick_drip(awake, now, out);
             self.walk(hands, now, out);
         }
         if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
@@ -1057,7 +1013,7 @@ impl Opening {
                         out.push(Sound::Ground { at: now, slot: 1 + i as u8, note, gain: 0.0 });
                     }
                 }
-                self.tick_drip(None, now, out);
+                self.tick_drip(false, now, out);
                 self.garden.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
                 out.push(Sound::Room { which: 1 });
@@ -1098,7 +1054,7 @@ impl Opening {
             }
         } else if self.phase == Phase::Garden && self.at_last_stroke() {
             // at the pipe's last rung, coming in on a drop brings Drip in a fifth above
-            if press >= self.origin && off <= self.spigot.n.window * self.spigot.narrow {
+            if press >= self.origin && off <= self.spigot.n.window {
                 self.drip_joins(k, press, out);
             } else {
                 self.hum_bar_from = Some(after);
@@ -1154,39 +1110,40 @@ impl Opening {
     /// Whether Hum is at the pipe's last stroke: near it, on its last rung, the water not yet come.
     #[must_use]
     pub fn at_last_stroke(&self) -> bool {
-        let foot = self.foot();
-        let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
-        let near = (dx * dx + dz * dz).sqrt() < self.spigot.n.near;
-        near && !self.spigot.flowing && self.spigot.rung + 1 >= self.spigot.n.ladder.len()
+        self.near_spigot() && !self.spigot.flowing && self.spigot.rung + 1 >= self.spigot.n.ladder.len()
     }
 
-    /// Drip, ticking `against` (his pulse's ticks to the day's), or asleep when it is `None`.
-    fn tick_drip(&mut self, against: Option<(u64, u64)>, now: u64, out: &mut Vec<Sound>) {
-        if against != self.drip_against {
-            self.drip_against = against;
-            if let Some((_, den)) = against {
-                // start on the next day's beat that is a meeting point
-                let k = (now.saturating_sub(self.origin)) / self.beat + 1;
-                let meet = k.div_ceil(den) * den;
-                self.drip_meet = self.origin + meet * self.beat;
-                self.drip_ticks = 0;
-            }
+    /// Drip ticking the beat while he is `awake`, each tick sent half a beat ahead; asleep, silent.
+    /// The only metronome there is.
+    fn tick_drip(&mut self, awake: bool, now: u64, out: &mut Vec<Sound>) {
+        if awake && !self.drip_awake {
+            // he wakes on the next beat
+            self.drip_next = now.saturating_sub(self.origin) / self.beat.max(1) + 1;
         }
-        if let Some((num, den)) = self.drip_against {
-            // each tick counted from the meeting point, so that nothing drifts; a tick more than a
-            // beat gone (Drip was away, the evening went on without him) is passed over, not sounded late
-            loop {
-                let at = self.drip_meet + self.drip_ticks * den * self.beat / num.max(1);
-                if at > now + self.beat / 2 {
-                    break;
-                }
-                if at + self.beat >= now {
-                    out.push(Sound::DripTick { at, one: self.drip_ticks % num == 0 });
-                    self.drip_ticked = at;
-                }
-                self.drip_ticks += 1;
-            }
+        self.drip_awake = awake;
+        if !awake {
+            return;
         }
+        // a tick more than a beat gone (the world was waiting) is passed over, not sounded late
+        loop {
+            let at = self.origin + self.drip_next * self.beat;
+            if at > now + self.beat / 2 {
+                break;
+            }
+            if at + self.beat >= now {
+                out.push(Sound::DripTick { at, one: self.is_one(self.drip_next) });
+                self.drip_ticked = at;
+            }
+            self.drip_next += 1;
+        }
+    }
+
+    /// Hum is near the spigot's foot.
+    #[must_use]
+    pub fn near_spigot(&self) -> bool {
+        let foot = self.foot();
+        let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
+        (dx * dx + dz * dz).sqrt() < self.spigot.n.near
     }
 
     /// Hum on his legs, as the chord under him lets him: a jump, a step, a landing.
@@ -1345,8 +1302,8 @@ impl Opening {
             Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Cave => 0.0,
-            Phase::Garden => match self.knots.out_since {
-                Some(since) => self.knots.n.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
+            Phase::Garden => match self.dusk_since {
+                Some(since) => self.evening.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
                 None => 0.0,
             },
             _ => 0.0,
@@ -1502,7 +1459,6 @@ mod tests {
             Garden::from_content(&c).unwrap(),
             Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
             Evening::from_content(&c).unwrap(),
-            Knots::new(knots::Numbers::from_content(&c).unwrap(), Note::C),
             Cave::from_content(&c).unwrap(),
             0,
         )
@@ -1717,37 +1673,38 @@ mod tests {
         let below = |n: Note| n.checked_down(Note::C).and_then(|r| r.fraction()).map(|(a, b)| a < b);
         assert_eq!(below(o.cave_note(0).unwrap()), Some(true));
         assert_eq!(below(o.cave_note(1).unwrap()), Some(false));
-        assert_eq!(o.cave_note(0).and_then(|a| pulse::against(a, Note::C)), Some((5, 3)));
     }
 
     #[test]
-    fn drip_sleeps_at_home_and_ticks_the_chords_pulse_against_the_days_away_from_it() {
-        let ticks_over = |cell: sonido_theory::Cell, beats: u64| {
+    fn at_the_spigot_away_from_home_drip_ticks_every_beat_and_sleeps_at_home() {
+        let ticks = |cell: sonido_theory::Cell, metres_off: f32| {
             let mut o = opening();
             o.phase = Phase::Garden;
+            o.stand = 1.0;
             o.origin = 0;
+            let f = o.foot();
+            o.body.x = f[0] + metres_off;
+            o.body.z = f[2];
             o.garden.cell = cell;
             let mut out = Vec::new();
             let mut now = 0;
-            while now < beats * o.beat {
+            while now < 20 * o.beat {
                 o.step(&Hands::default(), now, &mut out);
                 now += 800;
             }
-            // from beat 6 to beat 18: meeting points both of two-beat and of three-beat patterns
-            let from = 6 * o.beat;
-            let to = 18 * o.beat;
-            let n = out.iter().filter(|s| matches!(s, Sound::DripTick { at, .. } if *at >= from && *at < to)).count();
-            (n, 12)
+            let (from, to) = (6 * o.beat, 18 * o.beat);
+            let ticks: Vec<u64> = out.iter().filter_map(|s| match s {
+                Sound::DripTick { at, .. } if *at >= from && *at < to => Some(*at),
+                _ => None,
+            }).collect();
+            // never two on one beat, and every one on a beat
+            assert!(ticks.iter().all(|at| at % o.beat == 0), "{ticks:?}");
+            ticks.len()
         };
-        assert_eq!(ticks_over(sonido_theory::Cell::major(0), 20), (0, 12), "home: asleep");
-        assert_eq!(ticks_over(sonido_theory::Cell::major(1), 20), (18, 12), "the lean: three for two");
-        assert_eq!(ticks_over(sonido_theory::Cell::major(11), 20), (16, 12), "the lift: four for three");
-    }
-
-    #[test]
-    fn the_drops_keep_the_days_pulse() {
-        let o = opening();
-        assert!((o.per_minute() - 61.32).abs() < 0.01, "{}", o.per_minute());
+        assert_eq!(ticks(sonido_theory::Cell::major(1), 2.0), 12, "the lean at the spigot: every beat");
+        assert_eq!(ticks(sonido_theory::Cell::major(11), 2.0), 12, "the lift at the spigot: every beat");
+        assert_eq!(ticks(sonido_theory::Cell::major(0), 2.0), 0, "home: asleep");
+        assert_eq!(ticks(sonido_theory::Cell::major(1), 40.0), 0, "away from the spigot: asleep");
     }
 
     #[test]

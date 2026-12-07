@@ -14,5 +14,6 @@ river = 12.0              # the river carrying him to the island
 arrive = 3.0              # coming to rest on the island
 bars = 8                  # the day sung back
 night = 0.7               # how dark the night is, 0 to 1
+dusk = 0.25               # how dark dusk falls once the pipe first sounds, 0 to 1
 river_height = 26.0       # the eye over the river
 song_gain = 0.9           # the day's song against the chord's own level

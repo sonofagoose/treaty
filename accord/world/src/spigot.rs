@@ -74,15 +74,13 @@ pub struct Spigot {
     pub flowing_since: u64,
     leaned: bool,
 
-    /// How much of its window a stroke has now: the knots narrow it, 1 when none pull.
-    pub narrow: f32,
     /// The pipe sounds until this sample, then rings out.
     sounding_until: Option<u64>,
 }
 
 impl Spigot {
     pub fn new(n: Numbers) -> Spigot {
-        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, narrow: 1.0, sounding_until: None }
+        Spigot { n, handle: 0.0, raised: false, rung: 0, strokes: 0, groove: 0.0, flowing: false, flowing_since: 0, leaned: false, sounding_until: None }
     }
 
     fn pipe_note(&self, day: Note, overtone: u32) -> Note {
@@ -141,7 +139,7 @@ impl Spigot {
         } else if now_degree == Some(Degree::Tonic) && self.raised {
             // an amen: one stroke
             self.raised = false;
-            let in_time = beat_off <= self.n.window * self.narrow;
+            let in_time = beat_off <= self.n.window;
             if in_time {
                 self.strokes += 1;
                 self.groove = (self.groove + 1.0 / self.n.groove_strokes.max(1) as f32).min(1.0);

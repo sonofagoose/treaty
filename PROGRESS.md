@@ -4,34 +4,32 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**On the black: A1, A2, and A3's first half.** Pick "Treaty" in the console's apps; it opens with
-his opening. (A1's wheel is `--shell`; the bench is Start, everywhere.)
+**On the black: A1, A2, and the whole first evening.** Pick "Treaty" in the console's apps; it opens
+with his opening and goes on into the evening. (A1's wheel alone is `--shell`; the bench is Start.)
 
-- **A2, his opening, beat by beat as he told it** (`material/the-opening.md`): the dark page, the
-  drops on the day's pulse, the walk to the spigot and the drops stopping, Drip at the lip, his
-  theme, his lines in captions, R1, a bar of four calls on his beat, R2 with him let go on his tick,
-  "Oh, you're in.", the page standing up into asters as tall as cathedrals, Drip onto Hum's head.
-  Drip's hello and his asking for help are Morgan's to write (`content/opening.toml`).
-- **A3 so far, the Garden:**
-  - L1 and L2 step the chord, the D-pad goes under and back; Hum's body is the chord's (Gameguy's
-    six
-    bodies: the lift leaps, the lean runs, home lands); B jumps;
-  - what is in the chord wakes and lifts its head; a call travels out at the speed of sound and each
-    aster answers in its sound and light as the ring reaches it;
-  - Drip sleeps at home and, away from it, ticks the chord's pulse against the day's (three for two
-    on the lean, four for three on the lift), settling where the pulses meet;
-  - the spigot is the Garden's instrument: near it, lift then home is one stroke; strokes in time
-    climb its stopped pipe's ladder (root, then twelfth) and cut the groove, out of time it sinks
-    back; the last stroke, lean, hum, step home, let go on the one, sounds its fifth overtone: the
-    third is found, the chords turn warm, the water comes and runs along the groove;
-  - the eye follows as Gameguy's did: it swings in behind where Hum goes once the right stick rests,
-    and pulls back and widens at a run.
-- **Measured:** on the black, the opening and the pipe's work played by the bot: a frame every
-  16.74 ms throughout, 1.4 ms of work a frame, the slowest sound buffer 765 us of 2,667
-  (`game/results/treaty/`). On the laptop the evening's sound is 2.7% rough by the ears.
+- **A2, his opening,** beat by beat as he told it (`material/the-opening.md`). Drip's hello and his
+  asking for help are Morgan's to write (`content/opening.toml`).
+- **A3, the first evening:**
+  - the Garden: L1 and L2 step the chord, the D-pad goes under and back, R1 held is the whole wheel
+    (point with the right stick, let go to go there); Hum's body is the chord's (the lift leaps,
+    the lean runs, home lands); B jumps; what is in the chord wakes; a call travels at the speed
+    of sound and each aster answers as it arrives;
+  - Drip sleeps at home and ticks the chord's pulse against the day's away from it;
+  - the spigot: near it, lift then home is one stroke; in time, the pipe climbs its ladder (root,
+    twelfth) and cuts the groove; it sounds as the handle comes down and rings out;
+  - dusk's knots come out once the pipe first sounds, pulling at the time (a narrower window for
+    strokes); with its root chord under Hum, near, a knot falls in on the one;
+  - the last stroke, lean, hum, step home, let go on the one, sounds the pipe's fifth overtone: the
+    third is found, the chords turn warm, the water comes;
+  - lie down in the pool: the river carries Hum to the island as night falls, and the day comes back
+    as eight bars of the chords he played, the last home and warm;
+  - the eye follows as Gameguy's did.
+- **Measured:** the bot plays the whole evening on the black at a frame every 16.74 ms, the slowest
+  sound buffer 830 us of 2,667 (`game/results/treaty/a3-black-evening-knots-2026-12-06.txt`). On the
+  laptop its sound is 4.5% rough by the ears, no rough stretch over 0.43 s.
 - **Not yet in his hands or ears:** all of it. The staging and the sounds are Claude's bets.
-- **Next in A3:** dusk's knots; the water to the pool, the river and the island, the day sung back
-  as eight bars; the second evening, under the Garden; the songbook and the whole wheel on R1 held.
+- **Next in A3:** the second evening (follow the water down; under the Garden his own note is the
+  third, and the pools show yesterday); the songbook.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

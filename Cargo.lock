@@ -422,6 +422,10 @@ dependencies = [
  "accord-plat",
  "accord-sound",
  "accord-world",
+ "png",
+ "rtrb",
+ "serde",
+ "sonido-theory",
 ]
 
 [[package]]

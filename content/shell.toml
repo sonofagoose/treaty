@@ -1,0 +1,16 @@
+# The shell's numbers: step A1 of "Treaty on Accord". Every number is Morgan's to change on the
+# bench (Start), and a value he keeps there is held (HELD.md).
+
+[day]
+home = [1, 1]          # the day's note, as a ratio from C (261.63 Hz)
+
+[wheel]
+radius = 170.0         # the wheel of fifths, in pixels
+under = 0.35           # how lit the chord's relative is, under or over it
+
+[call]
+ring_px = 150.0        # how far a call's ring grows
+ring_s = 2.6           # over how long: the call's note rings 2.6 s
+
+[light]
+afterglow = 0.6        # how much of the last frame's light each frame keeps

@@ -1,0 +1,32 @@
+# Scripted hands for the A1 shell, a step being a sixtieth of a second: step the chord round both
+# ways, go under and back, call, hum over the chord, then open the bench, nudge a value and keep it.
+30 R1 down
+33 R1 up
+90 L2 down
+92 L2 up
+120 R1 down
+123 R1 up
+170 R2 down
+200 L1 down
+202 L1 up
+260 L1 down
+262 L1 up
+320 down down
+322 down up
+380 up down
+382 up up
+430 R2 up
+470 R1 down
+473 R1 up
+529 R1 down
+532 R1 up
+590 start down
+592 start up
+610 down down
+612 down up
+640 dpad-right down
+660 dpad-right up
+680 right down
+682 right up
+720 bottom down
+722 bottom up

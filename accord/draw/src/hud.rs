@@ -61,7 +61,7 @@ pub fn bench(d: &mut Draw, rows: &[Row<'_>], cursor: usize) {
     let dim = [0.55, 0.55, 0.6, 1.0];
     let warm = colour_of(3);
     d.text([size * 1.5, size * 1.2], size * 1.3, HUM, "BENCH");
-    d.text([size * 9.0, size * 1.6], size * 0.8, dim, "up/down choose   left/right nudge   A keeps   B back");
+    d.text([size * 9.0, size * 1.6], size * 0.8, dim, "up/down choose  L1/L2 jump  left/right nudge  A keeps  B back");
     let shown = (((h - size * 5.0) / line) as usize).max(1);
     let first = cursor.saturating_sub(shown / 2).min(rows.len().saturating_sub(shown));
     for (k, row) in rows.iter().enumerate().skip(first).take(shown) {

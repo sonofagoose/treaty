@@ -11,6 +11,10 @@ accord-plat = { workspace = true }
 accord-world = { workspace = true }
 accord-draw = { workspace = true }
 accord-sound = { workspace = true }
+sonido-theory = { workspace = true }
+rtrb = "0.4"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
 
 [lints]
 workspace = true

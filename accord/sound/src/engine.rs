@@ -476,6 +476,18 @@ impl Voice {
             }
         }
         while let Ok(m) = self.rx.pop() {
+            self.handle(m);
+        }
+    }
+
+    /// Tells the engine something from the sound thread itself, as if it had come through the
+    /// ring: the hands' own sounds start here, at the press, before the buffer is rendered.
+    pub fn tell(&mut self, m: Message) {
+        self.handle(m);
+    }
+
+    fn handle(&mut self, m: Message) {
+        {
             match m {
                 Message::Palette(p) => self.new_palette(p),
                 Message::Speaker(on) => {

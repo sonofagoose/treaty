@@ -44,6 +44,17 @@ fn rendering_never_asks_for_memory_or_frees_it() {
         control.send(palette.chord(sample, Some(Key::C.chord_on(cell)), day, 1).into());
         control.send(palette.call(sample + 64, Key::C.chord_on(cell).root, day, 2).into());
         control.send(palette.hum(sample, step % 3 == 0, day, 3).into());
+        control.send(Message::Event(accord_world::Event {
+            at: sample,
+            what: accord_world::What::Tone,
+            family: accord_world::Family::StoppedPipe,
+            voice: (step % 4) as u8,
+            source: 8,
+            note: Note::C,
+            gain: if step % 5 == 0 { 0.0 } else { 0.05 },
+            ring: 0.0,
+            dull: 0.0,
+        }));
         if step % 50 == 0 {
             control.send(Message::Palette(Box::new(palette.clone())));
             control.send(Message::Speaker(step % 100 == 0));

@@ -22,6 +22,7 @@ use sonido_theory::{Chord, Degree, Key, Note, REFERENCE_C_HZ, pulse};
 use crate::RATE;
 use crate::body::{Body, Legs};
 use crate::garden::{Garden, Strike};
+use crate::spigot::{self, Spigot};
 use crate::content::Content;
 
 #[derive(Deserialize, Clone, Debug)]
@@ -90,6 +91,15 @@ pub struct View {
     pub fov: f32,
     pub reveal_look: f32,
     pub reveal_settle: f32,
+    pub follow_rate: f32,
+    pub follow_sprint: f32,
+    pub follow_after: u32,
+    pub follow_within: f32,
+    pub follow_ease_in: u32,
+    pub run_back: f32,
+    pub run_up: f32,
+    pub run_wider: f32,
+    pub view_run_ease: f32,
 }
 
 /// The opening's numbers.
@@ -149,6 +159,10 @@ pub enum Sound {
     Room { which: usize },
     /// A thing answering, or Hum's body on the ground.
     Strike(Strike),
+    /// The spigot's held tone (`gain` 0: silent).
+    Pipe { at: u64, note: Note, gain: f32 },
+    /// What of Hum's voice the world has opened: the third, once found.
+    Open { third: bool },
 }
 
 /// Where the opening stands.
@@ -218,12 +232,18 @@ pub struct Opening {
     pub rings: Vec<(u64, [f32; 2])>,
     /// The view's turn and tilt, standing.
     pub look: [f32; 2],
+    /// Steps since the right stick last moved, how far the follow has eased in, and the eased run.
+    rested: u32,
+    follow_in: f32,
+    view_run: f32,
     /// When Drip began to fall to Hum's head, if he has.
     pub drip_fall: Option<u64>,
     /// The day's note.
     pub day: Note,
     /// The Garden, waiting under the page until it stands.
     pub garden: Garden,
+    /// The Garden's instrument.
+    pub spigot: Spigot,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -241,7 +261,7 @@ fn ease(t: f32) -> f32 {
 }
 
 impl Opening {
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, now: u64) -> Opening {
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -265,9 +285,13 @@ impl Opening {
             prompt: None,
             rings: Vec::new(),
             look: [0.0, 0.0],
+            rested: 0,
+            follow_in: 0.0,
+            view_run: 0.0,
             drip_fall: None,
             day,
             garden,
+            spigot,
         }
     }
 
@@ -419,6 +443,26 @@ impl Opening {
             if self.garden.cell != before {
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
             }
+            // the spigot, worked with the chords
+            {
+                let foot = self.foot();
+                let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
+                let near = (dx * dx + dz * dz).sqrt() < self.spigot.n.near;
+                let (k, off) = self.nearest_beat(now);
+                let mut said = Vec::new();
+                self.spigot.step(near, Key::C.chord_degree(before), Key::C.chord_degree(self.garden.cell), self.humming, hands.hum_up, now, off, k % 4 == 0, self.day, &mut said);
+                for o in said {
+                    match o {
+                        spigot::Out::Pipe { at, note, gain } => out.push(Sound::Pipe { at, note, gain }),
+                        spigot::Out::Knock { at, note, gain } => out.push(Sound::Strike(Strike { at, family: crate::event::Family::Bar, note, gain, dull: 0.1, source: 91 })),
+                        spigot::Out::Third { at } => {
+                            self.garden.third = true;
+                            out.push(Sound::Open { third: true });
+                            out.push(Sound::Chord { at, chord: Some(self.garden.chord()) });
+                        }
+                    }
+                }
+            }
             let feel = self.garden.feel();
             let f = self.garden.faces;
             if hands.jump {
@@ -441,6 +485,30 @@ impl Opening {
         if self.phase == Phase::Garden {
             self.look[0] += hands.look[0] * 2.5 / 60.0;
             self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.9, 1.4);
+            // Gameguy's follow: once the right stick rests, the view swings in behind where Hum
+            // is going, faster the faster he goes; running at the screen leaves it where it is
+            let v = self.n.view;
+            self.rested = if hands.look[0].abs() + hands.look[1].abs() > 0.1 { 0 } else { self.rested.saturating_add(1) };
+            let going = self.body.speed;
+            let following = self.rested > v.follow_after && going > 0.5;
+            self.follow_in = if following { (self.follow_in + 1.0 / v.follow_ease_in.max(1) as f32).min(1.0) } else { 0.0 };
+            if following {
+                let mut gap = self.body.face - self.look[0];
+                while gap > core::f32::consts::PI {
+                    gap -= core::f32::consts::TAU;
+                }
+                while gap < -core::f32::consts::PI {
+                    gap += core::f32::consts::TAU;
+                }
+                let run = (going / self.legs.run_speed).min(1.0);
+                let rate = if hands.sprint { v.follow_sprint } else { v.follow_rate * run };
+                let e = ease(self.follow_in);
+                if gap.abs() < v.follow_within {
+                    self.look[0] += gap * rate / 60.0 * e;
+                }
+            }
+            let want_run = going / self.legs.run_speed.max(0.1);
+            self.view_run += (want_run - self.view_run) * v.view_run_ease;
         }
         // the drops: one to a beat, from the mouth, landing on the beat
         if matches!(self.phase, Phase::Walk) {
@@ -587,11 +655,14 @@ impl Opening {
         let right = [c * v.shoulder, 0.0, -s * v.shoulder];
         let rise = v.up + v.back * libm::sinf(pitch.max(0.0));
         let up_look = v.back * libm::tanf((-pitch).clamp(0.0, 1.2));
+        let pull = v.run_back * self.view_run;
+        let back = [back[0] * (1.0 + pull / v.back.max(0.1)), 0.0, back[2] * (1.0 + pull / v.back.max(0.1))];
+        let rise = rise + v.run_up * self.view_run;
         let behind = Eye {
             eye: [self.body.x + back[0] + right[0], rise + self.body.y, self.body.z + back[2] + right[2]],
             look: [self.body.x + right[0], v.look_height + up_look + self.body.y, self.body.z + right[2]],
             up: [0.0, 1.0, 0.0],
-            fov_deg: v.fov,
+            fov_deg: v.fov + v.run_wider * self.view_run,
         };
         let k = self.stand;
         let mix = |a: [f32; 3], b: [f32; 3]| [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -613,7 +684,13 @@ mod tests {
     fn opening() -> Opening {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
         let c = Content::load(dir).unwrap();
-        Opening::new(Numbers::from_content(&c).unwrap(), Legs::from_content(&c).unwrap(), Garden::from_content(&c).unwrap(), 0)
+        Opening::new(
+            Numbers::from_content(&c).unwrap(),
+            Legs::from_content(&c).unwrap(),
+            Garden::from_content(&c).unwrap(),
+            Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
+            0,
+        )
     }
 
     #[test]

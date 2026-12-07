@@ -10,6 +10,7 @@ pub mod content;
 pub mod event;
 pub mod garden;
 pub mod opening;
+pub mod spigot;
 
 pub use content::Content;
 pub use event::{Event, Family, What};

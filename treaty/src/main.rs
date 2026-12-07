@@ -185,6 +185,9 @@ impl Game {
                 o.legs = l;
             }
             o.garden.renew(content);
+            if let Ok(sn) = accord_world::spigot::Numbers::from_content(content) {
+                o.spigot.n = sn;
+            }
         }
     }
 
@@ -209,6 +212,7 @@ impl Game {
         p.sounded |= hands.sounded;
         let due = now / u64::from(STEP) + 1;
         let before = o.phase;
+        let (rung_before, flowing_before) = (o.spigot.rung, o.spigot.flowing);
         let mut asked = Vec::new();
         while self.step < due {
             let h = if self.bot { opening::bot(&o, self.step * u64::from(STEP), self.step) } else { self.pending };
@@ -218,6 +222,12 @@ impl Game {
         }
         if o.phase != before {
             self.log.line(&format!("the opening: {:?}, at {:.1} s", o.phase, now as f64 / f64::from(RATE)));
+        }
+        if o.spigot.rung != rung_before {
+            self.log.line(&format!("the spigot: rung {} of its ladder, at {:.1} s", o.spigot.rung, now as f64 / f64::from(RATE)));
+        }
+        if o.spigot.flowing && !flowing_before {
+            self.log.line(&format!("the spigot: the third is found and the water comes, at {:.1} s", now as f64 / f64::from(RATE)));
         }
         if asked.iter().any(|s| matches!(s, scene::Sound::Room { .. })) {
             self.room = 1;
@@ -334,7 +344,13 @@ fn main() {
     } else {
         match (scene::Numbers::from_content(&content), Legs::from_content(&content)) {
             (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
-                Ok(g) => Some(Box::new(Opening::new(n, l, g, 0))),
+                Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
+                    Ok(sn) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), 0))),
+                    Err(e) => {
+                        log.line(&format!("the spigot: {e}"));
+                        std::process::exit(1);
+                    }
+                },
                 Err(e) => {
                     log.line(&format!("the Garden: {e}"));
                     std::process::exit(1);

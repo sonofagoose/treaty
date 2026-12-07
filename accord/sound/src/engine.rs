@@ -31,8 +31,10 @@ const STRUCK: usize = 48;
 const PADS: usize = 8;
 /// Sung voices: Hum and Drip.
 const SUNG: usize = 2;
+/// Held tones: standing water, a pipe sounding.
+const TONES: usize = 16;
 /// Level slots for the light: one for every voice.
-const SLOTS: usize = STRUCK + PADS + SUNG;
+const SLOTS: usize = STRUCK + PADS + SUNG + TONES;
 /// The most samples rendered in one piece.
 const CHUNK: usize = 256;
 /// Messages stamped with a later sample, waiting for it.
@@ -293,6 +295,35 @@ impl Pad {
     }
 }
 
+/// A held tone: its partials as phases turning at their own steps, its level easing to its target
+/// (Gameguy's held tones, carried), so that it can change note without a click.
+#[derive(Clone, Copy)]
+struct HeldTone {
+    phase: [f32; crate::palette::MOST_PARTIALS],
+    step: [f32; crate::palette::MOST_PARTIALS],
+    gain: [f32; crate::palette::MOST_PARTIALS],
+    n: usize,
+    level: f32,
+    target: f32,
+    source: u32,
+}
+
+impl HeldTone {
+    const SILENT: HeldTone = HeldTone {
+        phase: [0.0; crate::palette::MOST_PARTIALS],
+        step: [0.0; crate::palette::MOST_PARTIALS],
+        gain: [0.0; crate::palette::MOST_PARTIALS],
+        n: 0,
+        level: 0.0,
+        target: 0.0,
+        source: 0,
+    };
+
+    fn sounding(&self) -> bool {
+        self.target > 0.0 || self.level > 1e-5
+    }
+}
+
 /// A message stamped with a sample, waiting for it.
 #[derive(Clone, Copy)]
 enum Timed {
@@ -372,6 +403,7 @@ pub struct Voice {
     bus_dc: f32,
     pads: [Pad; PADS],
     chord_source: u32,
+    tones: [HeldTone; TONES],
     room: Box<Room>,
     high_pass: Biquad,
     limiter: TruePeakLimiter<48>,
@@ -421,6 +453,7 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         bus_dc: 0.0,
         pads: std::array::from_fn(|_| Pad::new(rate)),
         chord_source: 0,
+        tones: [HeldTone::SILENT; TONES],
         room,
         high_pass,
         limiter,
@@ -613,9 +646,34 @@ impl Voice {
                     s.target = 0.0;
                 }
             }
-            // Held tones come with step A2.
-            What::Tone => {}
+            What::Tone => self.tone(e),
         }
+    }
+
+    /// A held tone began, changed or (at no gain) ends. `voice` is its slot; its family says
+    /// what it is: a stopped pipe, an open pipe, or a plain tone.
+    fn tone(&mut self, e: &Event) {
+        let shape = self.palette.tone;
+        let pipe = match e.family {
+            accord_world::Family::StoppedPipe => partials::Pipe::Stopped,
+            accord_world::Family::OpenPipe => partials::Pipe::Open,
+            _ => partials::Pipe::Plain,
+        };
+        let list = match pipe {
+            partials::Pipe::Stopped => shape.stopped,
+            partials::Pipe::Open => shape.open,
+            partials::Pipe::Plain => shape.plain,
+        };
+        let f0 = self.hz(e.note);
+        let parts = partials::held(&list, pipe, f0, &self.palette.floor, self.speaker, self.open());
+        let t = &mut self.tones[usize::from(e.voice) % TONES];
+        t.n = parts.len;
+        for k in 0..parts.len {
+            t.step[k] = f0 * parts.mult[k] / self.rate;
+            t.gain[k] = parts.gain[k];
+        }
+        t.target = e.gain;
+        t.source = e.source;
     }
 
     fn call(&mut self, c: &Call) {
@@ -739,6 +797,25 @@ impl Voice {
             self.bus_dc += (sq - self.bus_dc) * voice.settle;
             self.streams[Stream::Hum as usize][i] += b + voice.difference * (sq - self.bus_dc);
         }
+        let ease = self.palette.tone.ease;
+        for t in &mut self.tones {
+            if !t.sounding() {
+                continue;
+            }
+            let out = &mut self.streams[Stream::Tone as usize];
+            for o in out[..n].iter_mut() {
+                t.level += (t.target - t.level) * ease;
+                let mut y = 0.0;
+                for k in 0..t.n {
+                    y += libm::sinf(core::f32::consts::TAU * t.phase[k]) * t.gain[k];
+                    t.phase[k] += t.step[k];
+                    if t.phase[k] >= 1.0 {
+                        t.phase[k] -= 1.0;
+                    }
+                }
+                *o += y * t.level;
+            }
+        }
         let shape = self.palette.chord;
         for i in 0..n {
             let (mut l, mut r) = (0.0, 0.0);
@@ -789,6 +866,9 @@ impl Voice {
         }
         for (k, s) in self.sung.iter().enumerate() {
             self.levels.set(STRUCK + PADS + k, s.source, s.level);
+        }
+        for (k, t) in self.tones.iter().enumerate() {
+            self.levels.set(STRUCK + PADS + SUNG + k, t.source, t.level);
         }
     }
 }

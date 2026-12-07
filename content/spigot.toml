@@ -1,0 +1,14 @@
+# The Garden's instrument: the spigot, shut for a reason nobody gives, worked with lift and home in
+# time (design/the-pulse.md, "The Garden, told again"). A stopped pipe sounds only its odd
+# overtones: the root, the twelfth over it, and the pure third two octaves up, in the order Hum's
+# voice gains them. The staging is Claude's; every number is a bet for the bench.
+
+near = 9.0                # Hum works it from this near its foot, in metres
+window = 0.15             # a stroke this near a beat is in time, in seconds
+climb = 2                 # strokes in time for each rung of its ladder
+pipe = [1, 2]             # its note: the day's, an octave down
+gain = 0.06               # how loud it sounds
+ladder = [1, 3, 5]        # the overtones it climbs: the root, the twelfth, and last, the third
+handle_ease = 0.12        # how fast the handle follows
+groove_strokes = 6        # strokes in time that cut the groove deep
+knock = 0.06              # a stroke's knock, and the handle's lift

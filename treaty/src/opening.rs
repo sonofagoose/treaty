@@ -13,6 +13,7 @@ use crate::shell::{CALL, CHORD, HUM_SOURCE};
 pub const DRIP_SOURCE: u32 = 5;
 pub const DROP_SOURCE: u32 = 6;
 pub const THEME_SOURCE: u32 = 7;
+pub const PIPE_SOURCE: u32 = 8;
 
 /// The hands as the opening takes them.
 pub fn hands(input: &Input, sounded: bool) -> Hands {
@@ -84,6 +85,18 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 ring: 0.0,
                 dull: st.dull,
             })),
+            Sound::Pipe { at, note, gain } => out.push(Message::Event(Event {
+                at,
+                what: What::Tone,
+                family: Family::StoppedPipe,
+                voice: 0,
+                source: PIPE_SOURCE,
+                note,
+                gain,
+                ring: 0.0,
+                dull: 0.0,
+            })),
+            Sound::Open { third } => out.push(Message::Open(accord_sound::palette::Open { third, seventh: false })),
             Sound::Room { which } => {
                 *palette = palette.in_room(which);
                 out.push(Message::Palette(Box::new(palette.clone())));
@@ -94,6 +107,12 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
 
 fn with(c: [f32; 4], a: f32) -> [f32; 4] {
     [c[0], c[1], c[2], (c[3] * a).clamp(0.0, 1.0)]
+}
+
+/// Where the spout's water meets the ground (x, z), and the mouth's height.
+fn m_ground(o: &Opening) -> [f32; 3] {
+    let m = o.mouth();
+    [m[0], m[2], m[1]]
 }
 
 /// Draws the opening as it is at `now`.
@@ -136,7 +155,8 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
         let (dx, dz) = (bx - m[0], bz - m[2]);
         (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
     };
-    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand).min(1.0);
+    let pipe_level = levels.get(PIPE_SOURCE);
+    let lit = (0.08 + 0.55 * near * awake + 1.5 * call_level + 0.9 * o.stand + 10.0 * pipe_level).min(1.0);
     let brass = with(colour_of(0), lit);
     let at = |h: f32| [f[0], tall * h, f[2]];
     let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];
@@ -157,8 +177,30 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
             d.line3(lay([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]), lay([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]), 0.08, colour);
         }
     };
-    for (h, r) in [(0.0, 0.9), (0.7, 0.9), (0.7, 1.7), (0.86, 1.7), (0.86, 0.18), (1.0, 1.6)] {
+    for (h, r) in [(0.0, 0.9), (0.7, 0.9), (0.7, 1.7), (0.86, 1.7), (0.86, 0.18)] {
         ring(d, at(h), r, brass);
+    }
+    // the handle: a wheel on its stem, raised by the lift and brought down by home
+    let lift = 1.5 * o.spigot.handle;
+    let wheel = [f[0], tall + lift, f[2]];
+    ring(d, wheel, 1.6, brass);
+    d.line3(lay(at(0.86)), lay(wheel), 0.1, brass);
+    // the groove the strokes cut, and the water once it runs
+    let landing = [m_ground(o)[0], 0.02, m_ground(o)[1]];
+    let groove = o.spigot.groove;
+    if groove > 0.0 {
+        let end = [landing[0], 0.02, landing[2] + 26.0];
+        d.line3(lay(landing), lay(end), 0.5 + 0.8 * groove, with(DRIP, 0.12 + 0.35 * groove));
+    }
+    if o.spigot.flowing {
+        let t = now.saturating_sub(o.spigot.flowing_since) as f32 / RATE as f32;
+        let reach = (t * 4.0).min(26.0);
+        let mut z = (t * 3.0) % 1.5;
+        while z < reach {
+            d.line3(lay([landing[0] - 0.2, 0.03, landing[2] + z]), lay([landing[0] + 0.2, 0.03, landing[2] + z + 0.7]), 0.3, with(DRIP, 0.9));
+            z += 1.5;
+        }
+        d.line3(lay([landing[0], m_ground(o)[2], landing[2]]), lay(landing), 0.25, with(DRIP, 0.9));
     }
     for k in 0..4 {
         let t = k as f32 * std::f32::consts::FRAC_PI_2;
@@ -279,16 +321,44 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
         Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = true,
         Phase::Humming if (now - o.since) as f32 / RATE as f32 > o.n.time.hold_least => h.hum_up = beat_near(o),
         Phase::Garden => {
-            let t = step as f32 / 60.0;
-            h.stick = [0.25 * (t * 0.5).sin(), -0.3];
-            h.call = step % 150 == 0;
-            // walk the three chords, three seconds each: lift (with a leap), home, lean, home
-            match step % 720 {
-                0 => h.flat = true,
-                30 => h.jump = true,
-                180 | 360 => h.sharp = true,
-                540 => h.flat = true,
-                _ => {}
+            // work the pipe on the beat: amens (lift, then home on a beat) up its ladder, then the
+            // last stroke: lean, hum, step home, let go on the one; then follow the water
+            let (k, _) = o.nearest_beat(now);
+            let on = beat_near(o);
+            let s = &o.spigot;
+            let cell = o.garden.cell;
+            let c = sonido_theory::Cell::major(0);
+            let fsub = sonido_theory::Cell::major(11);
+            let g = sonido_theory::Cell::major(1);
+            if s.flowing {
+                // turn the view round to the water with the right stick, then follow it down
+                let since = now.saturating_sub(s.flowing_since) as f32 / RATE as f32;
+                if (1.0..2.25).contains(&since) {
+                    h.look = [1.0, 0.0];
+                } else if since >= 2.25 {
+                    h.stick = [0.15 * (since * 0.8).sin(), -0.45];
+                    h.call = step % 180 == 0;
+                }
+            } else if s.rung + 1 < s.n.ladder.len() {
+                if on && cell == c && k % 2 == 0 {
+                    h.flat = true;
+                } else if on && cell == fsub && k % 2 == 1 {
+                    h.sharp = true;
+                }
+            } else if !o.humming {
+                if on && cell == c && k % 4 == 1 {
+                    h.sharp = true;
+                } else if cell == g {
+                    h.hum_down = true;
+                } else if cell == fsub && on {
+                    h.sharp = true;
+                }
+            } else if cell == g {
+                if on && k % 4 == 3 {
+                    h.flat = true;
+                }
+            } else if cell == c && on && k % 4 == 0 {
+                h.hum_up = true;
             }
         }
         _ => {}

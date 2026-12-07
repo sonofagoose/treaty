@@ -1,0 +1,154 @@
+//! The second evening: the Garden again with the water running down the well, the well, and the
+//! cave under the Garden, where the first evening is kept in still pools.
+
+use sonido_theory::Note;
+
+use crate::{Hands, Phase, Play, RATE, Sound, ease};
+
+/// What the first evening was, kept for the cave's pools as it was played: where Hum went and the
+/// chord under him, with the sample it was at, kept whenever he had moved half a metre, the chord
+/// had changed or a second had passed; and when and where he called.
+#[derive(Clone, Debug, Default)]
+pub struct Yesterday {
+    pub path: Vec<(u64, [f32; 2], sonido_theory::Cell)>,
+    pub calls: Vec<(u64, [f32; 2])>,
+}
+
+impl Play {
+    /// The first evening, kept as it is played.
+    pub(crate) fn keep_yesterday(&mut self, now: u64) {
+        if self.phase == Phase::Garden && !self.second {
+            let (x, z, cell) = (self.body.x, self.body.z, self.garden.cell);
+            let keep = self.yesterday.path.last().is_none_or(|&(at, p, c)| {
+                let (dx, dz) = (x - p[0], z - p[1]);
+                dx * dx + dz * dz >= 0.25 || c != cell || now >= at + u64::from(RATE)
+            });
+            if keep {
+                self.yesterday.path.push((now, [x, z], cell));
+            }
+        }
+    }
+
+    /// Under the Garden Hum walks as the chord under him lets him; Drip sleeps.
+    pub(crate) fn cave_walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        self.tick_drip(false, now, out);
+        self.walk(hands, now, out);
+    }
+
+    /// Down the well with the water, and back up it.
+    pub(crate) fn well(&mut self, t: f32) {
+        if matches!(self.phase, Phase::Descend | Phase::Ascend) {
+            let k = ease(t / self.cave.descend.max(0.1));
+            let p = self.pool();
+            if self.phase == Phase::Descend {
+                self.body.x = self.descend_from[0] + (p[0] - self.descend_from[0]) * k;
+                self.body.z = self.descend_from[1] + (p[1] - self.descend_from[1]) * k;
+                self.body.y = -self.cave.well_depth * k * k;
+            } else {
+                self.body.x = p[0];
+                self.body.z = p[1];
+                self.body.y = -self.cave.well_depth * (1.0 - k);
+            }
+            self.body.vy = 0.0;
+            self.body.speed = 0.0;
+        }
+    }
+
+    /// One of the cave's ground notes, in the day's register.
+    pub fn cave_note(&self, i: usize) -> Option<Note> {
+        let g = self.cave.ground.get(i)?;
+        Note::from_ratio(g[0], g[1]).and_then(|r| self.day.checked_up(r))
+    }
+
+    /// Whether Hum stands in the well, in the pool, on the second evening.
+    pub fn in_well(&self) -> bool {
+        let p = self.pool();
+        let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
+        self.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
+    }
+
+    /// The second evening's beats: dawn, down the well, the cave, back up.
+    pub(crate) fn cave_beats(&mut self, t: f32, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        match self.phase {
+            Phase::Dawn if t >= self.cave.dawn => {
+                // the second evening: Hum by the pool, facing it, the water running past him down
+                // the groove and down the well
+                let p = self.pool();
+                self.body.x = p[0];
+                self.body.z = p[1] - self.evening.pool_radius - 2.0;
+                self.body.y = 0.0;
+                self.body.face = core::f32::consts::PI;
+                self.look = [core::f32::consts::PI, 0.0];
+                self.second = true;
+                self.garden.cell = sonido_theory::Cell::major(0);
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: Some(self.garden.chord()),
+                });
+                self.go(Phase::Garden, now);
+            }
+            Phase::Descend if t >= self.cave.descend => {
+                // under the Garden: the ground sings A and E, and Hum's own note is the third
+                self.body.x = 0.0;
+                self.body.z = 0.0;
+                self.body.y = 0.0;
+                self.body.face = 0.0;
+                self.look = [0.0, 0.0];
+                self.cave_since = now;
+                self.go(Phase::Cave, now);
+            }
+            Phase::Cave if hands.over => {
+                // back up the way he came: home again, the ground quiet, the Garden's room
+                for i in 0..self.cave.ground.len() {
+                    if let Some(note) = self.cave_note(i) {
+                        out.push(Sound::Ground {
+                            at: now,
+                            slot: 1 + i as u8,
+                            note,
+                            gain: 0.0,
+                        });
+                    }
+                }
+                self.tick_drip(false, now, out);
+                self.garden.cell = sonido_theory::Cell::major(0);
+                out.push(Sound::Chord {
+                    at: now,
+                    chord: Some(self.garden.chord()),
+                });
+                out.push(Sound::Room { which: 1 });
+                self.go(Phase::Ascend, now);
+            }
+            Phase::Ascend if t >= self.cave.descend => {
+                self.body.y = 0.0;
+                self.go(Phase::Garden, now);
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::*;
+
+    #[test]
+    fn under_the_garden_everything_stands_a_minor_third_lower() {
+        let mut o = play();
+        assert_eq!(o.place_root(), Note::C);
+        o.phase = Phase::Cave;
+        // the cave's A, folded to just under the day's C: five sixths of it, so Drip's G is an E
+        assert_eq!(
+            Some(o.place_root()),
+            Note::from_ratio(5, 6).and_then(|r| Note::C.checked_up(r))
+        );
+        // the ground is A and E, and the day's own note stands between them
+        let below = |n: Note| {
+            n.checked_down(Note::C)
+                .and_then(|r| r.fraction())
+                .map(|(a, b)| a < b)
+        };
+        assert_eq!(below(o.cave_note(0).unwrap()), Some(true));
+        assert_eq!(below(o.cave_note(1).unwrap()), Some(false));
+    }
+}

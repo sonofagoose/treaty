@@ -4,7 +4,27 @@
 
 use sonido_theory::{Cell, Ring};
 
-use crate::opening::{Opening, Phase};
+use crate::{Phase, Play};
+
+/// What Hum has done, for the songbook: each thing counted the first times it is done.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Done {
+    pub calls: u32,
+    pub hums: u32,
+    /// The chord stepped with L1 or L2, in the Garden.
+    pub chords: u32,
+    /// Under to the minor chord, or back, in the Garden.
+    pub unders: u32,
+    pub jumps: u32,
+    /// Steps run with the right face held and the stick pushed.
+    pub runs: u32,
+    /// The whole wheel opened and let go.
+    pub wheels: u32,
+    /// Lain down in the water.
+    pub lay: bool,
+    /// Hummed under the Garden.
+    pub hummed_under: bool,
+}
 
 /// A page: one thing Hum can do, in the order the evenings meet them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,7 +85,7 @@ impl Page {
 
 /// Whether Hum has done a page's thing yet.
 #[must_use]
-pub fn learned(o: &Opening, p: Page) -> bool {
+pub fn learned(o: &Play, p: Page) -> bool {
     let past = |phase: Phase| o.phase as u8 > phase as u8;
     match p {
         Page::Walk => past(Phase::Walk),
@@ -86,7 +106,7 @@ pub fn learned(o: &Opening, p: Page) -> bool {
 
 /// The page the moment asks for, if it asks for one.
 #[must_use]
-pub fn needed(o: &Opening) -> Option<Page> {
+pub fn needed(o: &Play) -> Option<Page> {
     match o.phase {
         Phase::Dark | Phase::Wake | Phase::Walk => Some(Page::Walk),
         Phase::Hang

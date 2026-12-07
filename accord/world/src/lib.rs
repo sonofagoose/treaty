@@ -6,13 +6,10 @@
 //! things hide and stop.
 
 pub mod body;
-pub mod book;
 pub mod content;
 pub mod event;
 pub mod garden;
-pub mod opening;
 pub mod solid;
-pub mod spigot;
 
 pub use content::Content;
 pub use event::{Event, Family, What};

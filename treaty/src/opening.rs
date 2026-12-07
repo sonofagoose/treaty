@@ -1,14 +1,14 @@
-//! The opening on the screen and in the speaker: the scene of `accord_world::opening`, drawn in
+//! The opening on the screen and in the speaker: the scene of `treaty_play`, drawn in
 //! lines of light, its sounds played on Sonido, and a bot that plays it through for headless runs
 //! and measurements.
 
 use accord_draw::{Camera, DRIP, Draw, HUM, colour_of, solid};
 use accord_plat::{Buttons, Input};
 use accord_sound::{Levels, Message, Palette, Stream};
-use accord_world::opening::{Hands, Opening, Phase, Sound};
 use accord_world::{Event, Family, RATE, What};
 
 use crate::shell::{CALL, CHORD, HUM_SOURCE};
+use treaty_play::{Hands, Phase, Play, Sound};
 
 pub const DRIP_SOURCE: u32 = 5;
 pub const DROP_SOURCE: u32 = 6;
@@ -58,7 +58,7 @@ impl KernelHands for Hands {
 }
 
 /// What the opening asked for, as Sonido's messages. A room changes the palette itself.
-pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Message>) {
+pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Message>) {
     let day = o.day;
     for s in asked {
         match *s {
@@ -159,7 +159,7 @@ fn with(c: [f32; 4], a: f32) -> [f32; 4] {
 }
 
 /// Where the spout's water meets the ground (x, z), and the mouth's height.
-fn m_ground(o: &Opening) -> [f32; 3] {
+fn m_ground(o: &Play) -> [f32; 3] {
     let m = o.mouth();
     [m[0], m[2], m[1]]
 }
@@ -167,7 +167,7 @@ fn m_ground(o: &Opening) -> [f32; 3] {
 /// Under the Garden: the water falling from the well, pillars of stone, the ground's A and E round
 /// Hum's feet with his own note between them, and the still pools, each showing the first evening
 /// as it was played. It comes up out of the dark.
-fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+fn draw_cave(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let c = &o.cave;
     let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
     let fade = (since / 1.5).min(1.0);
@@ -320,7 +320,7 @@ fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
 
 /// Above ground: the asters, the spigot and its handle, the groove and the water, the pool and its
 /// well, the lake and the island, the stars, and the drops.
-fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+fn draw_garden(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let lay = |p: [f32; 3]| o.lay(p);
     let awake = o.awake(now);
     let night = o.night(now);
@@ -591,7 +591,7 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
 
 /// Draws the opening as it is at `now`; with `words`, Drip's captions, the prompt and the wheel
 /// over it (not while a page is laid over the world).
-pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
+pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let e = o.eye(now);
     d.set_camera(Some(Camera {
         eye: e.eye,
@@ -923,9 +923,9 @@ fn asking(p: Phase) -> bool {
 /// Plays the opening through, as the world's test does: walks up to the pipe, answers Drip, calls
 /// a bar on the beat, hums a bar with Drip, then walks the Garden. For headless runs and
 /// measurements on the handheld with no one at the buttons.
-pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
+pub fn bot(o: &Play, now: u64, step: u64) -> Hands {
     let mut h = Hands::default();
-    let beat_near = |o: &Opening| {
+    let beat_near = |o: &Play| {
         let (_, off) = o.nearest_beat(now);
         off < 0.5 * 800.0 / RATE as f32
     };

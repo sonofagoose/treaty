@@ -1,0 +1,281 @@
+//! The opening, from the dark to the page standing: the drops before Drip hangs on, the frame
+//! closing on him, and the scene's beats.
+
+use crate::{Drop, Phase, Play, RATE, Sound, ease, samples};
+
+impl Play {
+    /// The drops: one to a beat, from the mouth, landing on the beat, until Drip hangs at the lip.
+    pub(crate) fn drops(&mut self, now: u64, out: &mut Vec<Sound>) {
+        if matches!(self.phase, Phase::Walk) {
+            while self.origin + self.next_drop * self.beat <= now + self.beat {
+                let lands = self.origin + self.next_drop * self.beat;
+                let one = self.next_drop.is_multiple_of(4);
+                self.drops.push(Drop {
+                    born: lands - self.beat,
+                    lands,
+                    one,
+                });
+                out.push(Sound::Drop { at: lands, one });
+                self.next_drop += 1;
+            }
+        }
+        self.drops.retain(|d| now < d.lands + RATE as u64 / 2);
+    }
+
+    /// As the frame closes on Drip, Hum walks the last steps to stand before him, facing him.
+    pub(crate) fn close_in(&mut self, t: f32) {
+        let tm = self.n.time;
+        if self.phase == Phase::Close {
+            let k = ease(t / tm.close.max(0.1));
+            let m = self.mouth();
+            let mark = [m[0], m[2] + self.n.page.before_drip];
+            self.body.x = self.close_from[0] + (mark[0] - self.close_from[0]) * k;
+            self.body.z = self.close_from[1] + (mark[1] - self.close_from[1]) * k;
+            let (dx, dz) = (m[0] - self.body.x, m[2] - self.body.z);
+            if dx * dx + dz * dz > 1e-4 {
+                self.body.face = libm::atan2f(dx, -dz);
+            }
+        }
+    }
+
+    /// The opening's beats, from the dark to the page standing.
+    pub(crate) fn opening_beats(&mut self, t: f32, now: u64, out: &mut Vec<Sound>) {
+        let tm = self.n.time;
+        match self.phase {
+            Phase::Dark if t >= tm.dark => self.go(Phase::Wake, now),
+            Phase::Wake if t >= tm.wake => {
+                self.origin = now + samples(tm.first_drop);
+                self.next_drop = 0;
+                self.go(Phase::Walk, now);
+            }
+            Phase::Walk => {
+                let m = self.mouth();
+                let (dx, dz) = (self.body.x - m[0], self.body.z - m[2]);
+                if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within
+                    && self.body.speed < 0.5
+                    && now > self.origin
+                {
+                    self.go(Phase::Hang, now);
+                }
+            }
+            Phase::Hang if t >= tm.hang => self.go(Phase::Close, now),
+            Phase::Close if t >= tm.close => self.go(Phase::Hello, now),
+            Phase::Hello if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.go(Phase::Who, now)
+            }
+            Phase::Who if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.go(Phase::AskCall, now)
+            }
+            Phase::Called if t >= tm.called => self.go(Phase::What, now),
+            Phase::What if self.caption.is_none() || t >= self.n.captions.seconds => {
+                self.count = 0;
+                self.last_beat = None;
+                self.go(Phase::Bar, now);
+            }
+            Phase::Bar if self.count >= tm.bar => self.go(Phase::AskHum, now),
+            // a bar hummed together lands on its own, on the beat after it: the home chord blooms
+            // held through a bar off his beat, Drip comes to him on the beat after it
+            Phase::Humming
+                if self.hum_bar_from.is_some_and(|k0| {
+                    now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat
+                }) =>
+            {
+                let k = self.hum_bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
+                let on = self.origin + k * self.beat;
+                self.join(k, on, now, out);
+            }
+            // the harmony first, a breath of it; then "Oh, you're in."; then the page stands
+            Phase::Inside
+                if t >= tm.together
+                    && self.caption.is_none()
+                    && t < tm.together + tm.inside
+                    && !self.said_inside =>
+            {
+                self.said_inside = true;
+                if !self.n.captions.inside.is_empty() {
+                    self.caption = Some((self.n.captions.inside.clone(), now));
+                }
+            }
+            Phase::Inside if t >= tm.together + tm.inside => {
+                out.push(Sound::Room { which: 1 });
+                self.drip_fall = Some(now + samples(tm.stand * 0.5));
+                self.go(Phase::Rise, now);
+            }
+            Phase::Rise => {
+                self.stand = ease(t / tm.stand.max(0.1));
+                if t >= tm.stand {
+                    self.stand = 1.0;
+                    if self.drip_singing {
+                        self.drip_lets_go(now, out);
+                    }
+                    self.go(Phase::Garden, now);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Hands;
+    use crate::testing::*;
+
+    #[test]
+    fn the_scene_follows_his_beats_from_waking_to_the_page_standing() {
+        let mut o = play();
+        let mut out = Vec::new();
+        let mut now = 0u64;
+        let step = |o: &mut Play, h: Hands, out: &mut Vec<Sound>, now: &mut u64| {
+            o.step(&h, *now, out);
+            *now += 800;
+        };
+        while o.phase != Phase::Walk {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        // walk up the page to the spigot and stop
+        for _ in 0..600 {
+            let m = o.mouth();
+            let dz = m[2] - o.body.z;
+            let stick = if dz.abs() > 2.0 {
+                [0.0, dz.signum() * 0.6]
+            } else {
+                [0.0, 0.0]
+            };
+            step(
+                &mut o,
+                Hands {
+                    stick,
+                    ..Hands::default()
+                },
+                &mut out,
+                &mut now,
+            );
+            if o.phase != Phase::Walk {
+                break;
+            }
+        }
+        assert_eq!(
+            o.phase,
+            Phase::Hang,
+            "the drops stop when Hum stops by the pipe"
+        );
+        assert!(
+            out.iter().any(|s| matches!(s, Sound::Drop { .. })),
+            "drops fell"
+        );
+        while o.phase != Phase::AskCall {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        step(
+            &mut o,
+            Hands {
+                call: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
+        assert_eq!(o.phase, Phase::Called);
+        while o.phase != Phase::Bar {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        // four calls on four beats in a row
+        for _ in 0..4 {
+            let (k, _) = o.nearest_beat(now);
+            let mut target = o.origin + (k + 1) * o.beat;
+            while target <= now {
+                target += o.beat;
+            }
+            while now + 800 <= target {
+                step(&mut o, Hands::default(), &mut out, &mut now);
+            }
+            step(
+                &mut o,
+                Hands {
+                    call: true,
+                    ..Hands::default()
+                },
+                &mut out,
+                &mut now,
+            );
+        }
+        assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
+        // half a beat off his beat: Hum hums alone, and letting go, Drip asks again
+        let (k, _) = o.nearest_beat(now);
+        let off = o.origin + (k + 1) * o.beat + o.beat / 2;
+        while now + 800 <= off {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        step(
+            &mut o,
+            Hands {
+                hum_down: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
+        assert_eq!(o.phase, Phase::Humming, "off the beat, Hum hums alone");
+        assert!(!o.drip_singing);
+        step(
+            &mut o,
+            Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
+        assert_eq!(o.phase, Phase::AskHum);
+        // in on his beat
+        let (k, _) = o.nearest_beat(now);
+        let mut on = o.origin + (k + 1) * o.beat;
+        while on <= now {
+            on += o.beat;
+        }
+        while now + 800 <= on {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        step(
+            &mut o,
+            Hands {
+                hum_down: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
+        // it came in on his beat: Drip sings with him at once, and they are in
+        assert_eq!(o.phase, Phase::Inside, "in on Drip's beat, they are in");
+        assert!(o.drip_singing);
+        assert!(
+            out.iter()
+                .any(|s| matches!(s, Sound::Chord { chord: Some(_), .. }))
+        );
+        // letting go after, Drip holds the fifth and sings them in, and lets go as the page stands
+        step(
+            &mut o,
+            Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            &mut out,
+            &mut now,
+        );
+        assert!(o.drip_singing, "Drip sings them in");
+        while o.phase != Phase::Garden {
+            step(&mut o, Hands::default(), &mut out, &mut now);
+        }
+        assert!(
+            !o.drip_singing
+                && matches!(
+                    out.iter().rev().find(|s| matches!(s, Sound::Drip { .. })),
+                    Some(Sound::Drip { on: false, .. })
+                )
+        );
+        assert_eq!(o.stand, 1.0);
+        assert!(out.iter().any(|s| matches!(s, Sound::Room { .. })));
+    }
+}

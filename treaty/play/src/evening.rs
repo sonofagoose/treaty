@@ -1,0 +1,154 @@
+//! The evening's end: the pool, the river to the island as night falls, the day sung back.
+
+use sonido_theory::Key;
+
+use crate::{Phase, Play, Sound, ease, secs};
+
+impl Play {
+    /// The pool, where the groove ends: x and z.
+    pub fn pool(&self) -> [f32; 2] {
+        let m = self.mouth();
+        [m[0], m[2] + self.evening.pool]
+    }
+
+    /// The island, out in the lake: x and z.
+    pub fn island_at(&self) -> [f32; 2] {
+        let m = self.mouth();
+        [m[0], m[2] + self.evening.island]
+    }
+
+    /// How far night has fallen, 0 to 1.
+    pub fn night(&self, now: u64) -> f32 {
+        let t = secs(now.saturating_sub(self.since));
+        let full = self.evening.night;
+        match self.phase {
+            Phase::River => full * ease(t / self.evening.river.max(0.1)),
+            Phase::Island | Phase::Song | Phase::Night => full,
+            Phase::Dawn => {
+                full * (1.0 - ease(t / self.cave.dawn.max(0.1)))
+                    + 0.25 * ease(t / self.cave.dawn.max(0.1))
+            }
+            Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Phase::Cave => 0.0,
+            Phase::Garden => match self.dusk_since {
+                Some(since) => self.evening.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
+                None => 0.0,
+            },
+            _ => 0.0,
+        }
+    }
+
+    /// The bar of the song playing now, if it is playing.
+    pub fn song_bar(&self, now: u64) -> Option<u64> {
+        (matches!(self.phase, Phase::Song) && now >= self.song_from)
+            .then(|| (now - self.song_from) / (4 * self.beat))
+    }
+
+    /// The day's chords as eight bars: the chords he played, in order, spread over the bars, and
+    /// the last bar home, warm with the third once it is found.
+    pub fn song_chords(&self) -> Vec<sonido_theory::Cell> {
+        let bars = self.evening.bars.max(1) as usize;
+        let home = sonido_theory::Cell::major(0);
+        let played: Vec<sonido_theory::Cell> = self.day_chords.to_vec();
+        let mut out = Vec::with_capacity(bars);
+        for b in 0..bars - 1 {
+            out.push(if played.is_empty() {
+                home
+            } else {
+                played[b * played.len() / (bars - 1)]
+            });
+        }
+        out.push(home);
+        out
+    }
+
+    /// The evening's beats: lying in the water, the river, the island, the song, the night.
+    pub(crate) fn evening_beats(&mut self, t: f32, now: u64, out: &mut Vec<Sound>) {
+        match self.phase {
+            Phase::Lie if t >= self.evening.lie => self.go(Phase::River, now),
+            Phase::River => {
+                let k = ease(t / self.evening.river.max(0.1));
+                let to = self.island_at();
+                self.body.x = self.river_from[0] + (to[0] - self.river_from[0]) * k;
+                self.body.z = self.river_from[1] + (to[1] - self.river_from[1]) * k;
+                self.body.face = 0.0;
+                if t >= self.evening.river {
+                    self.go(Phase::Island, now);
+                }
+            }
+            Phase::Island if t >= self.evening.arrive => {
+                // the song begins on the next one
+                let k = (now.saturating_sub(self.origin)) / self.beat + 1;
+                self.song_from = self.origin + k.div_ceil(4) * 4 * self.beat;
+                let bars = self.evening.bars.max(1) as u64;
+                let chords = self.song_chords();
+                for b in 0..bars {
+                    let at = self.song_from + b * 4 * self.beat;
+                    let cell = chords[b as usize];
+                    let chord = Key::C.chord_on(cell);
+                    out.push(Sound::Chord {
+                        at,
+                        chord: Some(chord),
+                    });
+                    out.push(Sound::Call {
+                        at,
+                        root: chord.root,
+                    });
+                    out.push(Sound::DripTick { at, one: true });
+                    for beat in 1..4 {
+                        out.push(Sound::DripTick {
+                            at: at + beat * self.beat,
+                            one: false,
+                        });
+                    }
+                }
+                out.push(Sound::Chord {
+                    at: self.song_from + bars * 4 * self.beat + 2 * self.beat,
+                    chord: None,
+                });
+                self.go(Phase::Song, now);
+            }
+            Phase::Song
+                if now
+                    >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat =>
+            {
+                self.go(Phase::Night, now)
+            }
+            Phase::Night if t >= 3.0 => self.go(Phase::Dawn, now),
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Hands;
+    use crate::testing::*;
+
+    #[test]
+    fn lying_down_in_the_pool_lets_drip_go() {
+        let mut o = play();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        o.origin = 0;
+        o.spigot.flowing = true;
+        o.humming = true;
+        o.drip_singing = true;
+        let p = o.pool();
+        o.body.x = p[0];
+        o.body.z = p[1];
+        let mut out = Vec::new();
+        o.step(
+            &Hands {
+                hum_held: true,
+                ..Hands::default()
+            },
+            50 * o.beat,
+            &mut out,
+        );
+        assert_eq!(o.phase, Phase::Lie);
+        assert!(!o.drip_singing && drip_off(&out));
+    }
+}

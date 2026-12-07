@@ -10,9 +10,9 @@
 use accord_draw::hud::{self, Control};
 use accord_draw::{DRIP, Draw, HUM, colour_of};
 use accord_plat::{Buttons, Input};
-use accord_world::book::{self, PAGES, Page};
-use accord_world::opening::Opening;
 use sonido_theory::{Cell, Key, Ring};
+use treaty_play::Play;
+use treaty_play::done::{self as book, PAGES, Page};
 
 const RATE: f32 = 48_000.0;
 
@@ -48,7 +48,7 @@ fn moment(p: Page) -> bool {
 
 /// The leaves the book holds now, in order.
 #[must_use]
-pub fn leaves(o: &Opening) -> Vec<Leaf> {
+pub fn leaves(o: &Play) -> Vec<Leaf> {
     let needed = book::needed(o);
     let mut out: Vec<Leaf> = PAGES
         .iter()
@@ -64,7 +64,7 @@ pub fn leaves(o: &Opening) -> Vec<Leaf> {
 
 impl Book {
     /// Opens on the page the moment asks for, or else the last thing done.
-    pub fn open(&mut self, o: &Opening, now_s: f64) {
+    pub fn open(&mut self, o: &Play, now_s: f64) {
         self.open = true;
         self.opened = now_s;
         let leaves = leaves(o);
@@ -80,7 +80,7 @@ impl Book {
     }
 
     /// The hands while the book is open: the cross turns the pages, the bottom face closes it.
-    pub fn input(&mut self, input: &Input, o: &Opening, now_s: f64) -> Turned {
+    pub fn input(&mut self, input: &Input, o: &Play, now_s: f64) -> Turned {
         let n = leaves(o).len();
         if input.pressed.has(Buttons::BOTTOM) {
             self.open = false;
@@ -101,7 +101,7 @@ impl Book {
     }
 
     /// The open page, over the world drawn dim; `names` while the top face is held.
-    pub fn draw(&self, d: &mut Draw, o: &Opening, now_s: f64, names: bool) {
+    pub fn draw(&self, d: &mut Draw, o: &Play, now_s: f64, names: bool) {
         let leaves = leaves(o);
         let at = self.at.min(leaves.len().saturating_sub(1));
         let t = (now_s - self.opened).max(0.0) as f32;
@@ -124,7 +124,7 @@ impl Book {
 
 /// Draws one leaf, `t` seconds after it was turned to: whole if Hum has done its thing, half drawn
 /// if not, unless `whole` says.
-pub fn leaf(d: &mut Draw, o: &Opening, l: Leaf, t: f32, names: bool, whole: Option<f32>) {
+pub fn leaf(d: &mut Draw, o: &Play, l: Leaf, t: f32, names: bool, whole: Option<f32>) {
     let s = Sheet::of(d);
     // the page's own edge
     let edge = with(HUM, 0.18);
@@ -273,7 +273,7 @@ fn aster(d: &mut Draw, s: &Sheet, foot: [f32; 2], tall: f32, fifths: i32, light:
 
 /// The pipe's ladder beside the spigot: a mark for each rung, lit as far as Hum has climbed it, the
 /// next one breathing.
-fn ladder(d: &mut Draw, s: &Sheet, o: &Opening, at: [f32; 2], t: f32, drawn: f32) {
+fn ladder(d: &mut Draw, s: &Sheet, o: &Play, at: [f32; 2], t: f32, drawn: f32) {
     let rungs = o.spigot.n.ladder.len();
     for k in 0..rungs {
         let y = at[1] - k as f32 * 22.0;
@@ -310,7 +310,7 @@ fn spigot(d: &mut Draw, s: &Sheet, foot: [f32; 2], lift: f32, light: f32, drawn:
     s.line(d, [x - 16.0, wheel_y], [x + 16.0, wheel_y], 2.4, c);
 }
 
-fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, drawn: f32) {
+fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
         Page::Walk => {
             // the left stick walks Hum up to the spigot, where the drops fall; the right stick
@@ -770,7 +770,7 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
 
 /// The day's song: its bars on a line, each its chord's ring in its root's colour, a mark moving
 /// through them in time; asked for, the letters above the line and the numbers below.
-fn song(d: &mut Draw, s: &Sheet, o: &Opening, t: f32, beat_s: f32, names: bool) {
+fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
     let chords = o.song_chords();
     let n = chords.len().max(1) as f32;
     let (x0, x1, y) = (70.0, 570.0, 230.0);

@@ -20,10 +20,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use accord_draw::Draw;
 use accord_plat::{Buttons, Config, Edge, Input, Plat};
 use accord_sound::{Call, Control, Message, Palette, engine};
-use accord_world::body::Legs;
-use accord_world::opening::{self as scene, Opening};
 use accord_world::{Content, Event, Family, RATE, STEP, What};
 use sonido_theory::Note;
+use treaty_play::{Hands, Play, Sound};
 
 use bench::{Bench, Did};
 use book::{Book, Turned};
@@ -181,11 +180,11 @@ struct Game {
     palette: Palette,
     shell: Shell,
     /// The opening, unless the shell was asked for.
-    opening: Option<Box<Opening>>,
+    opening: Option<Box<Play>>,
     /// The world's step: the next sixtieth of a second it will take.
     step: u64,
     /// Presses that came between steps, for the next step to take.
-    pending: scene::Hands,
+    pending: Hands,
     /// The room the sound is in: 0 the shell's, 1 the Garden's.
     room: usize,
     bot: bool,
@@ -224,22 +223,7 @@ impl Game {
         }
         self.shell.numbers = bench::numbers_or(content, self.shell.numbers);
         if let Some(o) = self.opening.as_mut() {
-            if let Ok(n) = scene::Numbers::from_content(content) {
-                o.n = n;
-            }
-            if let Ok(l) = Legs::from_content(content) {
-                o.legs = l;
-            }
-            o.garden.renew(content);
-            if let Ok(sn) = accord_world::spigot::Numbers::from_content(content) {
-                o.spigot.n = sn;
-            }
-            if let Ok(ev) = scene::Evening::from_content(content) {
-                o.evening = ev;
-            }
-            if let Ok(cv) = scene::Cave::from_content(content) {
-                o.cave = cv;
-            }
+            o.renew(content);
         }
     }
 
@@ -271,7 +255,7 @@ impl Game {
             .send(Message::Event(self.palette.cue(c, now, day, shell::SHELL)));
     }
 
-    fn steps(&mut self, hands: scene::Hands, now: u64) {
+    fn steps(&mut self, hands: Hands, now: u64) {
         let Some(mut o) = self.opening.take() else {
             return;
         };
@@ -324,7 +308,7 @@ impl Game {
             ));
         }
         if let Some(which) = asked.iter().rev().find_map(|s| {
-            if let scene::Sound::Room { which } = s {
+            if let Sound::Room { which } = s {
                 Some(*which)
             } else {
                 None
@@ -333,7 +317,7 @@ impl Game {
             self.room = which;
         }
         // the world's times made the sound's again
-        let asked: Vec<scene::Sound> = asked
+        let asked: Vec<Sound> = asked
             .into_iter()
             .map(|s| s.later(self.paused_total))
             .collect();
@@ -542,45 +526,10 @@ fn main() {
     let opening = if a.shell {
         None
     } else {
-        match (
-            scene::Numbers::from_content(&content),
-            Legs::from_content(&content),
-        ) {
-            (Ok(n), Ok(l)) => match accord_world::garden::Garden::from_content(&content) {
-                Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
-                    Ok(sn) => match scene::Evening::from_content(&content) {
-                        Ok(ev) => match scene::Cave::from_content(&content) {
-                            Ok(cv) => Some(Box::new(Opening::new(
-                                n,
-                                l,
-                                g,
-                                accord_world::spigot::Spigot::new(sn),
-                                ev,
-                                cv,
-                                0,
-                            ))),
-                            Err(e) => {
-                                log.line(&format!("the cave: {e}"));
-                                std::process::exit(1);
-                            }
-                        },
-                        Err(e) => {
-                            log.line(&format!("the evening: {e}"));
-                            std::process::exit(1);
-                        }
-                    },
-                    Err(e) => {
-                        log.line(&format!("the spigot: {e}"));
-                        std::process::exit(1);
-                    }
-                },
-                Err(e) => {
-                    log.line(&format!("the Garden: {e}"));
-                    std::process::exit(1);
-                }
-            },
-            (Err(e), _) | (_, Err(e)) => {
-                log.line(&format!("the opening: {e}"));
+        match Play::from_content(&content, 0) {
+            Ok(p) => Some(Box::new(p)),
+            Err(e) => {
+                log.line(&e);
                 std::process::exit(1);
             }
         }
@@ -589,7 +538,7 @@ fn main() {
     let game = Game {
         opening,
         step: 0,
-        pending: scene::Hands::default(),
+        pending: Hands::default(),
         room: 0,
         bot: a.bot,
         stamp: Content::stamp(&dir),

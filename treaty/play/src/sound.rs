@@ -1,0 +1,99 @@
+//! What the play asks the sound for. The program turns each into Sonido's messages.
+
+use accord_world::garden::Strike;
+use sonido_theory::{Chord, Note};
+
+/// What the opening asks the sound for. The program turns each into Sonido's messages.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sound {
+    Call {
+        at: u64,
+        root: Note,
+    },
+    Hum {
+        at: u64,
+        on: bool,
+    },
+    Drip {
+        at: u64,
+        on: bool,
+    },
+    Drop {
+        at: u64,
+        one: bool,
+    },
+    Theme {
+        at: u64,
+        one: bool,
+    },
+    Chord {
+        at: u64,
+        chord: Option<Chord>,
+    },
+    Room {
+        which: usize,
+    },
+    /// A thing answering, or Hum's body on the ground.
+    Strike(Strike),
+    /// The spigot's held tone (`gain` 0: silent).
+    Pipe {
+        at: u64,
+        note: Note,
+        gain: f32,
+    },
+    /// What of Hum's voice the world has opened: the third, once found.
+    Open {
+        third: bool,
+    },
+    /// Drip, awake on Hum's head, ticking the chord's pulse against the day's.
+    DripTick {
+        at: u64,
+        one: bool,
+    },
+    /// The cave's ground singing a note, held (`gain` 0: quiet).
+    Ground {
+        at: u64,
+        slot: u8,
+        note: Note,
+        gain: f32,
+    },
+}
+
+impl Sound {
+    /// The same sound, `by` samples later: the world's time made the sound's, after a pause. Every
+    /// sound is named, so that a new one cannot be left out.
+    #[must_use]
+    pub fn later(self, by: u64) -> Sound {
+        match self {
+            Sound::Call { at, root } => Sound::Call { at: at + by, root },
+            Sound::Hum { at, on } => Sound::Hum { at: at + by, on },
+            Sound::Drip { at, on } => Sound::Drip { at: at + by, on },
+            Sound::Drop { at, one } => Sound::Drop { at: at + by, one },
+            Sound::Theme { at, one } => Sound::Theme { at: at + by, one },
+            Sound::Chord { at, chord } => Sound::Chord { at: at + by, chord },
+            Sound::Room { which } => Sound::Room { which },
+            Sound::Strike(st) => Sound::Strike(Strike {
+                at: st.at + by,
+                ..st
+            }),
+            Sound::Pipe { at, note, gain } => Sound::Pipe {
+                at: at + by,
+                note,
+                gain,
+            },
+            Sound::Open { third } => Sound::Open { third },
+            Sound::DripTick { at, one } => Sound::DripTick { at: at + by, one },
+            Sound::Ground {
+                at,
+                slot,
+                note,
+                gain,
+            } => Sound::Ground {
+                at: at + by,
+                slot,
+                note,
+                gain,
+            },
+        }
+    }
+}

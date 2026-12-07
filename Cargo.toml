@@ -3,7 +3,7 @@
 # is in content/. Sonido comes from ../sonido-bridge, a worktree of it on the branch game-bridge.
 [workspace]
 resolver = "3"
-members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty", "tools/ears"]
+members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty", "treaty/play", "tools/ears"]
 
 [workspace.package]
 edition = "2024"
@@ -17,6 +17,7 @@ accord-plat = { path = "accord/plat" }
 accord-world = { path = "accord/world" }
 accord-draw = { path = "accord/draw" }
 accord-sound = { path = "accord/sound" }
+treaty-play = { path = "treaty/play" }
 sonido-core = { path = "../sonido-bridge/crates/sonido-core" }
 sonido-synth = { path = "../sonido-bridge/crates/sonido-synth" }
 sonido-theory = { path = "../sonido-bridge/crates/sonido-theory" }

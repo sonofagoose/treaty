@@ -19,7 +19,7 @@
 use serde::Deserialize;
 use sonido_theory::{Degree, Note};
 
-use crate::content::Content;
+use accord_world::Content;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]

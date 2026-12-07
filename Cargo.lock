@@ -430,6 +430,17 @@ dependencies = [
  "rtrb",
  "serde",
  "sonido-theory",
+ "treaty-play",
+]
+
+[[package]]
+name = "treaty-play"
+version = "0.1.0"
+dependencies = [
+ "accord-world",
+ "libm",
+ "serde",
+ "sonido-theory",
 ]
 
 [[package]]

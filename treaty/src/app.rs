@@ -14,8 +14,9 @@ use treaty_play::{Hands, Play, Sound};
 use crate::bench::{self, Bench, Did};
 use crate::book::{self, Book, Turned};
 use crate::input::{self, KernelHands};
-use crate::shell::{self, Shell};
+use crate::shell::Shell;
 use crate::{draw, voice};
+use treaty_play::Source;
 
 /// Lines to standard error and to the session's log.
 pub struct Log(pub Option<std::fs::File>);
@@ -107,8 +108,12 @@ impl Game {
     /// One of the shell's cues, for the book's pages.
     pub fn cue(&mut self, c: accord_sound::Cue, now: u64) {
         let day = self.shell.day();
-        self.control
-            .send(Message::Event(self.palette.cue(c, now, day, shell::SHELL)));
+        self.control.send(Message::Event(self.palette.cue(
+            c,
+            now,
+            day,
+            Source::Shell.id(),
+        )));
     }
 
     pub fn steps(&mut self, hands: Hands, now: u64) {

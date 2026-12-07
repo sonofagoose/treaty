@@ -6,8 +6,7 @@ use accord_world::RATE;
 use treaty_play::Play;
 
 use super::{m_ground, with};
-use crate::shell::CALL;
-use crate::voice::{KNOCK_SOURCE, PIPE_SOURCE};
+use treaty_play::Source;
 
 /// Above ground: the asters, the spigot and its handle, the groove and the water, the pool and its
 /// well, the lake and the island, the stars, and the drops.
@@ -16,7 +15,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let awake = o.awake(now);
     let night = o.night(now);
     let dusk = 1.0 - night;
-    let call_level = levels.get(CALL);
+    let call_level = levels.get(Source::Call.id());
     let (bx, bz) = (o.body.x, o.body.z);
     // the asters: dark on the page, as tall as cathedrals once it stands, awake when their note
     // is in the chord, flashing when a call reaches them
@@ -56,9 +55,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let (dx, dz) = (bx - m[0], bz - m[2]);
         (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
     };
-    let pipe_level = levels.get(PIPE_SOURCE);
+    let pipe_level = levels.get(Source::Pipe.id());
     // its knock, a stroke's or Hum's coming against it, lights it as it sounds
-    let knock_level = levels.get(KNOCK_SOURCE);
+    let knock_level = levels.get(Source::Knock.id());
     let lit = (0.08
         + 0.55 * near * awake
         + 1.5 * call_level

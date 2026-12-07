@@ -3,7 +3,7 @@
 
 use sonido_theory::{Degree, Key};
 
-use crate::{Hands, Phase, Play, RATE, Sound, samples};
+use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples};
 
 impl Play {
     /// This step's presses: the call, then the hum's let-go and press in the order they came.
@@ -25,7 +25,7 @@ impl Play {
                 }
                 let mut answers = Vec::new();
                 self.harmony
-                    .answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
+                    .answer(now, self.body.x, self.body.z, RATE, ANSWERS, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.phase {

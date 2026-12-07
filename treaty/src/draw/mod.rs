@@ -12,10 +12,8 @@ pub use book::{Sheet, alpha, leaf};
 use accord_draw::{Camera, DRIP, Draw, HUM, colour_of};
 use accord_sound::Levels;
 use accord_world::RATE;
+use treaty_play::Source;
 use treaty_play::{Phase, Play};
-
-use crate::shell::{CALL, HUM_SOURCE};
-use crate::voice::{DRIP_SOURCE, THEME_SOURCE};
 
 pub(crate) fn with(c: [f32; 4], a: f32) -> [f32; 4] {
     [c[0], c[1], c[2], (c[3] * a).clamp(0.0, 1.0)]
@@ -41,8 +39,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     }));
     let lay = |p: [f32; 3]| o.lay(p);
     let awake = o.awake(now);
-    let hum_level = levels.get(HUM_SOURCE);
-    let call_level = levels.get(CALL);
+    let hum_level = levels.get(Source::Hum.id());
+    let call_level = levels.get(Source::Call.id());
     let (bx, bz) = (o.body.x, o.body.z);
     let by = o.body.y;
     if o.phase == Phase::Cave {
@@ -93,7 +91,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let glow = if asleep {
             0.35
         } else {
-            (0.6 + 6.0 * levels.get(DRIP_SOURCE) + 4.0 * levels.get(THEME_SOURCE)).min(1.0)
+            (0.6 + 6.0 * levels.get(Source::Drip.id()) + 4.0 * levels.get(Source::Theme.id()))
+                .min(1.0)
         };
         for k in 0..12 {
             let t0 = k as f32 / 12.0 * std::f32::consts::TAU;
@@ -185,7 +184,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let n = 120usize;
         let shown = ((n as f32 * through) as usize).min(n);
         let turn = now as f32 / RATE as f32 * 0.5;
-        let glow = (0.5 + 5.0 * (hum_level + levels.get(DRIP_SOURCE))).min(1.0);
+        let glow = (0.5 + 5.0 * (hum_level + levels.get(Source::Drip.id()))).min(1.0);
         let point = |j: usize| {
             let th = j as f32 / n as f32 * std::f32::consts::TAU;
             [

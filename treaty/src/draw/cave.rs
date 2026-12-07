@@ -6,8 +6,7 @@ use accord_world::RATE;
 use treaty_play::Play;
 
 use super::with;
-use crate::shell::{CALL, HUM_SOURCE};
-use crate::voice::{GROUND_SOURCE, KNOCK_SOURCE};
+use treaty_play::Source;
 
 /// Under the Garden: the water falling from the well, pillars of stone, the ground's A and E round
 /// Hum's feet with his own note between them, and the still pools, each showing the first evening
@@ -43,9 +42,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     }
     // the pillars: black stone, edged in the cave's A and E, which wake on them as the room rings
     // with what Hum sings and calls into it
-    let ground = levels.get(GROUND_SOURCE);
-    let hum = levels.get(HUM_SOURCE);
-    let call = levels.get(CALL);
+    let ground = levels.get(Source::Ground.id());
+    let hum = levels.get(Source::Hum.id());
+    let call = levels.get(Source::Call.id());
     let (bx, bz) = (o.body.x, o.body.z);
     let ring_of = |n: Option<sonido_theory::Note>| n.map_or(0, |n| i32::from(n.cell()));
     let (a_colour, e_colour) = (
@@ -53,7 +52,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         colour_of(ring_of(o.cave_note(1))),
     );
     let stone_light =
-        (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(KNOCK_SOURCE)).min(0.8) * fade;
+        (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(Source::Knock.id())).min(0.8) * fade;
     for p in &c.pillars {
         let (x, z) = (p[0], p[1]);
         solid::stalk(d, [x, 0.0, z], [x, c.pillar_height, z], 1.4, 10, &|p| p);

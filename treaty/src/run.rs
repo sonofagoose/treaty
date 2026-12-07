@@ -11,8 +11,8 @@ use accord_world::{Event, Family, RATE, STEP, What};
 use sonido_theory::Note;
 
 use crate::app::Game;
-use crate::shell::{CALL, HUM_SOURCE};
 use crate::{Args, book, draw, files, script};
+use treaty_play::Source;
 
 fn pack(n: Note) -> u32 {
     u32::from_le_bytes([
@@ -48,10 +48,10 @@ impl Ready {
     fn update(&self, root: Note, day: Note, palette: &Palette) {
         self.root.store(pack(root), Ordering::Relaxed);
         self.day.store(pack(day), Ordering::Relaxed);
-        let hum = palette.hum(0, true, day, HUM_SOURCE);
+        let hum = palette.hum(0, true, day, Source::Hum.id());
         self.hum_note.store(pack(hum.note), Ordering::Relaxed);
         self.hum_gain.store(hum.gain.to_bits(), Ordering::Relaxed);
-        let call = palette.call(0, root, day, CALL);
+        let call = palette.call(0, root, day, Source::Call.id());
         self.call_gain.store(call.gain.to_bits(), Ordering::Relaxed);
     }
 }
@@ -100,7 +100,7 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                             root: unpack(r.root.load(Ordering::Relaxed)),
                             day: unpack(r.day.load(Ordering::Relaxed)),
                             gain: f32::from_bits(r.call_gain.load(Ordering::Relaxed)),
-                            source: CALL,
+                            source: Source::Call.id(),
                         }));
                     }
                     if e.button == Buttons::R2 {
@@ -113,7 +113,7 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                             },
                             family: Family::Tone,
                             voice: 0,
-                            source: HUM_SOURCE,
+                            source: Source::Hum.id(),
                             note: unpack(r.hum_note.load(Ordering::Relaxed)),
                             gain: if e.down {
                                 f32::from_bits(r.hum_gain.load(Ordering::Relaxed))

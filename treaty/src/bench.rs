@@ -5,8 +5,9 @@ use accord_draw::{Draw, hud};
 use accord_plat::{Buttons, Input};
 use accord_sound::{Control, Cue, Message, Palette};
 use accord_world::Content;
+use treaty_play::Source;
 
-use crate::shell::{Numbers, SHELL};
+use crate::shell::Numbers;
 
 /// What a frame of the bench did, for the program to act on.
 pub enum Did {
@@ -46,7 +47,7 @@ impl Bench {
             return Did::Nothing;
         }
         let cue = |control: &mut Control, c: Cue| {
-            control.send(Message::Event(palette.cue(c, now, day, SHELL)));
+            control.send(Message::Event(palette.cue(c, now, day, Source::Shell.id())));
         };
         if input.pressed.has(Buttons::BOTTOM) {
             self.open = false;

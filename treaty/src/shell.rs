@@ -8,12 +8,9 @@ use accord_sound::{Control, Levels, Message, Palette};
 use accord_world::Content;
 use serde::Deserialize;
 use sonido_theory::{Cell, Chord, Key, Note, Ring};
+use treaty_play::Source;
 
 /// The sources the light follows.
-pub const CHORD: u32 = 1;
-pub const CALL: u32 = 2;
-pub const HUM_SOURCE: u32 = 3;
-pub const SHELL: u32 = 4;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -121,7 +118,7 @@ impl Shell {
     /// The chord as a message to the sound.
     pub fn chord_message(&self, palette: &Palette, at: u64) -> Message {
         palette
-            .chord(at, Some(self.chord()), self.day(), CHORD)
+            .chord(at, Some(self.chord()), self.day(), Source::Chord.id())
             .into()
     }
 
@@ -155,17 +152,17 @@ impl Shell {
             if input.pressed.has(Buttons::R1) {
                 control.send(
                     palette
-                        .call(now, self.chord().root, self.day(), CALL)
+                        .call(now, self.chord().root, self.day(), Source::Call.id())
                         .into(),
                 );
                 self.edge(Buttons::R1, true, now);
             }
             if input.pressed.has(Buttons::R2) {
-                control.send(palette.hum(now, true, self.day(), HUM_SOURCE).into());
+                control.send(palette.hum(now, true, self.day(), Source::Hum.id()).into());
                 self.edge(Buttons::R2, true, now);
             }
             if input.released.has(Buttons::R2) {
-                control.send(palette.hum(now, false, self.day(), HUM_SOURCE).into());
+                control.send(palette.hum(now, false, self.day(), Source::Hum.id()).into());
                 self.edge(Buttons::R2, false, now);
             }
         }
@@ -191,7 +188,7 @@ impl Shell {
         hud::wheel(d, centre, r, &[(here, 1.0), (other, self.numbers.under)]);
         let span = (self.numbers.ring_s * accord_world::RATE as f32) as u64;
         self.rings.retain(|&(at, _)| now.saturating_sub(at) < span);
-        let call = levels.get(CALL).min(1.0);
+        let call = levels.get(Source::Call.id()).min(1.0);
         for &(at, cell) in &self.rings {
             let t = now.saturating_sub(at) as f32 / span as f32;
             let mut c = colour_of(hud::root_fifths(cell));
@@ -199,7 +196,7 @@ impl Shell {
             let at_px = hud::cell_centre(centre, r, cell);
             d.ring(at_px, r * 0.15 + self.numbers.ring_px * t, 2.5, c);
         }
-        let hum = levels.get(HUM_SOURCE);
+        let hum = levels.get(Source::Hum.id());
         if self.humming || hum > 0.002 {
             let mut c = HUM;
             c[3] = (0.3 + 8.0 * hum).min(1.0);

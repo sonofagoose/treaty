@@ -5,7 +5,7 @@ use accord_world::harmony::Strike;
 use sonido_theory::{Degree, Key};
 
 use crate::spigot::Stroke;
-use crate::{Hands, Phase, Play, Sound, samples, secs};
+use crate::{Hands, Phase, Play, Sound, Source, samples, secs};
 
 impl Play {
     /// A step in the Garden: the chords, the wheel, dusk, the spigot, Drip, Hum's legs.
@@ -122,7 +122,7 @@ impl Play {
                             note,
                             gain,
                             dull: 0.1,
-                            source: 91,
+                            source: Source::Knock.id(),
                             ring: 0.0,
                         }))
                     }

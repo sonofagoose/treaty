@@ -97,3 +97,43 @@ impl Sound {
         }
     }
 }
+
+/// Every source of sound the game names. A sound's source says what it is: the light follows its
+/// level by it, and the sound finds its voice by it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Source {
+    /// The chord held under.
+    Chord = 1,
+    /// Hum's call, on R1.
+    Call = 2,
+    /// Hum's hum, on R2.
+    Hum = 3,
+    /// The shell's cues.
+    Shell = 4,
+    /// Drip singing.
+    Drip = 5,
+    /// The drops before Drip hangs on.
+    Drop = 6,
+    /// Drip's theme, and his ticks.
+    Theme = 7,
+    /// The spigot's pipe.
+    Pipe = 8,
+    /// Hum landing.
+    Landing = 90,
+    /// A knock: a stroke of the handle out of time, or Hum coming against a solid.
+    Knock = 91,
+    /// The cave's ground.
+    Ground = 94,
+}
+
+impl Source {
+    /// Its number, as the sound and the light take it.
+    #[must_use]
+    pub const fn id(self) -> u32 {
+        self as u32
+    }
+}
+
+/// The things that answer a call are sources numbered from here, one each.
+pub const ANSWERS: u32 = 100;

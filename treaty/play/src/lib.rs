@@ -44,7 +44,7 @@ pub use cave::Yesterday;
 pub use done::Done;
 pub use hands::Hands;
 pub use numbers::{Cave, Evening, Numbers};
-pub use sound::Sound;
+pub use sound::{ANSWERS, Sound, Source};
 
 use accord_world::body::{Body, Legs};
 use accord_world::eye::Follow;

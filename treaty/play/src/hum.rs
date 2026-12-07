@@ -6,7 +6,7 @@ use accord_world::eye::Eye;
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
 
-use crate::{Hands, Phase, Play, Sound, ease, secs};
+use crate::{Hands, Phase, Play, Sound, Source, ease, secs};
 
 /// Hum's body as solids meet it: about as wide as he is drawn, and a metre tall.
 const HUM_BODY: solid::Body = solid::Body {
@@ -58,7 +58,7 @@ impl Play {
                     note: self.place_root(),
                     gain: (came / 40.0).min(0.06),
                     dull: 0.2,
-                    source: 91,
+                    source: Source::Knock.id(),
                     ring: 0.0,
                 }));
             }
@@ -75,7 +75,7 @@ impl Play {
                     .unwrap_or(root),
                 gain: (speed / 60.0).min(0.08),
                 dull: 0.0,
-                source: 90,
+                source: Source::Landing.id(),
                 ring: 0.0,
             }));
         }
@@ -262,7 +262,7 @@ mod tests {
         assert!((dx * dx + dz * dz).sqrt() < 1.4 + 0.42 + 0.3);
         assert!(
             out.iter()
-                .any(|s| matches!(s, Sound::Strike(st) if st.source == 91))
+                .any(|s| matches!(s, Sound::Strike(st) if st.source == Source::Knock.id()))
         );
         // the eye wishes to be behind him, which is inside the pillar: it is not
         o.body.x = p[0];

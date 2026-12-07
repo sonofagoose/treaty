@@ -69,8 +69,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     // the handheld and the marks stand to the right of the spigot, clear of its outline
     let side = [(anchor[0] + w * 0.25).min(w - 70.0), anchor[1]];
     if let Some(c) = shoulder {
-        let bp = if now >= o.origin {
-            o.beat_part(now)
+        let bp = if o.clock.started(now) {
+            o.clock.part(now)
         } else {
             1.0
         };

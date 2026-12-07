@@ -31,7 +31,7 @@ impl Play {
 
     /// Under the Garden Hum walks as the chord under him lets him; Drip sleeps.
     pub(crate) fn cave_walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        self.tick_drip(false, now, out);
+        self.tick_drip(now, out);
         self.walk(hands, now, out);
     }
 
@@ -109,7 +109,7 @@ impl Play {
                         });
                     }
                 }
-                self.tick_drip(false, now, out);
+                self.tick_drip(now, out);
                 self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
                     at: now,

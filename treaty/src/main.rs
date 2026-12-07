@@ -154,7 +154,10 @@ fn main() {
         None
     } else {
         match Play::from_content(&content, 0) {
-            Ok(p) => Some(Box::new(p)),
+            Ok(p) => {
+                log.line(&format!("the clock: {} a minute", p.clock.bpm()));
+                Some(Box::new(p))
+            }
             Err(e) => {
                 log.line(&e);
                 std::process::exit(1);

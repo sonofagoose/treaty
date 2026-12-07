@@ -9,6 +9,7 @@ pub mod content;
 pub mod event;
 pub mod eye;
 pub mod harmony;
+pub mod pulse;
 pub mod solid;
 
 pub use content::Content;

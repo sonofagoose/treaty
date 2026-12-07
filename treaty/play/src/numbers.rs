@@ -48,7 +48,6 @@ pub struct Time {
     pub close: f32,
     pub called: f32,
     pub bar: u32,
-    pub window: f32,
     pub hum_bar: u32,
     pub together: f32,
     pub inside: f32,

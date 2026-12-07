@@ -10,9 +10,11 @@ use crate::{Hands, Phase, Play};
 /// measurements on the handheld with no one at the buttons.
 pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
     let mut h = Hands::default();
+    // on the beat: the step whose span holds it (a beat need not fall on a step's first sample)
     let beat_near = |o: &Play| {
-        let (_, off) = o.nearest_beat(now);
-        off < 0.5 * 800.0 / RATE as f32
+        let (k, _) = o.clock.nearest(now);
+        let at = o.clock.at(k);
+        at >= now && at < now + u64::from(accord_world::STEP)
     };
     match o.phase {
         Phase::Walk => {
@@ -48,7 +50,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         Phase::Garden => {
             // work the pipe on the beat: amens (lift, then home on a beat) up its ladder, then the
             // last stroke: lean, hum, step home, let go on the one; then follow the water
-            let (k, _) = o.nearest_beat(now);
+            let (k, _) = o.clock.nearest(now);
             let on = beat_near(o);
             let s = &o.spigot;
             let cell = o.harmony.cell;
@@ -121,4 +123,47 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         _ => {}
     }
     h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::play;
+
+    #[test]
+    fn the_bot_plays_both_evenings_through_at_96() {
+        let mut o = play();
+        assert_eq!(o.clock.bpm(), 96);
+        let mut seen = Vec::new();
+        let mut out = Vec::new();
+        let mut pending = Hands::default();
+        for step in 0..15_000u64 {
+            let now = step * 800;
+            let h = pending.then(hands(&o, now, step));
+            o.step(&h, now, &mut out);
+            pending = h.held();
+            if seen.last() != Some(&o.phase) {
+                seen.push(o.phase);
+            }
+            if o.second && o.cave_since > 0 && o.phase == Phase::Garden {
+                break;
+            }
+        }
+        for p in [
+            Phase::Inside,
+            Phase::Garden,
+            Phase::Lie,
+            Phase::Song,
+            Phase::Cave,
+            Phase::Ascend,
+        ] {
+            assert!(seen.contains(&p), "never reached {p:?}: {seen:?}");
+        }
+        assert!(o.spigot.flowing, "the third was found");
+        assert_eq!(
+            o.phase,
+            Phase::Garden,
+            "and back up from the cave: {seen:?}"
+        );
+    }
 }

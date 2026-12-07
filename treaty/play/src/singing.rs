@@ -8,7 +8,6 @@ use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples};
 impl Play {
     /// This step's presses: the call, then the hum's let-go and press in the order they came.
     pub(crate) fn take_hands(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        let tm = self.n.time;
         // the hands: a call rings whenever Hum is awake; a hum is his own
         if self.phase != Phase::Dark && hands.call {
             self.done.calls += 1;
@@ -49,7 +48,7 @@ impl Play {
         if self.phase == Phase::Bar
             && let Some(b) = self.last_beat
         {
-            let next = self.origin + (b + 1) * self.beat + samples(tm.window);
+            let next = self.clock.at(b + 1) + samples(self.window());
             if now > next {
                 self.count = 0;
                 self.last_beat = None;
@@ -59,7 +58,6 @@ impl Play {
 
     /// R2 went down: Hum hums, and the hum is judged where it came in, as a singer's entrance is.
     pub(crate) fn hum_press(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        let tm = self.n.time;
         self.done.hums += 1;
         if self.phase == Phase::Cave {
             self.done.hummed_under = true;
@@ -70,10 +68,10 @@ impl Play {
         self.humming = true;
         self.hum_since = now;
         let press = hands.hum_at.unwrap_or(now);
-        let (k, off) = self.nearest_beat(press);
-        let after = (press.saturating_sub(self.origin)).div_ceil(self.beat.max(1));
+        let (k, off) = self.clock.nearest(press);
+        let after = self.clock.at_or_after(press);
         if self.phase == Phase::AskHum {
-            if press >= self.origin && off <= tm.window {
+            if self.clock.started(press) && off <= self.window() {
                 // in on his beat: Drip sings with him at once, and they are in
                 self.join(k, press, now, out);
             } else {
@@ -84,7 +82,7 @@ impl Play {
             }
         } else if self.phase == Phase::Garden && self.at_last_stroke() {
             // at the pipe's last rung, coming in on a drop brings Drip in a fifth above
-            if press >= self.origin && off <= self.spigot.n.window {
+            if self.clock.started(press) && off <= self.window() {
                 self.drip_joins(k, press, out);
             } else {
                 self.hum_bar_from = Some(after);
@@ -119,7 +117,7 @@ impl Play {
         let home = Key::C.chord(Degree::Tonic);
         self.harmony.cell = sonido_theory::Cell::major(0);
         out.push(Sound::Chord {
-            at: (self.origin + k * self.beat).max(at),
+            at: self.clock.at(k).max(at),
             chord: Some(home),
         });
         self.go(Phase::Inside, now);
@@ -137,8 +135,8 @@ impl Play {
     }
 
     pub(crate) fn count_call(&mut self, now: u64) {
-        let (k, off) = self.nearest_beat(now);
-        if off > self.n.time.window || self.last_beat == Some(k) {
+        let (k, off) = self.clock.nearest(now);
+        if off > self.window() || self.last_beat == Some(k) {
             return;
         }
         self.count = if self.last_beat.is_some_and(|b| b + 1 == k) {
@@ -147,7 +145,7 @@ impl Play {
             1
         };
         if self.count == 1 {
-            self.bar_one = k % 4;
+            self.clock.set_one(k);
         }
         self.last_beat = Some(k);
     }
@@ -157,13 +155,14 @@ impl Play {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use accord_world::pulse::Clock;
 
     #[test]
     fn a_hum_already_sounding_at_the_last_rung_brings_drip_in_after_a_bar() {
         let mut o = at_the_last_stroke();
         o.humming = true;
         let mut out = Vec::new();
-        let mut now = 20 * o.beat;
+        let mut now = 20 * o.clock.beat();
         while !o.drip_singing {
             now += 800;
             o.step(
@@ -175,7 +174,7 @@ mod tests {
                 &mut out,
             );
             assert!(
-                now < 30 * o.beat,
+                now < 30 * o.clock.beat(),
                 "Drip never came to a hum held at the pipe"
             );
         }
@@ -186,7 +185,7 @@ mod tests {
         // in on a drop at the last rung: Drip joins
         let mut o = at_the_last_stroke();
         let mut out = Vec::new();
-        let beat = 20 * o.beat;
+        let beat = 20 * o.clock.beat();
         o.step(
             &Hands {
                 hum_down: true,
@@ -228,7 +227,7 @@ mod tests {
                 hum_held: true,
                 ..Hands::default()
             },
-            beat + o.beat + 100,
+            beat + o.clock.beat() + 100,
             &mut out,
         );
         assert!(o.drip_singing);
@@ -238,7 +237,7 @@ mod tests {
                 hum_held: true,
                 ..Hands::default()
             },
-            beat + o.beat + 900,
+            beat + o.clock.beat() + 900,
             &mut out,
         );
         assert!(o.spigot.flowing, "leaned, Drip in, home: the water");
@@ -249,9 +248,9 @@ mod tests {
     fn a_tap_on_his_beat_still_sings_them_in_and_a_regrasp_keeps_the_hum() {
         let mut o = play();
         o.phase = Phase::AskHum;
-        o.origin = 0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         let mut out = Vec::new();
-        let beat = 12 * o.beat;
+        let beat = 12 * o.clock.beat();
         o.step(
             &Hands {
                 hum_down: true,
@@ -279,14 +278,14 @@ mod tests {
         // a let-go and a fresh press in one step, R2 held after: still humming
         let mut o = play();
         o.phase = Phase::AskHum;
-        o.origin = 0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         o.step(
             &Hands {
                 hum_down: true,
                 hum_held: true,
                 ..Hands::default()
             },
-            beat + o.beat / 2,
+            beat + o.clock.beat() / 2,
             &mut out,
         );
         assert_eq!(o.phase, Phase::Humming);
@@ -297,7 +296,7 @@ mod tests {
                 hum_held: true,
                 ..Hands::default()
             },
-            beat + o.beat + 100,
+            beat + o.clock.beat() + 100,
             &mut out,
         );
         assert!(o.humming, "let go and pressed again: humming");
@@ -312,10 +311,10 @@ mod tests {
     fn a_hum_held_off_the_beat_is_joined_by_drip_after_a_bar() {
         let mut o = play();
         o.phase = Phase::AskHum;
-        o.origin = 0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         let mut out = Vec::new();
         // pressed half a beat off, and held
-        let mut now = 10 * o.beat + o.beat / 2;
+        let mut now = 10 * o.clock.beat() + o.clock.beat() / 2;
         o.step(
             &Hands {
                 hum_down: true,
@@ -328,7 +327,7 @@ mod tests {
         while o.phase == Phase::Humming {
             now += 800;
             o.step(&Hands::default(), now, &mut out);
-            assert!(now < 20 * o.beat, "Drip never came");
+            assert!(now < 20 * o.clock.beat(), "Drip never came");
         }
         assert_eq!(o.phase, Phase::Inside);
         assert!(o.drip_singing);
@@ -336,15 +335,15 @@ mod tests {
         // beat, is in
         let mut o = play();
         o.phase = Phase::AskHum;
-        o.origin = 0;
-        let beat = 12 * o.beat;
+        o.clock = Clock::new(o.clock.bpm(), 0);
+        let beat = 12 * o.clock.beat();
         o.step(
             &Hands {
                 hum_down: true,
                 hum_at: Some(beat + 200),
                 ..Hands::default()
             },
-            beat + o.beat / 3,
+            beat + o.clock.beat() / 3,
             &mut out,
         );
         assert_eq!(
@@ -358,12 +357,12 @@ mod tests {
     fn a_call_a_little_off_drips_beat_still_counts_and_the_marks_show_it() {
         let mut o = play();
         o.phase = Phase::Bar;
-        o.origin = 0;
-        let late = (o.n.time.window * 0.75 * RATE as f32) as u64;
+        o.clock = Clock::new(o.clock.bpm(), 0);
+        let late = (o.window() * 0.75 * RATE as f32) as u64;
         let mut out = Vec::new();
         for k in 1..=4u64 {
             // a little after each beat, as a person's thumb comes
-            let at = k * o.beat + late;
+            let at = k * o.clock.beat() + late;
             o.step(
                 &Hands {
                     call: true,

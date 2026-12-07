@@ -72,12 +72,10 @@ impl Play {
         }
         // at the last rung, humming through a bar off the beat, Drip comes in anyway; a hum that
         // was already sounding when Hum came to the spot is counted from there
-        if self.humming && !self.drip_singing && self.at_last_stroke() && now >= self.origin {
-            let k0 = *self
-                .hum_bar_from
-                .get_or_insert((now - self.origin) / self.beat.max(1) + 1);
+        if self.humming && !self.drip_singing && self.at_last_stroke() && self.clock.started(now) {
+            let k0 = *self.hum_bar_from.get_or_insert(self.clock.next(now));
             let k = k0 + u64::from(tm.hum_bar.max(1));
-            let on = self.origin + k * self.beat;
+            let on = self.clock.at(k);
             if now >= on {
                 self.drip_joins(k, on, out);
             }
@@ -94,9 +92,8 @@ impl Play {
         }
         // the spigot, worked with the chords
         let near = self.near_spigot();
-        let away = Key::C.chord_degree(self.harmony.cell) != Some(Degree::Tonic);
         {
-            let (_, off) = self.nearest_beat(now);
+            let (_, off) = self.clock.nearest(now);
             let mut said = Vec::new();
             self.spigot.step(
                 Stroke {
@@ -106,6 +103,7 @@ impl Play {
                     joined: self.drip_singing,
                     now,
                     beat_off: off,
+                    window: self.window(),
                     day: self.day,
                 },
                 &mut said,
@@ -136,17 +134,14 @@ impl Play {
                         // the voices' fifth and the pipe's third ring a beat as a major chord,
                         // then Drip lets go: his part in the stroke is done
                         if self.drip_singing {
-                            self.drip_lets_go(at + self.beat, out);
+                            self.drip_lets_go(at + self.clock.beat(), out);
                         }
                     }
                 }
             }
         }
-        // Drip sleeps while things are simple. At the spigot, while its handle is worked away
-        // from home, he wakes and ticks the beat a stroke comes home on; he ticks while he
-        // sings with Hum too. He is the only metronome.
-        let awake = (near && away && !self.spigot.flowing) || self.drip_singing;
-        self.tick_drip(awake, now, out);
+        // Drip, the only metronome, awake or asleep as drip.rs says
+        self.tick_drip(now, out);
         self.walk(hands, now, out);
     }
 

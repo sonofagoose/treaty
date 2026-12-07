@@ -1,0 +1,10 @@
+# The beat (accord_world::pulse). The tempo is free and never comes from pitch; Drip is the only
+# metronome. Morgan, 2026-12-07: "96 is good default tempo." (HELD.md). Every number is for the
+# bench.
+
+default_bpm = 96           # the tempo a game starts at, beats a minute
+min_bpm = 60               # the slowest a tempo may be
+max_bpm = 160              # and the fastest
+window_beat_frac = 0.28    # a press this part of a beat from it is on the beat (0.175 s at 96),
+window_floor_s = 0.11      # but never nearer than this (160 a minute),
+window_ceil_s = 0.20       # nor farther than this (60 a minute)

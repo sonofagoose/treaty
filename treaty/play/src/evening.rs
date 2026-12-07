@@ -42,7 +42,7 @@ impl Play {
     /// The bar of the song playing now, if it is playing.
     pub fn song_bar(&self, now: u64) -> Option<u64> {
         (matches!(self.phase, Phase::Song) && now >= self.song_from)
-            .then(|| (now - self.song_from) / (4 * self.beat))
+            .then(|| (now - self.song_from) / (4 * self.clock.beat()))
     }
 
     /// The day's chords as eight bars: the chords he played, in order, spread over the bars, and
@@ -79,12 +79,12 @@ impl Play {
             }
             Phase::Island if t >= self.evening.arrive => {
                 // the song begins on the next one
-                let k = (now.saturating_sub(self.origin)) / self.beat + 1;
-                self.song_from = self.origin + k.div_ceil(4) * 4 * self.beat;
+                let k = self.clock.next(now);
+                self.song_from = self.clock.at(k.div_ceil(4) * 4);
                 let bars = self.evening.bars.max(1) as u64;
                 let chords = self.song_chords();
                 for b in 0..bars {
-                    let at = self.song_from + b * 4 * self.beat;
+                    let at = self.song_from + b * 4 * self.clock.beat();
                     let cell = chords[b as usize];
                     let chord = Key::C.chord_on(cell);
                     out.push(Sound::Chord {
@@ -98,20 +98,21 @@ impl Play {
                     out.push(Sound::DripTick { at, one: true });
                     for beat in 1..4 {
                         out.push(Sound::DripTick {
-                            at: at + beat * self.beat,
+                            at: at + beat * self.clock.beat(),
                             one: false,
                         });
                     }
                 }
                 out.push(Sound::Chord {
-                    at: self.song_from + bars * 4 * self.beat + 2 * self.beat,
+                    at: self.song_from + (bars * 4 + 2) * self.clock.beat(),
                     chord: None,
                 });
                 self.go(Phase::Song, now);
             }
             Phase::Song
                 if now
-                    >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat =>
+                    >= self.song_from
+                        + (self.evening.bars.max(1) as u64 * 4 + 2) * self.clock.beat() =>
             {
                 self.go(Phase::Night, now)
             }
@@ -126,13 +127,14 @@ mod tests {
     use super::*;
     use crate::Hands;
     use crate::testing::*;
+    use accord_world::pulse::Clock;
 
     #[test]
     fn lying_down_in_the_pool_lets_drip_go() {
         let mut o = play();
         o.phase = Phase::Garden;
         o.stand = 1.0;
-        o.origin = 0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         o.spigot.flowing = true;
         o.humming = true;
         o.drip_singing = true;
@@ -145,7 +147,7 @@ mod tests {
                 hum_held: true,
                 ..Hands::default()
             },
-            50 * o.beat,
+            50 * o.clock.beat(),
             &mut out,
         );
         assert_eq!(o.phase, Phase::Lie);

@@ -1,6 +1,8 @@
 //! Drip: when he sings with Hum, when he ticks, where he is. He is the only metronome there is:
 //! nothing else in the play ticks.
 
+use sonido_theory::{Degree, Key};
+
 use crate::{Phase, Play, Sound, secs};
 
 impl Play {
@@ -9,7 +11,7 @@ impl Play {
         out.push(Sound::Drip { at, on: true });
         self.drip_singing = true;
         self.joined_at = at;
-        self.bar_one = k % 4;
+        self.clock.set_one(k);
         self.hum_bar_from = None;
     }
 
@@ -19,12 +21,25 @@ impl Play {
         self.drip_singing = false;
     }
 
-    /// Drip ticking the beat while he is `awake`, each tick sent half a beat ahead; asleep, silent.
-    /// The only metronome there is.
-    pub(crate) fn tick_drip(&mut self, awake: bool, now: u64, out: &mut Vec<Sound>) {
+    /// Whether Drip is awake to tick. He sleeps while things are simple: in the Garden he wakes at
+    /// the spigot while its handle is worked away from home, ticking the beat a stroke comes home
+    /// on, and while he sings with Hum. Everywhere else he sleeps.
+    #[must_use]
+    pub fn drip_wakes(&self) -> bool {
+        if self.phase != Phase::Garden {
+            return false;
+        }
+        let away = Key::C.chord_degree(self.harmony.cell) != Some(Degree::Tonic);
+        (self.near_spigot() && away && !self.spigot.flowing) || self.drip_singing
+    }
+
+    /// Drip ticking the beat while he wakes, each tick sent half a beat ahead; asleep, silent. The
+    /// only metronome there is.
+    pub(crate) fn tick_drip(&mut self, now: u64, out: &mut Vec<Sound>) {
+        let awake = self.drip_wakes();
         if awake && !self.drip_awake {
             // he wakes on the next beat
-            self.drip_next = now.saturating_sub(self.origin) / self.beat.max(1) + 1;
+            self.drip_next = self.clock.next(now);
         }
         self.drip_awake = awake;
         if !awake {
@@ -32,14 +47,14 @@ impl Play {
         }
         // a tick more than a beat gone (the world was waiting) is passed over, not sounded late
         loop {
-            let at = self.origin + self.drip_next * self.beat;
-            if at > now + self.beat / 2 {
+            let at = self.clock.at(self.drip_next);
+            if at > now + self.clock.beat() / 2 {
                 break;
             }
-            if at + self.beat >= now {
+            if at + self.clock.beat() >= now {
                 out.push(Sound::DripTick {
                     at,
-                    one: self.is_one(self.drip_next),
+                    one: self.clock.is_one(self.drip_next),
                 });
                 self.drip_ticked = at;
             }
@@ -64,13 +79,13 @@ impl Play {
                 | Phase::Inside
         ) {
             if self.next_theme == 0 {
-                self.next_theme = (now.saturating_sub(self.origin)) / self.beat + 1;
+                self.next_theme = self.clock.next(now);
             }
-            while self.origin + self.next_theme * self.beat <= now + self.beat / 2 {
-                let at = self.origin + self.next_theme * self.beat;
+            while self.clock.at(self.next_theme) <= now + self.clock.beat() / 2 {
+                let at = self.clock.at(self.next_theme);
                 out.push(Sound::Theme {
                     at,
-                    one: (self.next_theme + 4 - self.bar_one % 4).is_multiple_of(4),
+                    one: self.clock.is_one(self.next_theme),
                 });
                 self.next_theme += 1;
             }
@@ -84,7 +99,7 @@ impl Play {
         if !self.drip_singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
             return 0.0;
         }
-        (now.saturating_sub(self.joined_at) as f32 / (self.beat as f32 * 0.5).max(1.0))
+        (now.saturating_sub(self.joined_at) as f32 / (self.clock.beat() as f32 * 0.5).max(1.0))
             .clamp(0.0, 1.0)
     }
 
@@ -117,6 +132,7 @@ mod tests {
     use super::*;
     use crate::Hands;
     use crate::testing::*;
+    use accord_world::pulse::Clock;
 
     #[test]
     fn at_the_spigot_away_from_home_drip_ticks_every_beat_and_sleeps_at_home() {
@@ -124,18 +140,18 @@ mod tests {
             let mut o = play();
             o.phase = Phase::Garden;
             o.stand = 1.0;
-            o.origin = 0;
+            o.clock = Clock::new(o.clock.bpm(), 0);
             let f = o.foot();
             o.body.x = f[0] + metres_off;
             o.body.z = f[2];
             o.harmony.cell = cell;
             let mut out = Vec::new();
             let mut now = 0;
-            while now < 20 * o.beat {
+            while now < 20 * o.clock.beat() {
                 o.step(&Hands::default(), now, &mut out);
                 now += 800;
             }
-            let (from, to) = (6 * o.beat, 18 * o.beat);
+            let (from, to) = (6 * o.clock.beat(), 18 * o.clock.beat());
             let ticks: Vec<u64> = out
                 .iter()
                 .filter_map(|s| match s {
@@ -144,7 +160,7 @@ mod tests {
                 })
                 .collect();
             // never two on one beat, and every one on a beat
-            assert!(ticks.iter().all(|at| at % o.beat == 0), "{ticks:?}");
+            assert!(ticks.iter().all(|at| at % o.clock.beat() == 0), "{ticks:?}");
             ticks.len()
         };
         assert_eq!(

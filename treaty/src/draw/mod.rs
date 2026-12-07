@@ -55,7 +55,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     if o.drip_shown() {
         let p = o.drip(now);
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
-            1.0 + 0.45 * (-o.beat_part(now) * 7.0).exp()
+            1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
         } else if o.phase == Phase::Garden {
             if o.drip_awake && now >= o.drip_ticked {
                 1.0 + 0.5 * (-((now - o.drip_ticked) as f32 / RATE as f32) * 9.0).exp()
@@ -74,10 +74,10 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // the drops rippled when they landed, wider on the one of the bar Hum is making
         let asking = asking(o.phase);
         let r = if asking { 0.45 } else { 0.3 } * pulse * (0.6 + 0.4 * swell);
-        if asking && now >= o.origin {
-            let bp = o.beat_part(now);
-            let k = (now - o.origin) / o.beat.max(1);
-            let one = o.is_one(k);
+        if asking && o.clock.started(now) {
+            let bp = o.clock.part(now);
+            let k = o.clock.index(now);
+            let one = o.clock.is_one(k);
             let at = lay(p);
             let grow = if one { 3.2 } else { 2.2 };
             d.ground_ring(
@@ -230,7 +230,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     if let Some(b) = o.song_bar(now) {
         let chords = o.song_chords();
         let bar = (b as usize).min(chords.len() - 1);
-        let into = ((now - o.origin) % (4 * o.beat)) as f32 / (4 * o.beat) as f32;
+        let into = (o.clock.position(now).rem_euclid(4.0) / 4.0) as f32;
         let root = i32::from(sonido_theory::Key::C.chord_on(chords[bar]).root.cell());
         d.ground_ring(
             [island[0], 0.05, island[1]],

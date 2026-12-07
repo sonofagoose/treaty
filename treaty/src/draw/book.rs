@@ -3,7 +3,6 @@
 
 use accord_draw::hud::{self, Control};
 use accord_draw::{DRIP, Draw, HUM, colour_of};
-use accord_world::RATE;
 use sonido_theory::{Key, Ring};
 use treaty_play::Play;
 use treaty_play::done as book;
@@ -25,7 +24,7 @@ pub fn leaf(d: &mut Draw, o: &Play, l: Leaf, t: f32, names: bool, whole: Option<
     ] {
         d.line(s.at(a.0, a.1), s.at(b.0, b.1), s.k * 1.2, edge);
     }
-    let beat_s = o.beat as f32 / RATE as f32;
+    let beat_s = o.clock.beat_s();
     match l {
         Leaf::Hands(p) => {
             let whole = whole.unwrap_or(if book::learned(o, p) { 1.0 } else { 0.55 });

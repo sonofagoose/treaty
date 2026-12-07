@@ -1,17 +1,19 @@
 //! The opening, from the dark to the page standing: the drops before Drip hangs on, the frame
 //! closing on him, and the scene's beats.
 
+use accord_world::pulse::Clock;
+
 use crate::{Drop, Phase, Play, RATE, Sound, ease, samples};
 
 impl Play {
     /// The drops: one to a beat, from the mouth, landing on the beat, until Drip hangs at the lip.
     pub(crate) fn drops(&mut self, now: u64, out: &mut Vec<Sound>) {
         if matches!(self.phase, Phase::Walk) {
-            while self.origin + self.next_drop * self.beat <= now + self.beat {
-                let lands = self.origin + self.next_drop * self.beat;
+            while self.clock.at(self.next_drop) <= now + self.clock.beat() {
+                let lands = self.clock.at(self.next_drop);
                 let one = self.next_drop.is_multiple_of(4);
                 self.drops.push(Drop {
-                    born: lands - self.beat,
+                    born: lands - self.clock.beat(),
                     lands,
                     one,
                 });
@@ -44,7 +46,7 @@ impl Play {
         match self.phase {
             Phase::Dark if t >= tm.dark => self.go(Phase::Wake, now),
             Phase::Wake if t >= tm.wake => {
-                self.origin = now + samples(tm.first_drop);
+                self.clock = Clock::new(self.clock.bpm(), now + samples(tm.first_drop));
                 self.next_drop = 0;
                 self.go(Phase::Walk, now);
             }
@@ -53,7 +55,7 @@ impl Play {
                 let (dx, dz) = (self.body.x - m[0], self.body.z - m[2]);
                 if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within
                     && self.body.speed < 0.5
-                    && now > self.origin
+                    && now > self.clock.at(0)
                 {
                     self.go(Phase::Hang, now);
                 }
@@ -76,12 +78,12 @@ impl Play {
             // a bar hummed together lands on its own, on the beat after it: the home chord blooms
             // held through a bar off his beat, Drip comes to him on the beat after it
             Phase::Humming
-                if self.hum_bar_from.is_some_and(|k0| {
-                    now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat
-                }) =>
+                if self
+                    .hum_bar_from
+                    .is_some_and(|k0| now >= self.clock.at(k0 + u64::from(tm.hum_bar.max(1)))) =>
             {
                 let k = self.hum_bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
-                let on = self.origin + k * self.beat;
+                let on = self.clock.at(k);
                 self.join(k, on, now, out);
             }
             // the harmony first, a breath of it; then "Oh, you're in."; then the page stands
@@ -183,10 +185,10 @@ mod tests {
         }
         // four calls on four beats in a row
         for _ in 0..4 {
-            let (k, _) = o.nearest_beat(now);
-            let mut target = o.origin + (k + 1) * o.beat;
+            let (k, _) = o.clock.nearest(now);
+            let mut target = o.clock.at(k + 1);
             while target <= now {
-                target += o.beat;
+                target += o.clock.beat();
             }
             while now + 800 <= target {
                 step(&mut o, Hands::default(), &mut out, &mut now);
@@ -203,8 +205,8 @@ mod tests {
         }
         assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
         // half a beat off his beat: Hum hums alone, and letting go, Drip asks again
-        let (k, _) = o.nearest_beat(now);
-        let off = o.origin + (k + 1) * o.beat + o.beat / 2;
+        let (k, _) = o.clock.nearest(now);
+        let off = o.clock.at(k + 1) + o.clock.beat() / 2;
         while now + 800 <= off {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
@@ -230,10 +232,10 @@ mod tests {
         );
         assert_eq!(o.phase, Phase::AskHum);
         // in on his beat
-        let (k, _) = o.nearest_beat(now);
-        let mut on = o.origin + (k + 1) * o.beat;
+        let (k, _) = o.clock.nearest(now);
+        let mut on = o.clock.at(k + 1);
         while on <= now {
-            on += o.beat;
+            on += o.clock.beat();
         }
         while now + 800 <= on {
             step(&mut o, Hands::default(), &mut out, &mut now);

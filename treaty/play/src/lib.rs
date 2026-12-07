@@ -49,8 +49,9 @@ pub use sound::{ANSWERS, Sound, Source};
 use accord_world::body::{Body, Legs};
 use accord_world::eye::Follow;
 use accord_world::harmony::Harmony;
+use accord_world::pulse::{Clock, PulseNumbers};
 use accord_world::{Content, RATE};
-use sonido_theory::{Note, REFERENCE_C_HZ, pulse};
+use sonido_theory::Note;
 
 use crate::spigot::Spigot;
 
@@ -110,9 +111,12 @@ pub struct Play {
     pub phase: Phase,
     /// The sample the phase began on.
     pub since: u64,
-    /// Samples in a beat of the day's pulse, and the sample of beat nought.
-    pub beat: u64,
-    pub origin: u64,
+    /// The beat: Drip's, the only one there is.
+    pub clock: Clock,
+    /// The beat's numbers.
+    pub pulse: PulseNumbers,
+    /// The last step's first sample.
+    now: u64,
     pub drops: Vec<Drop>,
     next_drop: u64,
     next_theme: u64,
@@ -122,8 +126,6 @@ pub struct Play {
     pub count: u32,
     last_beat: Option<u64>,
     hum_since: u64,
-    /// Which beat of every four is the one of the bar Hum is making: Drip's accent follows him.
-    bar_one: u64,
     /// The first beat of the bar Hum and Drip are humming together.
     hum_bar_from: Option<u64>,
     /// "Oh, you're in." has been said.
@@ -210,17 +212,17 @@ impl Play {
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
+        let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;
-        let per_minute = pulse::of(day, REFERENCE_C_HZ);
-        let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
         Ok(Play {
             n,
             legs,
             body: Body::default(),
             phase: Phase::Dark,
             since: now,
-            beat,
-            origin: now,
+            clock: Clock::new(pulse.default_bpm, now),
+            pulse,
+            now,
             drops: Vec::new(),
             next_drop: 0,
             next_theme: 0,
@@ -228,7 +230,6 @@ impl Play {
             count: 0,
             last_beat: None,
             hum_since: 0,
-            bar_one: 0,
             hum_bar_from: None,
             drip_singing: false,
             joined_at: 0,
@@ -266,6 +267,13 @@ impl Play {
     /// New content while the game runs: every part's numbers again, its state kept. A part whose
     /// numbers do not read keeps its old ones.
     pub fn renew(&mut self, c: &Content) {
+        if let Ok(p) = PulseNumbers::from_content(c) {
+            // the bench changed the tempo: the beat keeps its place and goes on at the new one
+            if p.default_bpm != self.pulse.default_bpm {
+                self.clock.retime(self.now, p.default_bpm);
+            }
+            self.pulse = p;
+        }
         if let Ok(n) = Numbers::from_content(c) {
             self.n = n;
         }
@@ -291,11 +299,6 @@ impl Play {
         } else {
             self.day
         }
-    }
-
-    /// The beats a minute of the day's pulse.
-    pub fn per_minute(&self) -> f32 {
-        RATE as f32 * 60.0 / self.beat as f32
     }
 
     fn go(&mut self, phase: Phase, now: u64) {
@@ -327,22 +330,10 @@ impl Play {
         };
     }
 
-    /// The nearest beat to `now`, and how far from it in seconds.
-    pub fn nearest_beat(&self, now: u64) -> (u64, f32) {
-        if now < self.origin {
-            return (0, secs(self.origin - now));
-        }
-        let k = (now - self.origin + self.beat / 2) / self.beat;
-        let at = self.origin + k * self.beat;
-        (k, secs(at.abs_diff(now)))
-    }
-
-    /// How far into the beat `now` is, 0 to 1.
-    pub fn beat_part(&self, now: u64) -> f32 {
-        if now < self.origin {
-            return 0.0;
-        }
-        ((now - self.origin) % self.beat) as f32 / self.beat as f32
+    /// How near a beat a press is on it, in seconds, at the tempo now.
+    #[must_use]
+    pub fn window(&self) -> f32 {
+        self.clock.window_s(&self.pulse)
     }
 
     /// Where the spigot stands.
@@ -368,6 +359,7 @@ impl Play {
 
     /// One step, `now` being its first sample. Each part takes its turn in this order.
     pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        self.now = now;
         let t = secs(now.saturating_sub(self.since));
         // the hands: a call rings whenever Hum is awake; a hum is his own
         self.take_hands(hands, now, out);
@@ -429,12 +421,6 @@ impl Play {
             .unwrap_or(self.day)
     }
 
-    /// Whether the beat `k` (counted from the origin) is the one of the bar Hum is making.
-    #[must_use]
-    pub fn is_one(&self, k: u64) -> bool {
-        (k + 4 - self.bar_one % 4).is_multiple_of(4)
-    }
-
     /// How awake Hum's light is, 0 to 1.
     pub fn awake(&self, now: u64) -> f32 {
         match self.phase {
@@ -460,7 +446,7 @@ pub(crate) mod testing {
         let mut o = play();
         o.phase = Phase::Garden;
         o.stand = 1.0;
-        o.origin = 0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         o.spigot.rung = o.spigot.n.ladder.len() - 1;
         let f = o.foot();
         o.body.x = f[0] + 3.0;

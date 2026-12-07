@@ -25,7 +25,6 @@ use accord_world::Content;
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
     pub near: f32,
-    pub window: f32,
     pub climb: u32,
     pub pipe: [u32; 2],
     pub gain: f32,
@@ -48,7 +47,8 @@ impl Numbers {
 
 /// What a step of the spigot finds: whether Hum is near enough to work it; the chord's place in the
 /// day before and after the step; whether Drip sings with Hum (he came in on the beat); the step's
-/// first sample and how far it is from the nearest beat, in seconds; and the day's note.
+/// first sample, how far it is from the nearest beat and how near is in time, in seconds; and the
+/// day's note.
 #[derive(Clone, Copy, Debug)]
 pub struct Stroke {
     pub near: bool,
@@ -57,6 +57,8 @@ pub struct Stroke {
     pub joined: bool,
     pub now: u64,
     pub beat_off: f32,
+    /// How near a beat a stroke is in time, in seconds.
+    pub window: f32,
     pub day: Note,
 }
 
@@ -125,6 +127,7 @@ impl Spigot {
             joined,
             now,
             beat_off,
+            window,
             day,
         } = stroke;
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
@@ -195,7 +198,7 @@ impl Spigot {
         } else if now_degree == Some(Degree::Tonic) && self.raised {
             // an amen: one stroke
             self.raised = false;
-            let in_time = beat_off <= self.n.window;
+            let in_time = beat_off <= window;
             if in_time {
                 self.strokes += 1;
                 self.groove = (self.groove + 1.0 / self.n.groove_strokes.max(1) as f32).min(1.0);
@@ -244,6 +247,7 @@ mod tests {
                 now_degree: Some(Degree::Subdominant),
                 joined: false,
                 now: 0,
+                window: 0.175,
                 beat_off: 0.5,
                 day: Note::C,
             },
@@ -256,6 +260,7 @@ mod tests {
                 now_degree: Some(Degree::Tonic),
                 joined: false,
                 now: 0,
+                window: 0.175,
                 beat_off: off,
                 day: Note::C,
             },
@@ -311,6 +316,7 @@ mod tests {
                 now_degree: Some(Degree::Dominant),
                 joined: false,
                 now: 0,
+                window: 0.175,
                 beat_off: 0.5,
                 day: d,
             },
@@ -323,6 +329,7 @@ mod tests {
                 now_degree: Some(Degree::Tonic),
                 joined: false,
                 now: 0,
+                window: 0.175,
                 beat_off: 0.02,
                 day: d,
             },
@@ -338,6 +345,7 @@ mod tests {
                 now_degree: Some(Degree::Dominant),
                 joined: true,
                 now: 0,
+                window: 0.175,
                 beat_off: 0.5,
                 day: d,
             },
@@ -350,6 +358,7 @@ mod tests {
                 now_degree: Some(Degree::Tonic),
                 joined: true,
                 now: 0,
+                window: 0.175,
                 beat_off: 0.4,
                 day: d,
             },

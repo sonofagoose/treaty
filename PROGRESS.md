@@ -4,16 +4,20 @@ Where the build stands, so a new session can pick it up. Newest first.
 
 ## Now (2026-12-06)
 
-**On the black: A1, A2, and both evenings.** Pick "Treaty" in the console's apps; it opens
-with his opening and goes on into the evening. (A1's wheel alone is `--shell`; the bench is Start.)
+**On the black: A1, A2, and all of A3, for his hands.** Pick "Treaty" in the console's apps; it
+opens
+with his opening and goes on into both evenings. Start opens the songbook and Select the bench (the
+bench was on Start in A1); the world waits while either is open. Select and Start held together
+quit.
+(A1's wheel alone is `--shell`, where Start is still the bench.)
 
 - **A2, his opening,** beat by beat as he told it (`material/the-opening.md`). Drip's hello and his
   asking for help are Morgan's to write (`content/opening.toml`).
 - **A3, the first evening:**
   - the Garden: L1 and L2 step the chord, the D-pad goes under and back, R1 held is the whole wheel
     (point with the right stick, let go to go there); Hum's body is the chord's (the lift leaps,
-    the lean runs, home lands); B jumps; what is in the chord wakes; a call travels at the speed
-    of sound and each aster answers as it arrives;
+    the lean runs, home lands); the bottom face jumps; what is in the chord wakes; a call travels at
+    the speed of sound and each aster answers as it arrives;
   - Drip sleeps at home and ticks the chord's pulse against the day's away from it;
   - the spigot: near it, lift then home is one stroke; in time, the pipe climbs its ladder (root,
     twelfth) and cuts the groove; it sounds as the handle comes down and rings out;
@@ -23,18 +27,25 @@ with his opening and goes on into the evening. (A1's wheel alone is `--shell`; t
     third is found, the chords turn warm, the water comes;
   - lie down in the pool: the river carries Hum to the island as night falls, and the day comes back
     as eight bars of the chords he played, the last home and warm;
-  - the eye follows as Gameguy's did;
-  - the second evening: the Garden again, the water running down a well in the pool. Standing in
-    it, going under home takes Hum down the shaft; under the Garden the ground sings A2 and E4 and
-    his own C4 is the third between them; Drip ticks five against three over the cave's A; the
-    stone lights in A and E as the room rings; three still pools show the first evening as it was
-    played. Over brings him back up.
-- **Measured:** the bot plays both evenings on the black at a frame every 16.74 ms, 1.5 to 1.9 ms of
-  work a frame, the slowest sound buffer 875 us of 2,667
-  (`game/results/treaty/a3-black-second-evening-2026-12-06.txt`). On the laptop its sound is 5.6%
-  rough by the ears, no rough stretch over 0.43 s; the cave while Hum hums, 1.6%.
+  - the eye follows as Gameguy's did; the spigot and the cave's pillars stop Hum and the eye.
+- **A3, the second evening:** the Garden again, the water running down a well in the pool. Standing
+  in it, going under home takes Hum down the shaft; under the Garden the ground sings A2 and E4 and
+  his own C4 is the third between them; Drip ticks five against three over the cave's A; the stone
+  lights in A and E as the room rings; three still pools show the first evening as it was played.
+  Over brings him back up.
+- **The songbook:** a page for each thing Hum can do, without words, the handheld drawn with the
+  control lit in its rhythm; it opens on the page the moment asks for, and the stroke and third
+  pages show how far up the ladder he is. After them, the day's song; the top face held names a
+  page,
+  and on the song puts the letters above the line and the numbers below.
+- **Fixed today, found by looking:** a person's L1, L2, D-pad, jump and wheel never reached the
+  world (only the bot ever did them); the world raced every missed step after the bench closed.
+- **Measured:** the bot plays both evenings on the black at a frame every 16.74 ms, at most 1.94 ms
+  of work a frame on average over five seconds, the slowest sound buffer 932 us of 2,667
+  (`game/results/treaty/a3-black-whole-2026-12-06.txt`). On the laptop its sound is 5.6% rough by
+  the ears, no rough stretch over 0.43 s; the cave while Hum hums, 1.6%.
 - **Not yet in his hands or ears:** all of it. The staging and the sounds are Claude's bets.
-- **Next in A3:** the songbook; lines passing close to the eye drawn softer.
+- **Next:** he plays it beside Gameguy and says where it is off; then A4 is planned.
 
 ## Before Treaty: 2026-12-05 and 06, the Zig reference and the exact-match work (history)
 

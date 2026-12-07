@@ -1,0 +1,58 @@
+Treaty, on Accord (step A1), 0.1.0
+content: /roms/ports/treaty/content (722 numbers on the bench)
+display: switched from its 59 Hz mode to its 60 Hz mode
+video: KMSDRM, 640x480, Mali-G31 / OpenGL ES 3.2 v1.g29p1-12eac0.d033ab2a431b2d440b7c941a0e8e1ffa
+controls: GO-Super Gamepad; face buttons by the kernel's codes: bottom 0, right 1, left 3, top 2
+sound: alsa, 48000 Hz, 2 channels, 128-frame buffer (2.67 ms)
+hands: R1 and R2 read with the rest, a frame at a time
+the opening: Wake, at 2.0 s
+the opening: Walk, at 3.5 s
+the opening: Hang, at 5.0 s
+the screen: a frame shown every 16.69 ms on average over 300 frames; the work in a frame 1.50 ms on average, 18.36 ms at most
+the sound: the slowest buffer so far took 253 us of its 2667; real-time priority granted
+the opening: Close, at 6.2 s
+the opening: Who, at 8.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.40 ms on average, 2.48 ms at most
+the sound: the slowest buffer so far took 253 us of its 2667; real-time priority granted
+the opening: AskCall, at 11.2 s
+the opening: Called, at 12.3 s
+the opening: What, at 14.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.42 ms on average, 2.46 ms at most
+the sound: the slowest buffer so far took 253 us of its 2667; real-time priority granted
+the opening: Bar, at 17.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.43 ms on average, 2.38 ms at most
+the sound: the slowest buffer so far took 268 us of its 2667; real-time priority granted
+the opening: AskHum, at 21.6 s
+the opening: Humming, at 22.2 s
+the opening: Inside, at 23.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.44 ms on average, 2.42 ms at most
+the sound: the slowest buffer so far took 452 us of its 2667; real-time priority granted
+the opening: Rise, at 26.1 s
+the opening: Garden, at 29.6 s
+the chord: F, at 30.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.54 ms on average, 2.57 ms at most
+the sound: the slowest buffer so far took 664 us of its 2667; real-time priority granted
+the chord: C, at 31.4 s
+the chord: F, at 32.4 s
+the chord: C, at 33.4 s
+the spigot: rung 1 of its ladder, at 33.4 s
+the songbook opened, at 34.2 s: the world waits
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.59 ms on average, 3.05 ms at most
+the sound: the slowest buffer so far took 774 us of its 2667; real-time priority granted
+closed, at 38.2 s: the world waited 4.0 s
+the chord: F, at 34.4 s
+the chord: C, at 35.3 s
+the chord: F, at 36.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.64 ms on average, 3.96 ms at most
+the sound: the slowest buffer so far took 803 us of its 2667; real-time priority granted
+the chord: C, at 37.3 s
+the spigot: rung 2 of its ladder, at 37.3 s
+the chord: G, at 41.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.63 ms on average, 3.71 ms at most
+the sound: the slowest buffer so far took 803 us of its 2667; real-time priority granted
+the chord: C, at 43.2 s
+the spigot: rung 3 of its ladder, at 44.1 s
+the spigot: the third is found and the water comes, at 44.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.64 ms on average, 3.86 ms at most
+the sound: the slowest buffer so far took 803 us of its 2667; real-time priority granted
+quit after 3000 frames

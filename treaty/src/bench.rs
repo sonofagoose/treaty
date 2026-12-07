@@ -103,7 +103,7 @@ impl Bench {
         } else {
             self.held += 1;
         }
-        let fire = self.held == 1 || (self.held > 12 && self.held % 3 == 0);
+        let fire = self.held == 1 || (self.held > 12 && self.held.is_multiple_of(3));
         if side != 0.0 && fire {
             let speed = if self.held > 60 {
                 16.0
@@ -131,13 +131,13 @@ impl Bench {
                 return Did::Changed(Box::new(trial));
             }
         }
-        if input.pressed.has(Buttons::RIGHT) {
-            if let Some((key, value)) = self.preview.take() {
-                if content.set_by_hand(&key, value).is_ok() && content.save_hand().is_ok() {
-                    cue(control, Cue::Confirm);
-                    return Did::Changed(Box::new(content.clone()));
-                }
-            }
+        if input.pressed.has(Buttons::RIGHT)
+            && let Some((key, value)) = self.preview.take()
+            && content.set_by_hand(&key, value).is_ok()
+            && content.save_hand().is_ok()
+        {
+            cue(control, Cue::Confirm);
+            return Did::Changed(Box::new(content.clone()));
         }
         Did::Nothing
     }

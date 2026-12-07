@@ -730,13 +730,13 @@ impl Opening {
         if hands.hum_up && !regrasp {
             self.hum_let_go(hands, now, out);
         }
-        if self.phase == Phase::Bar {
-            if let Some(b) = self.last_beat {
-                let next = self.origin + (b + 1) * self.beat + samples(tm.window);
-                if now > next {
-                    self.count = 0;
-                    self.last_beat = None;
-                }
+        if self.phase == Phase::Bar
+            && let Some(b) = self.last_beat
+        {
+            let next = self.origin + (b + 1) * self.beat + samples(tm.window);
+            if now > next {
+                self.count = 0;
+                self.last_beat = None;
             }
         }
         // the body: free on the page and in the Garden, held while Drip speaks
@@ -957,7 +957,7 @@ impl Opening {
         if matches!(self.phase, Phase::Walk) {
             while self.origin + self.next_drop * self.beat <= now + self.beat {
                 let lands = self.origin + self.next_drop * self.beat;
-                let one = self.next_drop % 4 == 0;
+                let one = self.next_drop.is_multiple_of(4);
                 self.drops.push(Drop {
                     born: lands - self.beat,
                     lands,
@@ -989,15 +989,15 @@ impl Opening {
                 let at = self.origin + self.next_theme * self.beat;
                 out.push(Sound::Theme {
                     at,
-                    one: (self.next_theme + 4 - self.bar_one % 4) % 4 == 0,
+                    one: (self.next_theme + 4 - self.bar_one % 4).is_multiple_of(4),
                 });
                 self.next_theme += 1;
             }
         }
-        if let Some((_, since)) = &self.caption {
-            if secs(now.saturating_sub(*since)) > self.n.captions.seconds {
-                self.caption = None;
-            }
+        if let Some((_, since)) = &self.caption
+            && secs(now.saturating_sub(*since)) > self.n.captions.seconds
+        {
+            self.caption = None;
         }
         // as the frame closes on Drip, Hum walks the last steps to stand before him, facing him
         if self.phase == Phase::Close {
@@ -1537,7 +1537,7 @@ impl Opening {
     /// Whether the beat `k` (counted from the origin) is the one of the bar Hum is making.
     #[must_use]
     pub fn is_one(&self, k: u64) -> bool {
-        (k + 4 - self.bar_one % 4) % 4 == 0
+        (k + 4 - self.bar_one % 4).is_multiple_of(4)
     }
 
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
@@ -1593,7 +1593,7 @@ impl Opening {
     pub fn song_chords(&self) -> Vec<sonido_theory::Cell> {
         let bars = self.evening.bars.max(1) as usize;
         let home = sonido_theory::Cell::major(0);
-        let played: Vec<sonido_theory::Cell> = self.day_chords.iter().copied().collect();
+        let played: Vec<sonido_theory::Cell> = self.day_chords.to_vec();
         let mut out = Vec::with_capacity(bars);
         for b in 0..bars - 1 {
             out.push(if played.is_empty() {

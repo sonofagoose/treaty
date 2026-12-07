@@ -147,7 +147,7 @@ impl Struck {
         let mut peak = 0.0f32;
         if self.rise_for > 0 || self.left > 0 || self.mallet.is_active() {
             for o in out.iter_mut() {
-                if self.rise_for > 0 && self.risen % 16 == 0 {
+                if self.rise_for > 0 && self.risen.is_multiple_of(16) {
                     if self.risen >= self.rise_for {
                         self.rise_for = 0;
                         self.retune(1.0);

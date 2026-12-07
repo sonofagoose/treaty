@@ -63,7 +63,9 @@ fn main() {
         .write_image_data(&pixels)
         .expect("image");
     let lit = pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|p| p[0] > 20 || p[1] > 20 || p[2] > 20)
         .count();
     println!("wrote {out}: {w}x{h}, {lit} pixels lit");

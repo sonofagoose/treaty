@@ -268,10 +268,8 @@ impl Plat {
         // SAFETY: SDL_Init with known flags, once, before any other SDL call but hints.
         if unsafe { (sdl.Init)(flags) } != 0 {
             // SAFETY: GetError returns SDL's own last message.
-            return Err(format!(
-                "SDL_Init: {}",
-                sdl::text(unsafe { (sdl.GetError)() })
-            ));
+            let message = sdl::text(unsafe { (sdl.GetError)() });
+            return Err(format!("SDL_Init: {message}"));
         }
         let windowed = config.windowed || config.headless;
         let (window, context, screen_hz) = open_window(&sdl, windowed, &mut said)?;
@@ -364,10 +362,8 @@ impl Plat {
         };
         if device == 0 {
             // SAFETY: SDL's own message.
-            self.said.push(format!(
-                "sound: none ({})",
-                sdl::text(unsafe { (self.sdl.GetError)() })
-            ));
+            let message = sdl::text(unsafe { (self.sdl.GetError)() });
+            self.said.push(format!("sound: none ({message})"));
             return;
         }
         // SAFETY: SDL's own string.
@@ -672,10 +668,8 @@ fn open_window(
     };
     if window.is_null() {
         // SAFETY: SDL's own message.
-        return Err(format!(
-            "no window: {}",
-            sdl::text(unsafe { (sdl.GetError)() })
-        ));
+        let message = sdl::text(unsafe { (sdl.GetError)() });
+        return Err(format!("no window: {message}"));
     }
     // SAFETY: the window was just made with OpenGL.
     let context = unsafe { (sdl.GL_CreateContext)(window) };
@@ -719,27 +713,27 @@ fn open_window(
                 best = Some(mode);
             }
         }
-        if let Some(mode) = best {
-            if mode.refresh_rate != desktop.refresh_rate {
-                // SAFETY: the window is ours; the mode was given by SDL.
-                let ok = unsafe {
-                    (sdl.SetWindowDisplayMode)(window, &raw const mode) == 0
-                        && (sdl.SetWindowFullscreen)(window, sdl::WINDOW_FULLSCREEN) == 0
-                };
-                if ok {
-                    said.push(format!(
-                        "display: switched from its {} Hz mode to its {} Hz mode",
-                        desktop.refresh_rate, mode.refresh_rate
-                    ));
-                    hz = mode.refresh_rate as f32;
-                } else {
-                    // SAFETY: SDL's own message.
-                    said.push(format!(
-                        "display: could not switch to its {} Hz mode: {}",
-                        mode.refresh_rate,
-                        sdl::text(unsafe { (sdl.GetError)() })
-                    ));
-                }
+        if let Some(mode) = best
+            && mode.refresh_rate != desktop.refresh_rate
+        {
+            // SAFETY: the window is ours; the mode was given by SDL.
+            let ok = unsafe {
+                (sdl.SetWindowDisplayMode)(window, &raw const mode) == 0
+                    && (sdl.SetWindowFullscreen)(window, sdl::WINDOW_FULLSCREEN) == 0
+            };
+            if ok {
+                said.push(format!(
+                    "display: switched from its {} Hz mode to its {} Hz mode",
+                    desktop.refresh_rate, mode.refresh_rate
+                ));
+                hz = mode.refresh_rate as f32;
+            } else {
+                // SAFETY: SDL's own message.
+                let message = sdl::text(unsafe { (sdl.GetError)() });
+                said.push(format!(
+                    "display: could not switch to its {} Hz mode: {message}",
+                    mode.refresh_rate
+                ));
             }
         }
     }
@@ -771,16 +765,16 @@ fn open_pad(sdl: &sdl::Sdl, said: &mut Vec<String>) -> Option<Pad> {
             sdl::text(unsafe { (sdl.JoystickName)(joystick) })
         };
         let mut faces = [-1i32; 4];
-        if let Ok(text) = std::fs::read_to_string("/proc/bus/input/devices") {
-            if let Some(codes) = keys::keys_of(&text, &name) {
-                // SAFETY: as above.
-                let buttons = unsafe { (sdl.JoystickNumButtons)(joystick) };
-                for (i, code) in [0x130u32, 0x131, 0x134, 0x133].into_iter().enumerate() {
-                    if let Some(index) = keys::sdl_index(codes, code) {
-                        if index < buttons {
-                            faces[i] = index;
-                        }
-                    }
+        if let Ok(text) = std::fs::read_to_string("/proc/bus/input/devices")
+            && let Some(codes) = keys::keys_of(&text, &name)
+        {
+            // SAFETY: as above.
+            let buttons = unsafe { (sdl.JoystickNumButtons)(joystick) };
+            for (i, code) in [0x130u32, 0x131, 0x134, 0x133].into_iter().enumerate() {
+                if let Some(index) = keys::sdl_index(codes, code)
+                    && index < buttons
+                {
+                    faces[i] = index;
                 }
             }
         }

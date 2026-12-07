@@ -989,7 +989,7 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
                     let l = (dx * dx + dz * dz).sqrt().max(0.001);
                     let (c, sn) = (o.look[0].cos(), o.look[0].sin());
                     h.stick = [(c * dx + sn * dz) / l * 0.6, (-sn * dx + c * dz) / l * 0.6];
-                    h.call = step % 180 == 0;
+                    h.call = step.is_multiple_of(180);
                 }
             } else if s.rung + 1 < s.n.ladder.len() {
                 if on && cell == c && k % 2 == 0 {

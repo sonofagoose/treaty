@@ -611,8 +611,8 @@ impl RoomShape {
 
     fn passes_samples(&self) -> [usize; MOST_PASSES] {
         let mut out = [0; MOST_PASSES];
-        for k in 0..self.n_passes {
-            out[k] = (self.passes[k] as usize).max(1);
+        for (o, &p) in out.iter_mut().zip(&self.passes).take(self.n_passes) {
+            *o = (p as usize).max(1);
         }
         out
     }

@@ -117,10 +117,9 @@ fn content_dir(a: &Args) -> PathBuf {
     if let Some(beside) = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.join("content")))
+        && beside.is_dir()
     {
-        if beside.is_dir() {
-            return beside;
-        }
+        return beside;
     }
     PathBuf::from("content")
 }
@@ -448,12 +447,11 @@ impl Game {
             }
             // what was let go while the world waited, it is told now: a hum held into the book
             // and released there ends, and so does a wheel
-            if let Some(o) = self.opening.as_deref() {
-                if !self.bot {
-                    self.pending.hum_up |= o.humming && !input.held.has(Buttons::R2);
-                    self.pending.wheel_up |=
-                        o.wheel_since.is_some() && !input.held.has(Buttons::R1);
-                }
+            if let Some(o) = self.opening.as_deref()
+                && !self.bot
+            {
+                self.pending.hum_up |= o.humming && !input.held.has(Buttons::R2);
+                self.pending.wheel_up |= o.wheel_since.is_some() && !input.held.has(Buttons::R1);
             }
         }
     }
@@ -638,10 +636,10 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         at_s: 0.0,
     }; 32];
     let fill: accord_plat::Fill = Box::new(move |out: &mut [f32], first: u64| {
-        if presses.is_none() {
-            if let Ok(p) = presses_rx.pop() {
-                presses = Some(p);
-            }
+        if presses.is_none()
+            && let Ok(p) = presses_rx.pop()
+        {
+            presses = Some(p);
         }
         if let Some(p) = presses.as_mut() {
             let n = p.poll(&mut edges);
@@ -784,10 +782,10 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             .store(game.bench.open || game.book.open, Ordering::Relaxed);
         let (root, day) = game.root_day();
         ready.update(root, day, &game.palette);
-        if frame % 30 == 0 {
+        if frame.is_multiple_of(30) {
             game.reload();
         }
-        if frame % 60 == 0 {
+        if frame.is_multiple_of(60) {
             let speaker = !plat.jack();
             if speaker != game.speaker {
                 game.speaker = speaker;
@@ -880,12 +878,12 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         }
         game.draw(&mut draw, now + u64::from(STEP), &levels);
         game.control.tidy();
-        if let Some(dir) = &a.dump {
-            if step % a.dump_every.max(1) == 0 {
-                let path = dir.join(format!("frame-{step:05}.png"));
-                if let Err(e) = write_png(&path, &draw) {
-                    game.log.line(&format!("{}: {e}", path.display()));
-                }
+        if let Some(dir) = &a.dump
+            && step % a.dump_every.max(1) == 0
+        {
+            let path = dir.join(format!("frame-{step:05}.png"));
+            if let Err(e) = write_png(&path, &draw) {
+                game.log.line(&format!("{}: {e}", path.display()));
             }
         }
     }

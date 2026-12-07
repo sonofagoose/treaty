@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Treaty's commands (CLAUDE.md, "Commands"):
-#   ./dev.sh run    build for the laptop and run headless with scripted hands: frames and a WAV in target/run/
+#   ./dev.sh check  formatted, no lint warnings, every test passes: clean at every commit
+#   ./dev.sh bot    build and play both evenings headless with the bot: log, frames and WAV in target/bot/
+#   ./dev.sh run    build and run the wheel headless with scripted hands: frames and a WAV in target/run/
+#   ./dev.sh ears F roughness, loudness and balance of a sound file (48 kHz WAV)
 #   ./dev.sh push   cross-build for the handheld and send it, with content/, to the unit (UNIT=134)
 #   ./dev.sh live   send content/ to the unit, where the running game takes it up without a restart
 #   ./dev.sh pull   bring home what he set by hand on the bench (content/hand.toml), and say what changed
@@ -29,7 +32,7 @@ case "${1:-}" in
     SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless \
       --frames "${FRAMES:-780}" --hands treaty/hands/shell.txt --content target/run/content \
       --dump target/run/frames --dump-every "${EVERY:-60}" --wav target/run/shell.wav
-    if [ -x game/build/ears ]; then game/build/ears target/run/shell.wav | grep -E 'peak|rough_share|speaker_share'; fi
+    cargo run --release -q -p ears -- target/run/shell.wav | grep -E 'peak|rough_share|speaker_share'
     echo "   frames in target/run/frames, the sound in target/run/shell.wav"
     ;;
   push)
@@ -67,8 +70,26 @@ case "${1:-}" in
   test)
     cargo test --workspace
     ;;
+  check)
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets -q -- -D warnings
+    cargo test --workspace -q
+    echo "   clean: formatted, no warnings, every test passes"
+    ;;
+  bot)
+    cargo build --release -p treaty
+    rm -rf target/bot && mkdir -p target/bot && cp -r content target/bot/content && rm -f target/bot/content/hand.toml
+    SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless --bot \
+      --frames "${FRAMES:-9000}" --content target/bot/content --dump target/bot/frames \
+      --dump-every "${EVERY:-30}" --wav target/bot/evening.wav | tee target/bot/log.txt
+    cargo run --release -q -p ears -- target/bot/evening.wav | grep -E 'peak|rough_share|rough_longest|^rough'
+    echo "   the log in target/bot/log.txt, frames in target/bot/frames, the sound in target/bot/evening.wav"
+    ;;
+  ears)
+    cargo run --release -q -p ears -- "${@:2}"
+    ;;
   *)
-    sed -n '2,8p' "$0"
+    sed -n '2,11p' "$0"
     exit 2
     ;;
 esac

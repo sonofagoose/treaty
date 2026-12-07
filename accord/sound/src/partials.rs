@@ -53,6 +53,7 @@ impl Parts {
     }
 
     /// The sum of the gains squared.
+    #[cfg(test)]
     pub fn energy(&self) -> f32 {
         self.gain[..self.len].iter().map(|g| g * g).sum()
     }

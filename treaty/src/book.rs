@@ -657,7 +657,7 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
             for k in 0..12 {
                 let a = k as f32 / 12.0 * std::f32::consts::TAU;
                 let pointed = k == 1 && u > 0.45;
-                let c = colour_of(k as i32);
+                let c = colour_of(k);
                 s.line(
                     d,
                     [cx + 40.0 * a.sin() * open, cy - 40.0 * a.cos() * open],
@@ -682,7 +682,7 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
             let u = (t % 5.0) / 5.0;
             s.ring(d, [230.0, 260.0], 60.0, 2.0, with(DRIP, 0.7 * drawn));
             for k in 0..3 {
-                let f = ((t * 0.6 + k as f32 / 3.0) % 1.0) as f32;
+                let f = (t * 0.6 + k as f32 / 3.0) % 1.0;
                 s.ring(
                     d,
                     [230.0, 260.0],
@@ -719,7 +719,7 @@ fn page(d: &mut Draw, s: &Sheet, o: &Opening, p: Page, t: f32, beat_s: f32, draw
                 0.0
             };
             for k in 0..6 {
-                let f = ((t * 0.5 + k as f32 / 6.0) % 1.0) as f32;
+                let f = (t * 0.5 + k as f32 / 6.0) % 1.0;
                 s.ring(
                     d,
                     [190.0, 200.0 + 140.0 * f],

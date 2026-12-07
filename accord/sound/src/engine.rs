@@ -309,7 +309,7 @@ impl Pad {
             return 0.0;
         }
         let bloom = self.bloom.advance();
-        if self.count % 16 == 0 {
+        if self.count.is_multiple_of(16) {
             let cut = (self.f0 * (shape.track + shape.bloom * bloom))
                 .max(shape.cutoff_floor_hz)
                 .min(16_000.0);
@@ -530,10 +530,10 @@ impl Voice {
                 self.apply(t);
             }
             let mut n = (frames - done).min(CHUNK);
-            if let Some(t) = self.pending[0] {
-                if self.waiting > 0 {
-                    n = n.min(usize::try_from(t.at() - now).unwrap_or(n).max(1));
-                }
+            if let Some(t) = self.pending[0]
+                && self.waiting > 0
+            {
+                n = n.min(usize::try_from(t.at() - now).unwrap_or(n).max(1));
             }
             self.render_piece(&mut out[done * 2..(done + n) * 2]);
             done += n;
@@ -542,15 +542,15 @@ impl Voice {
     }
 
     fn take_messages(&mut self) {
-        if let Some(p) = self.owed_palette.take() {
-            if let Err(rtrb::PushError::Full(p)) = self.back.push(p) {
-                self.owed_palette = Some(p);
-            }
+        if let Some(p) = self.owed_palette.take()
+            && let Err(rtrb::PushError::Full(p)) = self.back.push(p)
+        {
+            self.owed_palette = Some(p);
         }
-        if let Some(r) = self.owed_room.take() {
-            if let Err(rtrb::PushError::Full(r)) = self.rooms_back.push(r) {
-                self.owed_room = Some(r);
-            }
+        if let Some(r) = self.owed_room.take()
+            && let Err(rtrb::PushError::Full(r)) = self.rooms_back.push(r)
+        {
+            self.owed_room = Some(r);
         }
         while let Ok(m) = self.rx.pop() {
             self.handle(m);
@@ -624,11 +624,11 @@ impl Voice {
 
     /// Hands a room back to be dropped on the main thread; owed if the way back is full.
     fn give_back(&mut self, r: Box<Room>) {
-        if let Err(rtrb::PushError::Full(r)) = self.rooms_back.push(r) {
-            if let Some(owed) = self.owed_room.replace(r) {
-                // Two rooms owed with the way back full: kept alive, never freed here.
-                std::mem::forget(owed);
-            }
+        if let Err(rtrb::PushError::Full(r)) = self.rooms_back.push(r)
+            && let Some(owed) = self.owed_room.replace(r)
+        {
+            // Two rooms owed with the way back full: kept alive, never freed here.
+            std::mem::forget(owed);
         }
     }
 
@@ -1018,10 +1018,10 @@ impl Voice {
         }
         if self.leaving.is_some() {
             self.leaving_left = self.leaving_left.saturating_sub(n as u32);
-            if self.leaving_left == 0 {
-                if let Some(gone) = self.leaving.take() {
-                    self.give_back(gone);
-                }
+            if self.leaving_left == 0
+                && let Some(gone) = self.leaving.take()
+            {
+                self.give_back(gone);
             }
         }
     }

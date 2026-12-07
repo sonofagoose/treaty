@@ -109,19 +109,22 @@ that grant. On 2026-12-06: "BE AMBITIOUS AND HAVE FUN".
 ## Commands
 
 ```
-cargo build                       # the workspace; it needs ../sonido-bridge beside it
-cargo test                        # the unit tests
-game/build.sh push                # Gameguy, the frozen Zig game, onto the black (UNIT=134)
+./dev.sh check                    # formatted, no lint warnings, every test passes
+./dev.sh bot                      # both evenings headless with the bot: log, frames, WAV, ears
+./dev.sh ears FILE.wav            # roughness of a sound (48 kHz input)
+./dev.sh push                     # cross-build and send Treaty with content/ to the black (UNIT=134)
+./dev.sh live | pull              # send content/ to the running game | bring home his bench values
+game/build.sh push                # Gameguy, the frozen Zig game, onto the black
 ../handy/tools/cradle-host list
 ../handy/tools/cradle-host ssh 134 'COMMAND'
-../handy/tools/cradle-host pull 134 /roms/ports/gameguy/results/ game/results/
-game/build/ears FILE.wav          # roughness of a sound (48 kHz input)
+../handy/tools/cradle-host pull 134 /roms/ports/treaty/results/ results/
 python3 tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 ```
 
-- `dev.sh` (`run`, `push`, `live`, `pull`, `test`) arrives with step 1 of "Treaty on Accord".
-- Zig is at `.tools/zig/zig`. It is also the linker for the handhelds' Rust (`.cargo/config.toml`).
-  `.tools/` is never committed: it holds the handhelds' key and images.
+- The workspace needs `../sonido-bridge` beside it.
+- Zig is at `.tools/zig/zig`. It is also the linker for the handhelds' Rust
+  (`tools/zig-cc-aarch64.sh`, named in `.cargo/config.toml`). `.tools/` is never committed: it
+  holds the handhelds' key and images.
 
 ## Rules that are easy to break
 

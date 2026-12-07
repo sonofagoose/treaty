@@ -3,7 +3,7 @@
 # is in content/. Sonido comes from ../sonido-bridge, a worktree of it on the branch game-bridge.
 [workspace]
 resolver = "3"
-members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty"]
+members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty", "tools/ears"]
 
 [workspace.package]
 edition = "2024"

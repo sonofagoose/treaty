@@ -214,6 +214,9 @@ pub struct Hands {
     /// when it was made, not when the step took it.
     pub call_at: Option<u64>,
     pub hum_at: Option<u64>,
+    /// R2 is down as of the latest frame: with a press and a let-go in one step, it tells their
+    /// order (held: let go, then pressed again).
+    pub hum_held: bool,
 }
 
 impl Hands {
@@ -239,13 +242,14 @@ impl Hands {
             sounded: self.sounded | later.sounded,
             call_at: self.call_at.or(later.call_at),
             hum_at: self.hum_at.or(later.hum_at),
+            hum_held: later.hum_held,
         }
     }
 
     /// What is still held once a step has taken these hands' presses.
     #[must_use]
     pub fn held(self) -> Hands {
-        Hands { stick: self.stick, look: self.look, sprint: self.sprint, wheel: self.wheel, ..Hands::default() }
+        Hands { stick: self.stick, look: self.look, sprint: self.sprint, wheel: self.wheel, hum_held: self.hum_held, ..Hands::default() }
     }
 }
 
@@ -627,57 +631,21 @@ impl Opening {
             }
             match self.phase {
                 Phase::AskCall => self.go(Phase::Called, now),
-                Phase::Bar => self.count_call(hands.call_at.unwrap_or(now).min(now)),
+                Phase::Bar => self.count_call(hands.call_at.unwrap_or(now)),
                 _ => {}
             }
         }
-        if self.phase != Phase::Dark && hands.hum_down {
-            self.done.hums += 1;
-            if self.phase == Phase::Cave {
-                self.done.hummed_under = true;
-            }
-            if !hands.sounded {
-                out.push(Sound::Hum { at: now, on: true });
-            }
-            self.humming = true;
-            self.hum_since = now;
-            // a hum is judged where it comes in, as a singer's entrance is: on Drip's beat or not
-            let press = hands.hum_at.unwrap_or(now).min(now);
-            let (k, off) = self.nearest_beat(press);
-            let after = (press.saturating_sub(self.origin)).div_ceil(self.beat.max(1));
-            if self.phase == Phase::AskHum {
-                if press >= self.origin && off <= tm.window {
-                    // in on his beat: Drip sings with him at once, and they are in
-                    self.join(k, now, out);
-                } else {
-                    // off his beat Hum hums alone, and Drip keeps his beat for him; held through a
-                    // bar, Drip comes to him anyway, so that nobody is left outside
-                    self.hum_bar_from = Some(after);
-                    self.go(Phase::Humming, now);
-                }
-            } else if self.phase == Phase::Garden && self.at_last_stroke() {
-                // at the pipe's last rung, coming in on a drop brings Drip in a fifth above
-                if press >= self.origin && off <= self.spigot.n.window * self.spigot.narrow {
-                    self.drip_joins(k, now, out);
-                } else {
-                    self.hum_bar_from = Some(after);
-                }
-            }
+        // the hum: a press and a let-go in one step are taken in the order they came, which what R2
+        // is doing now tells: still held, it was a let-go and a fresh press
+        let regrasp = hands.hum_down && hands.hum_up && hands.hum_held;
+        if regrasp {
+            self.hum_let_go(hands, now, out);
         }
-        if hands.hum_up && self.humming {
-            if !hands.sounded {
-                out.push(Sound::Hum { at: now, on: false });
-            }
-            self.humming = false;
-            if self.drip_singing {
-                out.push(Sound::Drip { at: now, on: false });
-                self.drip_singing = false;
-            }
-            self.hum_bar_from = None;
-            if self.phase == Phase::Humming {
-                // let go before Drip came in: he waits to be asked again
-                self.go(Phase::AskHum, now);
-            }
+        if self.phase != Phase::Dark && hands.hum_down {
+            self.hum_press(hands, now, out);
+        }
+        if hands.hum_up && !regrasp {
+            self.hum_let_go(hands, now, out);
         }
         if self.phase == Phase::Bar {
             if let Some(b) = self.last_beat {
@@ -798,14 +766,20 @@ impl Opening {
                     }
                 }
             }
-            // at the last rung, humming through a bar off the beat, Drip comes in anyway
-            if self.humming && !self.drip_singing && self.at_last_stroke() {
-                if let Some(k0) = self.hum_bar_from {
-                    let k = k0 + u64::from(tm.hum_bar.max(1));
-                    if now >= self.origin + k * self.beat {
-                        self.drip_joins(k, now, out);
-                    }
+            // at the last rung, humming through a bar off the beat, Drip comes in anyway; a hum that
+            // was already sounding when Hum came to the spot is counted from there
+            if self.humming && !self.drip_singing && self.at_last_stroke() && now >= self.origin {
+                let k0 = *self.hum_bar_from.get_or_insert((now - self.origin) / self.beat.max(1) + 1);
+                let k = k0 + u64::from(tm.hum_bar.max(1));
+                let on = self.origin + k * self.beat;
+                if now >= on {
+                    self.drip_joins(k, on, out);
                 }
+            }
+            // Drip sings only the cadence at the pipe, on the lean and at home: turned anywhere else
+            // his G would rub (under A minor, or F, the chord's A a whole tone above him)
+            if self.drip_singing && !matches!(Key::C.chord_degree(self.garden.cell), Some(Degree::Dominant | Degree::Tonic)) {
+                self.drip_lets_go(now, out);
             }
             // the spigot, worked with the chords
             {
@@ -837,6 +811,11 @@ impl Opening {
                             self.garden.third = true;
                             out.push(Sound::Open { third: true });
                             out.push(Sound::Chord { at, chord: Some(self.garden.chord()) });
+                            // the voices' fifth and the pipe's third ring a beat as a major chord,
+                            // then Drip lets go: his part in the stroke is done
+                            if self.drip_singing {
+                                self.drip_lets_go(at + self.beat, out);
+                            }
                         }
                     }
                 }
@@ -956,7 +935,8 @@ impl Opening {
             // held through a bar off his beat, Drip comes to him on the beat after it
             Phase::Humming if self.hum_bar_from.is_some_and(|k0| now >= self.origin + (k0 + u64::from(tm.hum_bar.max(1))) * self.beat) => {
                 let k = self.hum_bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
-                self.join(k, now, out);
+                let on = self.origin + k * self.beat;
+                self.join(k, on, now, out);
             }
             // the harmony first, a breath of it; then "Oh, you're in."; then the page stands
             Phase::Inside if t >= tm.together && self.caption.is_none() && t < tm.together + tm.inside && !self.said_inside => {
@@ -975,8 +955,7 @@ impl Opening {
                 if t >= tm.stand {
                     self.stand = 1.0;
                     if self.drip_singing {
-                        out.push(Sound::Drip { at: now, on: false });
-                        self.drip_singing = false;
+                        self.drip_lets_go(now, out);
                     }
                     self.go(Phase::Garden, now);
                 }
@@ -1005,6 +984,9 @@ impl Opening {
                     if self.humming {
                         out.push(Sound::Hum { at: now, on: false });
                         self.humming = false;
+                    }
+                    if self.drip_singing {
+                        self.drip_lets_go(now, out);
                     }
                     self.river_from = [self.body.x, self.body.z];
                     self.done.lay = true;
@@ -1089,23 +1071,84 @@ impl Opening {
         }
     }
 
-    /// Hum came in on Drip's beat `k` (or held long enough that Drip came to him): Drip sings with
-    /// him, his accent makes that beat the one, the home chord rings on it, and they are in.
-    fn join(&mut self, k: u64, now: u64, out: &mut Vec<Sound>) {
-        self.drip_joins(k, now, out);
+    /// R2 went down: Hum hums, and the hum is judged where it came in, as a singer's entrance is.
+    fn hum_press(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        let tm = self.n.time;
+        self.done.hums += 1;
+        if self.phase == Phase::Cave {
+            self.done.hummed_under = true;
+        }
+        if !hands.sounded {
+            out.push(Sound::Hum { at: now, on: true });
+        }
+        self.humming = true;
+        self.hum_since = now;
+        let press = hands.hum_at.unwrap_or(now);
+        let (k, off) = self.nearest_beat(press);
+        let after = (press.saturating_sub(self.origin)).div_ceil(self.beat.max(1));
+        if self.phase == Phase::AskHum {
+            if press >= self.origin && off <= tm.window {
+                // in on his beat: Drip sings with him at once, and they are in
+                self.join(k, press, now, out);
+            } else {
+                // off his beat Hum hums alone, and Drip keeps his beat for him; held through a bar,
+                // Drip comes to him anyway, so that nobody is left outside
+                self.hum_bar_from = Some(after);
+                self.go(Phase::Humming, now);
+            }
+        } else if self.phase == Phase::Garden && self.at_last_stroke() {
+            // at the pipe's last rung, coming in on a drop brings Drip in a fifth above
+            if press >= self.origin && off <= self.spigot.n.window * self.spigot.narrow {
+                self.drip_joins(k, press, out);
+            } else {
+                self.hum_bar_from = Some(after);
+            }
+        }
+    }
+
+    /// R2 came up: Hum stops humming, and Drip with him, except while he sings them in at the
+    /// opening's end, where he holds the fifth until the page has stood.
+    fn hum_let_go(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        if self.humming {
+            if !hands.sounded {
+                out.push(Sound::Hum { at: now, on: false });
+            }
+            self.humming = false;
+        }
+        if self.drip_singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
+            self.drip_lets_go(now, out);
+        }
+        self.hum_bar_from = None;
+        if self.phase == Phase::Humming {
+            // let go before Drip came in: he waits to be asked again
+            self.go(Phase::AskHum, now);
+        }
+    }
+
+    /// Hum came in on Drip's beat `k` at `at` (or held long enough that Drip came to him): Drip
+    /// sings with him from there, his accent makes that beat the one, the home chord rings on the
+    /// beat if Hum came in just before it and with him if just after, and they are in.
+    fn join(&mut self, k: u64, at: u64, now: u64, out: &mut Vec<Sound>) {
+        self.drip_joins(k, at, out);
         let home = Key::C.chord(Degree::Tonic);
         self.garden.cell = sonido_theory::Cell::major(0);
-        out.push(Sound::Chord { at: (self.origin + k * self.beat).max(now), chord: Some(home) });
+        out.push(Sound::Chord { at: (self.origin + k * self.beat).max(at), chord: Some(home) });
         self.go(Phase::Inside, now);
     }
 
-    /// Drip sings with Hum, a fifth above, from the beat `k`.
-    fn drip_joins(&mut self, k: u64, now: u64, out: &mut Vec<Sound>) {
-        out.push(Sound::Drip { at: now, on: true });
+    /// Drip sings with Hum, a fifth above, from `at`, the beat `k` the one.
+    fn drip_joins(&mut self, k: u64, at: u64, out: &mut Vec<Sound>) {
+        out.push(Sound::Drip { at, on: true });
         self.drip_singing = true;
-        self.joined_at = now;
+        self.joined_at = at;
         self.bar_one = k % 4;
         self.hum_bar_from = None;
+    }
+
+    /// Drip stops singing at `at`.
+    fn drip_lets_go(&mut self, at: u64, out: &mut Vec<Sound>) {
+        out.push(Sound::Drip { at, on: false });
+        self.drip_singing = false;
     }
 
     /// Whether Hum is at the pipe's last stroke: near it, on its last rung, the water not yet come.
@@ -1465,6 +1508,100 @@ mod tests {
         )
     }
 
+    /// An opening in the Garden at the pipe's last rung, Hum at its foot, the drops' beat at 0.
+    fn at_the_last_stroke() -> Opening {
+        let mut o = opening();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        o.origin = 0;
+        o.spigot.rung = o.spigot.n.ladder.len() - 1;
+        let f = o.foot();
+        o.body.x = f[0] + 3.0;
+        o.body.z = f[2] + 3.0;
+        o
+    }
+
+    fn drip_off(out: &[Sound]) -> bool {
+        out.iter().any(|s| matches!(s, Sound::Drip { on: false, .. }))
+    }
+
+    #[test]
+    fn a_hum_already_sounding_at_the_last_rung_brings_drip_in_after_a_bar() {
+        let mut o = at_the_last_stroke();
+        o.humming = true;
+        let mut out = Vec::new();
+        let mut now = 20 * o.beat;
+        while !o.drip_singing {
+            now += 800;
+            o.step(&Hands { hum_held: true, ..Hands::default() }, now, &mut out);
+            assert!(now < 30 * o.beat, "Drip never came to a hum held at the pipe");
+        }
+    }
+
+    #[test]
+    fn drip_sings_only_the_cadence_and_lets_go_with_the_water() {
+        // in on a drop at the last rung: Drip joins
+        let mut o = at_the_last_stroke();
+        let mut out = Vec::new();
+        let beat = 20 * o.beat;
+        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + 100, &mut out);
+        assert!(o.drip_singing, "in on a drop, Drip joins");
+        // turned under to A minor while he sings: he lets go rather than rub
+        o.step(&Hands { under: true, hum_held: true, ..Hands::default() }, beat + 900, &mut out);
+        assert!(!o.drip_singing && drip_off(&out), "off the cadence, Drip lets go");
+        // the stroke done: lean, in on a drop, home; the water comes and Drip lets go a beat later
+        let mut o = at_the_last_stroke();
+        let mut out = Vec::new();
+        o.step(&Hands { sharp: true, ..Hands::default() }, beat + 100, &mut out);
+        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat + 100, &mut out);
+        assert!(o.drip_singing);
+        o.step(&Hands { flat: true, hum_held: true, ..Hands::default() }, beat + o.beat + 900, &mut out);
+        assert!(o.spigot.flowing, "leaned, Drip in, home: the water");
+        assert!(!o.drip_singing && drip_off(&out), "and Drip lets go");
+    }
+
+    #[test]
+    fn a_tap_on_his_beat_still_sings_them_in_and_a_regrasp_keeps_the_hum() {
+        let mut o = opening();
+        o.phase = Phase::AskHum;
+        o.origin = 0;
+        let mut out = Vec::new();
+        let beat = 12 * o.beat;
+        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + 100, &mut out);
+        assert_eq!(o.phase, Phase::Inside);
+        // let go at once: Drip holds the fifth through the moment
+        out.clear();
+        o.step(&Hands { hum_up: true, ..Hands::default() }, beat + 900, &mut out);
+        assert!(o.drip_singing && !drip_off(&out), "Drip sings them in even after a tap");
+        // a let-go and a fresh press in one step, R2 held after: still humming
+        let mut o = opening();
+        o.phase = Phase::AskHum;
+        o.origin = 0;
+        o.step(&Hands { hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat / 2, &mut out);
+        assert_eq!(o.phase, Phase::Humming);
+        o.step(&Hands { hum_up: true, hum_down: true, hum_held: true, ..Hands::default() }, beat + o.beat + 100, &mut out);
+        assert!(o.humming, "let go and pressed again: humming");
+        assert_eq!(o.phase, Phase::Inside, "and the fresh press, on the beat, is in");
+    }
+
+    #[test]
+    fn lying_down_in_the_pool_lets_drip_go() {
+        let mut o = opening();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        o.origin = 0;
+        o.spigot.flowing = true;
+        o.humming = true;
+        o.drip_singing = true;
+        let p = o.pool();
+        o.body.x = p[0];
+        o.body.z = p[1];
+        let mut out = Vec::new();
+        o.step(&Hands { hum_held: true, ..Hands::default() }, 50 * o.beat, &mut out);
+        assert_eq!(o.phase, Phase::Lie);
+        assert!(!o.drip_singing && drip_off(&out));
+    }
+
     #[test]
     fn a_hum_held_off_the_beat_is_joined_by_drip_after_a_bar() {
         let mut o = opening();
@@ -1683,12 +1820,13 @@ mod tests {
         assert_eq!(o.phase, Phase::Inside, "in on Drip's beat, they are in");
         assert!(o.drip_singing);
         assert!(out.iter().any(|s| matches!(s, Sound::Chord { chord: Some(_), .. })));
-        // letting go after, Drip stops singing too
+        // letting go after, Drip holds the fifth and sings them in, and lets go as the page stands
         step(&mut o, Hands { hum_up: true, ..Hands::default() }, &mut out, &mut now);
-        assert!(matches!(out.last(), Some(Sound::Drip { on: false, .. })));
+        assert!(o.drip_singing, "Drip sings them in");
         while o.phase != Phase::Garden {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
+        assert!(!o.drip_singing && matches!(out.iter().rev().find(|s| matches!(s, Sound::Drip { .. })), Some(Sound::Drip { on: false, .. })));
         assert_eq!(o.stand, 1.0);
         assert!(out.iter().any(|s| matches!(s, Sound::Room { .. })));
     }

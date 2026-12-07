@@ -646,6 +646,9 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                     p.hum_at = p.hum_at.or(Some(at));
                 }
                 p.hum_up |= b == Buttons::R2 && !s.down;
+                if b == Buttons::R2 {
+                    p.hum_held = s.down;
+                }
                 p.sounded = true;
             } else {
                 game.shell.edge(Buttons(s.button), s.down, s.sample);

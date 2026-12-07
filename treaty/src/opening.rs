@@ -37,6 +37,7 @@ pub fn hands(input: &Input, sounded: bool) -> Hands {
         sounded,
         call_at: None,
         hum_at: None,
+        hum_held: input.held.has(Buttons::R2),
     }
 }
 
@@ -519,8 +520,8 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
     d.line3(lay([bx, 0.5 + by, bz]), lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]), 0.05, hc);
     d.ground_ring([bx, 0.01 + by.min(0.0), bz], 1.3, 0.05, with(HUM, 0.12 * awake));
-    // humming together: the shape of the fifth they sing, three by two, drawn on the page between
-    // them a quarter of it with each beat of the bar, whole when it lands
+    // humming together: the shape of the fifth they sing, three by two, blooming on the page between
+    // them over half a beat from the moment Drip comes in
     let through = o.hum_through(now);
     if through > 0.0 && o.stand < 0.5 && o.drip_shown() {
         let a = o.lay(o.drip(now));

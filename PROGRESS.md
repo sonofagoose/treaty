@@ -12,19 +12,25 @@ quit.
 (A1's wheel alone is `--shell`, where Start is still the bench.)
 
 - **A2, his opening,** beat by beat as he told it (`material/the-opening.md`). Drip's hello and his
-  asking for help are Morgan's to write (`content/opening.toml`).
+  asking for help are Morgan's to write (`content/opening.toml`). Remade after his first play
+  (he got stuck at the hum): the eye frames Drip, each beat ripples out of him, his line sits above
+  him and the ask beside him (the handheld with the shoulder lit, flashing on his beat, and "R1",
+  "R1 on his beat", "R2 on his beat"), marks fill with the bar of calls. The hum is judged where it
+  comes in (his idea): R2 on Drip's beat and Drip sings with Hum, the fifth's shape blooms, then
+  "Oh, you're in."; off the beat Hum hums alone, and held a bar Drip comes to him anyway.
 - **A3, the first evening:**
   - the Garden: L1 and L2 step the chord, the D-pad goes under and back, R1 held is the whole wheel
     (point with the right stick, let go to go there); Hum's body is the chord's (the lift leaps,
     the lean runs, home lands); the bottom face jumps; what is in the chord wakes; a call travels at
     the speed of sound and each aster answers as it arrives;
   - Drip sleeps at home and ticks the chord's pulse against the day's away from it;
-  - the spigot: near it, lift then home is one stroke; in time, the pipe climbs its ladder (root,
-    twelfth) and cuts the groove; it sounds as the handle comes down and rings out;
+  - the spigot: near it, lift then home is one stroke; while the handle is up a drop lands on every
+    beat, the beat to come home on; in time, the pipe climbs its ladder (root, twelfth) and cuts
+    the groove; out of time it only knocks, nothing lost; it sounds as the handle comes down;
   - dusk's knots come out once the pipe first sounds, pulling at the time (a narrower window for
     strokes); with its root chord under Hum, near, a knot falls in on the one;
-  - the last stroke, lean, hum, step home, let go on the one, sounds the pipe's fifth overtone: the
-    third is found, the chords turn warm, the water comes;
+  - the last stroke, lean, hum in on a drop so Drip sings a fifth above, and step home, sounds the
+    pipe's fifth overtone, the third their fifth lacks: the chords turn warm, the water comes;
   - lie down in the pool: the river carries Hum to the island as night falls, and the day comes back
     as eight bars of the chords he played, the last home and warm;
   - the eye follows as Gameguy's did; the spigot and the cave's pillars stop Hum and the eye.

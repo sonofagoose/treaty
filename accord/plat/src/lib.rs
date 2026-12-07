@@ -1,21 +1,28 @@
 //! The machine, as Accord meets it: SDL2 loaded at run time, the screen and its switch to the mode
 //! nearest 60 Hz, a GL ES 3 context, the pad and the keyboard, the jack, and the sound thread whose
 //! count of samples is the game's only clock. Carried from Gameguy's `game/src/plat/` and the parts
-//! of `game/src/dark.zig` that open the screen and the sound. Later it moves into the console
-//! repository, `../handy`, as the crate the synth shares, and SDL goes.
+//! of `game/src/dark.zig` that open the screen and the sound. It stays in this repository, on SDL2
+//! (`DESIGN.md`, "Scope for now").
 
+mod audio;
+mod buttons;
 mod jack;
 mod keys;
 mod presses;
 mod sdl;
+mod window;
 
 use std::ffi::{CStr, CString, c_int, c_void};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::Instant;
 
+pub use audio::Fill;
+use audio::{AudioState, audio_callback};
+pub use buttons::{Buttons, Input};
 pub use jack::Path;
 pub use presses::{Edge, Presses};
+use window::{Pad, open_pad, open_window};
 
 /// Seconds on the monotonic clock, the one the kernel stamps presses with.
 pub fn now() -> f64 {
@@ -26,110 +33,6 @@ pub fn now() -> f64 {
     // SAFETY: clock_gettime writes one timespec, which `ts` is.
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut ts) };
     ts.tv_sec as f64 + ts.tv_nsec as f64 * 1e-9
-}
-
-/// A set of buttons, a bit to a button. The face buttons are named by where they sit, never by the
-/// letters printed on them (on the R36S: bottom B, right A, left Y, top X).
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug, Hash)]
-pub struct Buttons(pub u32);
-
-impl Buttons {
-    /// No button.
-    pub const NONE: Buttons = Buttons(0);
-    /// The bottom face button (printed B): jump; in a menu, back.
-    pub const BOTTOM: Buttons = Buttons(1);
-    /// The right face button (printed A): dash; in a menu, keep.
-    pub const RIGHT: Buttons = Buttons(1 << 1);
-    /// The left face button (printed Y): strike.
-    pub const LEFT: Buttons = Buttons(1 << 2);
-    /// The top face button (printed X): take hold.
-    pub const TOP: Buttons = Buttons(1 << 3);
-    pub const L1: Buttons = Buttons(1 << 4);
-    pub const L2: Buttons = Buttons(1 << 5);
-    pub const R1: Buttons = Buttons(1 << 6);
-    pub const R2: Buttons = Buttons(1 << 7);
-    pub const L3: Buttons = Buttons(1 << 8);
-    pub const R3: Buttons = Buttons(1 << 9);
-    pub const DPAD_UP: Buttons = Buttons(1 << 10);
-    pub const DPAD_DOWN: Buttons = Buttons(1 << 11);
-    pub const DPAD_LEFT: Buttons = Buttons(1 << 12);
-    pub const DPAD_RIGHT: Buttons = Buttons(1 << 13);
-    pub const START: Buttons = Buttons(1 << 14);
-    pub const SELECT: Buttons = Buttons(1 << 15);
-
-    /// Every button of `b` is in this set.
-    pub fn has(self, b: Buttons) -> bool {
-        b.0 != 0 && self.0 & b.0 == b.0
-    }
-
-    /// The buttons in this set and not in `b`.
-    pub fn without(self, b: Buttons) -> Buttons {
-        Buttons(self.0 & !b.0)
-    }
-
-    /// The name of a single button, as the bench and the logs say it.
-    pub fn name(self) -> &'static str {
-        const NAMES: [&str; 16] = [
-            "bottom",
-            "right",
-            "left",
-            "top",
-            "L1",
-            "L2",
-            "R1",
-            "R2",
-            "L3",
-            "R3",
-            "up",
-            "down",
-            "dpad-left",
-            "dpad-right",
-            "start",
-            "select",
-        ];
-        if self.0.count_ones() == 1 {
-            NAMES[self.0.trailing_zeros() as usize]
-        } else {
-            "?"
-        }
-    }
-
-    /// A single button by its name, as scripted hands write it.
-    pub fn named(name: &str) -> Option<Buttons> {
-        (0..16)
-            .map(|i| Buttons(1 << i))
-            .find(|b| b.name().eq_ignore_ascii_case(name))
-    }
-}
-
-impl std::ops::BitOr for Buttons {
-    type Output = Buttons;
-    fn bitor(self, b: Buttons) -> Buttons {
-        Buttons(self.0 | b.0)
-    }
-}
-
-impl std::ops::BitOrAssign for Buttons {
-    fn bitor_assign(&mut self, b: Buttons) {
-        self.0 |= b.0;
-    }
-}
-
-/// The hands at one look.
-#[derive(Clone, Copy, Default, Debug)]
-pub struct Input {
-    /// What is held now.
-    pub held: Buttons,
-    /// What went down since the last look.
-    pub pressed: Buttons,
-    /// What came up since the last look.
-    pub released: Buttons,
-    /// The left stick, each axis from -1 to 1, down and right positive.
-    pub left: [f32; 2],
-    /// The right stick.
-    pub right: [f32; 2],
-    /// The window was closed, or Select and Start were held half a second.
-    pub quit: bool,
 }
 
 /// How to open the machine.
@@ -154,54 +57,6 @@ impl Default for Config {
             audio_frames: 128,
         }
     }
-}
-
-/// What fills each sound buffer, on the sound thread: an interleaved stereo buffer and the sample
-/// count at its first frame.
-pub type Fill = Box<dyn FnMut(&mut [f32], u64) + Send + 'static>;
-
-struct AudioState {
-    fill: Fill,
-    played: Arc<AtomicU64>,
-    slowest_us: Arc<AtomicU32>,
-    realtime: i32,
-}
-
-unsafe extern "C" fn audio_callback(user: *mut c_void, stream: *mut u8, len: c_int) {
-    // SAFETY: `user` is the AudioState that Plat keeps boxed until it has closed the device, and SDL
-    // calls this from one thread at a time.
-    let state = unsafe { &mut *user.cast::<AudioState>() };
-    if state.realtime < 0 {
-        // SAFETY: sched_param is plain data; zero is a valid value of every field.
-        let mut param: libc::sched_param = unsafe { std::mem::zeroed() };
-        param.sched_priority = 30;
-        // SAFETY: asks for real-time priority for this thread (0); the parameter outlives the call.
-        state.realtime = i32::from(
-            unsafe { libc::sched_setscheduler(0, libc::SCHED_FIFO, &raw const param) } == 0,
-        );
-    }
-    let began = now();
-    let floats = usize::try_from(len).unwrap_or(0) / 4;
-    // SAFETY: SDL hands `len` bytes of 32-bit float samples, aligned for f32, for this call only.
-    let out = unsafe { std::slice::from_raw_parts_mut(stream.cast::<f32>(), floats) };
-    let first = state.played.load(Ordering::Relaxed);
-    (state.fill)(out, first);
-    state
-        .played
-        .store(first + (floats / 2) as u64, Ordering::Release);
-    let us = ((now() - began) * 1e6) as u32;
-    if us > state.slowest_us.load(Ordering::Relaxed) {
-        state.slowest_us.store(us, Ordering::Relaxed);
-    }
-}
-
-struct Pad {
-    handle: *mut c_void,
-    joystick: *mut c_void,
-    name: String,
-    /// SDL's joystick button for the bottom, right, left and top face buttons, found from the
-    /// kernel's codes; -1 where it is not known.
-    faces: [i32; 4],
 }
 
 #[derive(Default)]
@@ -619,184 +474,4 @@ impl Drop for Plat {
         }
         self.audio_state = None;
     }
-}
-
-/// A full-screen (or 640x480 windowed) GL ES 3 window, vsynced, switched to the display's mode
-/// nearest 60 Hz when full screen (the world steps sixty times a second). Returns the window, its
-/// context and the refresh rate of the mode it is in.
-fn open_window(
-    sdl: &sdl::Sdl,
-    windowed: bool,
-    said: &mut Vec<String>,
-) -> Result<(*mut c_void, *mut c_void, f32), String> {
-    let mut desktop = sdl::DisplayMode::zeroed();
-    // SAFETY: writes one display mode into `desktop`.
-    let have_desktop = unsafe { (sdl.GetDesktopDisplayMode)(0, &raw mut desktop) } == 0;
-    let (width, height) = if !windowed && have_desktop && desktop.w > 0 {
-        (desktop.w, desktop.h)
-    } else {
-        (640, 480)
-    };
-    // SAFETY: GL attributes are plain settings, set before the window is made.
-    unsafe {
-        (sdl.GL_ResetAttributes)();
-        (sdl.GL_SetAttribute)(sdl::GL_CONTEXT_PROFILE_MASK, sdl::GL_CONTEXT_PROFILE_ES);
-        (sdl.GL_SetAttribute)(sdl::GL_CONTEXT_MAJOR_VERSION, 3);
-        (sdl.GL_SetAttribute)(sdl::GL_CONTEXT_MINOR_VERSION, 0);
-        (sdl.GL_SetAttribute)(sdl::GL_RED_SIZE, 8);
-        (sdl.GL_SetAttribute)(sdl::GL_GREEN_SIZE, 8);
-        (sdl.GL_SetAttribute)(sdl::GL_BLUE_SIZE, 8);
-        (sdl.GL_SetAttribute)(sdl::GL_DEPTH_SIZE, 16);
-        (sdl.GL_SetAttribute)(sdl::GL_STENCIL_SIZE, 0);
-        (sdl.GL_SetAttribute)(sdl::GL_DOUBLEBUFFER, 1);
-    }
-    let mut flags = sdl::WINDOW_OPENGL | sdl::WINDOW_SHOWN;
-    if !windowed {
-        flags |= sdl::WINDOW_FULLSCREEN_DESKTOP;
-    }
-    let title = cs("Treaty");
-    // SAFETY: a NUL-terminated title and plain numbers.
-    let window = unsafe {
-        (sdl.CreateWindow)(
-            title.as_ptr(),
-            sdl::WINDOWPOS_CENTERED,
-            sdl::WINDOWPOS_CENTERED,
-            width,
-            height,
-            flags,
-        )
-    };
-    if window.is_null() {
-        // SAFETY: SDL's own message.
-        let message = sdl::text(unsafe { (sdl.GetError)() });
-        return Err(format!("no window: {message}"));
-    }
-    // SAFETY: the window was just made with OpenGL.
-    let context = unsafe { (sdl.GL_CreateContext)(window) };
-    if context.is_null() {
-        // SAFETY: SDL's own message, then the window is let go.
-        let why = sdl::text(unsafe { (sdl.GetError)() });
-        // SAFETY: the window is ours and unused.
-        unsafe { (sdl.DestroyWindow)(window) };
-        return Err(format!("no OpenGL ES 3 context: {why}"));
-    }
-    // SAFETY: both were just made.
-    unsafe {
-        (sdl.GL_MakeCurrent)(window, context);
-        (sdl.ShowCursor)(0);
-    }
-    let mut hz = if have_desktop {
-        desktop.refresh_rate as f32
-    } else {
-        0.0
-    };
-    if !windowed && have_desktop {
-        // The panel's system starts at 58.5 Hz; the world steps sixty times a second, so the mode
-        // nearest sixty is taken, as Gameguy takes it.
-        let mut best: Option<sdl::DisplayMode> = None;
-        // SAFETY: a plain query.
-        let n = unsafe { (sdl.GetNumDisplayModes)(0) };
-        for m in 0..n {
-            let mut mode = sdl::DisplayMode::zeroed();
-            // SAFETY: writes one display mode.
-            if unsafe { (sdl.GetDisplayMode)(0, m, &raw mut mode) } != 0 {
-                continue;
-            }
-            if mode.w != desktop.w
-                || mode.h != desktop.h
-                || mode.refresh_rate < 59
-                || mode.refresh_rate > 61
-            {
-                continue;
-            }
-            if best.is_none_or(|b| (mode.refresh_rate - 60).abs() < (b.refresh_rate - 60).abs()) {
-                best = Some(mode);
-            }
-        }
-        if let Some(mode) = best
-            && mode.refresh_rate != desktop.refresh_rate
-        {
-            // SAFETY: the window is ours; the mode was given by SDL.
-            let ok = unsafe {
-                (sdl.SetWindowDisplayMode)(window, &raw const mode) == 0
-                    && (sdl.SetWindowFullscreen)(window, sdl::WINDOW_FULLSCREEN) == 0
-            };
-            if ok {
-                said.push(format!(
-                    "display: switched from its {} Hz mode to its {} Hz mode",
-                    desktop.refresh_rate, mode.refresh_rate
-                ));
-                hz = mode.refresh_rate as f32;
-            } else {
-                // SAFETY: SDL's own message.
-                let message = sdl::text(unsafe { (sdl.GetError)() });
-                said.push(format!(
-                    "display: could not switch to its {} Hz mode: {message}",
-                    mode.refresh_rate
-                ));
-            }
-        }
-    }
-    // SAFETY: a plain setting of the current context.
-    unsafe { (sdl.GL_SetSwapInterval)(1) };
-    Ok((window, context, hz))
-}
-
-/// The first game controller, with its face buttons found by the kernel's codes.
-fn open_pad(sdl: &sdl::Sdl, said: &mut Vec<String>) -> Option<Pad> {
-    // SAFETY: plain queries and an open by index, as SDL documents.
-    let count = unsafe { (sdl.NumJoysticks)() };
-    for i in 0..count {
-        // SAFETY: as above.
-        if unsafe { (sdl.IsGameController)(i) } == 0 {
-            continue;
-        }
-        // SAFETY: as above.
-        let handle = unsafe { (sdl.GameControllerOpen)(i) };
-        if handle.is_null() {
-            continue;
-        }
-        // SAFETY: the controller was just opened.
-        let joystick = unsafe { (sdl.GameControllerGetJoystick)(handle) };
-        let name = if joystick.is_null() {
-            String::new()
-        } else {
-            // SAFETY: as above.
-            sdl::text(unsafe { (sdl.JoystickName)(joystick) })
-        };
-        let mut faces = [-1i32; 4];
-        if let Ok(text) = std::fs::read_to_string("/proc/bus/input/devices")
-            && let Some(codes) = keys::keys_of(&text, &name)
-        {
-            // SAFETY: as above.
-            let buttons = unsafe { (sdl.JoystickNumButtons)(joystick) };
-            for (i, code) in [0x130u32, 0x131, 0x134, 0x133].into_iter().enumerate() {
-                if let Some(index) = keys::sdl_index(codes, code)
-                    && index < buttons
-                {
-                    faces[i] = index;
-                }
-            }
-        }
-        // SAFETY: as above.
-        let label = sdl::text(unsafe { (sdl.GameControllerName)(handle) });
-        said.push(if faces[0] < 0 && faces[1] < 0 {
-            format!("controls: {label}; face buttons by SDL's own names")
-        } else {
-            format!(
-                "controls: {label}; face buttons by the kernel's codes: bottom {}, right {}, left {}, top {}",
-                faces[0], faces[1], faces[2], faces[3]
-            )
-        });
-        return Some(Pad {
-            handle,
-            joystick,
-            name,
-            faces,
-        });
-    }
-    said.push(format!(
-        "controls: no game controller found ({count} joysticks)"
-    ));
-    None
 }

@@ -6,6 +6,7 @@
 //! things hide and stop.
 
 pub mod body;
+pub mod book;
 pub mod content;
 pub mod event;
 pub mod garden;

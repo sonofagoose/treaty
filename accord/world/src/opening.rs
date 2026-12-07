@@ -260,6 +260,48 @@ pub enum Sound {
     Ground { at: u64, slot: u8, note: Note, gain: f32 },
 }
 
+impl Sound {
+    /// The same sound, `by` samples later: the world's time made the sound's, after a pause. Every
+    /// sound is named, so that a new one cannot be left out.
+    #[must_use]
+    pub fn later(self, by: u64) -> Sound {
+        match self {
+            Sound::Call { at, root } => Sound::Call { at: at + by, root },
+            Sound::Hum { at, on } => Sound::Hum { at: at + by, on },
+            Sound::Drip { at, on } => Sound::Drip { at: at + by, on },
+            Sound::Drop { at, one } => Sound::Drop { at: at + by, one },
+            Sound::Theme { at, one } => Sound::Theme { at: at + by, one },
+            Sound::Chord { at, chord } => Sound::Chord { at: at + by, chord },
+            Sound::Room { which } => Sound::Room { which },
+            Sound::Strike(st) => Sound::Strike(Strike { at: st.at + by, ..st }),
+            Sound::Pipe { at, note, gain } => Sound::Pipe { at: at + by, note, gain },
+            Sound::Open { third } => Sound::Open { third },
+            Sound::DripTick { at, one } => Sound::DripTick { at: at + by, one },
+            Sound::Ground { at, slot, note, gain } => Sound::Ground { at: at + by, slot, note, gain },
+        }
+    }
+}
+
+/// What Hum has done, for the songbook: each thing counted the first times it is done.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Done {
+    pub calls: u32,
+    pub hums: u32,
+    /// The chord stepped with L1 or L2, in the Garden.
+    pub chords: u32,
+    /// Under to the minor chord, or back, in the Garden.
+    pub unders: u32,
+    pub jumps: u32,
+    /// Steps run with the right face held and the stick pushed.
+    pub runs: u32,
+    /// The whole wheel opened and let go.
+    pub wheels: u32,
+    /// Lain down in the water.
+    pub lay: bool,
+    /// Hummed under the Garden.
+    pub hummed_under: bool,
+}
+
 /// Where the opening stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -376,6 +418,8 @@ pub struct Opening {
     pub cave_since: u64,
     /// The second evening: the water runs down the well.
     pub second: bool,
+    /// What Hum has done, for the songbook.
+    pub done: Done,
     /// Where Hum stood when he went under.
     descend_from: [f32; 2],
     /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
@@ -386,7 +430,8 @@ pub struct Opening {
     /// Where the river took him from.
     river_from: [f32; 2],
     /// The song's first bar.
-    song_from: u64,
+    /// When the song of the day began; 0 before it is sung.
+    pub song_from: u64,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -446,6 +491,7 @@ impl Opening {
             yesterday: Yesterday::default(),
             cave_since: 0,
             second: false,
+            done: Done::default(),
             descend_from: [0.0; 2],
             wheel_since: None,
             pointing: None,
@@ -525,6 +571,7 @@ impl Opening {
         let tm = self.n.time;
         // the hands: a call rings whenever Hum is awake; a hum is his own
         if self.phase != Phase::Dark && hands.call {
+            self.done.calls += 1;
             if !hands.sounded {
                 out.push(Sound::Call { at: now, root: self.call_root() });
             }
@@ -544,6 +591,10 @@ impl Opening {
             }
         }
         if self.phase != Phase::Dark && hands.hum_down {
+            self.done.hums += 1;
+            if self.phase == Phase::Cave {
+                self.done.hummed_under = true;
+            }
             if !hands.sounded {
                 out.push(Sound::Hum { at: now, on: true });
             }
@@ -640,6 +691,7 @@ impl Opening {
             }
             if hands.wheel_up {
                 if open {
+                    self.done.wheels += 1;
                     if let Some(c) = self.pointing.take() {
                         self.garden.cell = c;
                     }
@@ -655,9 +707,14 @@ impl Opening {
             }
             if hands.under && self.garden.cell.ring == sonido_theory::Ring::Major {
                 self.garden.cell = self.garden.cell.relative();
+                self.done.unders += 1;
             }
             if hands.over && self.garden.cell.ring == sonido_theory::Ring::Minor {
                 self.garden.cell = self.garden.cell.relative();
+                self.done.unders += 1;
+            }
+            if hands.flat || hands.sharp {
+                self.done.chords += 1;
             }
             if self.garden.cell != before {
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
@@ -838,6 +895,7 @@ impl Opening {
                         self.humming = false;
                     }
                     self.river_from = [self.body.x, self.body.z];
+                    self.done.lay = true;
                     self.go(Phase::Lie, now);
                 }
             }
@@ -952,8 +1010,11 @@ impl Opening {
     fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let feel = self.garden.feel();
         let f = self.garden.faces;
-        if hands.jump {
-            self.body.jump(f.jump_height, f.jump_air);
+        if hands.jump && self.body.jump(f.jump_height, f.jump_air) {
+            self.done.jumps += 1;
+        }
+        if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25 {
+            self.done.runs += 1;
         }
         let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
         if let Some(speed) = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity) {

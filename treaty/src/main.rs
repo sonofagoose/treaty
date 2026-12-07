@@ -6,6 +6,7 @@
 //! [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR]
 
 mod bench;
+mod book;
 mod hands;
 mod opening;
 mod shell;
@@ -24,6 +25,7 @@ use accord_world::{Content, Event, Family, RATE, STEP, What};
 use sonido_theory::Note;
 
 use bench::{Bench, Did};
+use book::{Book, Turned};
 use opening::KernelHands;
 use shell::{CALL, HUM_SOURCE, Numbers, Shell};
 
@@ -39,9 +41,11 @@ struct Args {
     log: Option<PathBuf>,
     shell: bool,
     bot: bool,
+    /// Draw every page of the songbook into this folder, and stop.
+    book: Option<PathBuf>,
 }
 
-const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE]";
+const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE] [--book DIR]";
 
 fn args() -> Result<Args, String> {
     let mut a = Args {
@@ -56,6 +60,7 @@ fn args() -> Result<Args, String> {
         log: None,
         shell: false,
         bot: false,
+        book: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -67,6 +72,7 @@ fn args() -> Result<Args, String> {
             "--bot" => a.bot = true,
             "--frames" => a.frames = Some(value("--frames")?.parse().map_err(|_| "--frames wants a number".to_string())?),
             "--dump" => a.dump = Some(value("--dump")?.into()),
+            "--book" => a.book = Some(value("--book")?.into()),
             "--dump-every" => a.dump_every = value("--dump-every")?.parse().map_err(|_| "--dump-every wants a number".to_string())?,
             "--wav" => a.wav = Some(value("--wav")?.into()),
             "--hands" => a.hands = Some(value("--hands")?.into()),
@@ -158,10 +164,18 @@ struct Game {
     room: usize,
     bot: bool,
     bench: Bench,
+    book: Book,
+    /// The top face held while the book is open: names asked for.
+    names: bool,
+    /// The world waits while the book or the bench is open: the samples it has waited in all, and
+    /// since when it is waiting now.
+    paused_total: u64,
+    paused_since: Option<u64>,
     control: Control,
     stamp: u64,
     speaker: bool,
-    select_seen: bool,
+    /// Start and Select were held together: their letting go opens nothing.
+    both_seen: bool,
     log: Log,
 }
 
@@ -206,8 +220,26 @@ impl Game {
     }
 
     /// The opening's steps due by `now`, each taking the hands; presses go to the first.
+    /// The world's own time at the sample `now`: the sound's, less what the world has waited.
+    fn world_now(&self, now: u64) -> u64 {
+        self.paused_since.unwrap_or(now).saturating_sub(self.paused_total)
+    }
+
+    /// Whether something is laid over the world, so that it waits.
+    fn paused(&self) -> bool {
+        self.bench.open || self.book.open
+    }
+
+    /// One of the shell's cues, for the book's pages.
+    fn cue(&mut self, c: accord_sound::Cue, now: u64) {
+        let day = self.shell.day();
+        self.control.send(Message::Event(self.palette.cue(c, now, day, shell::SHELL)));
+    }
+
     fn steps(&mut self, hands: scene::Hands, now: u64) {
         let Some(mut o) = self.opening.take() else { return };
+        // the world's own time: what it waited while a page or the bench lay over it is not its
+        let now = now.saturating_sub(self.paused_total);
         // every press waits for a step to take it: a frame can come with no step due
         self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
@@ -225,9 +257,7 @@ impl Game {
             self.log.line(&format!("the opening: {:?}, at {:.1} s", o.phase, now as f64 / f64::from(RATE)));
         }
         if o.garden.cell != cell_before {
-            let ring = usize::from(o.garden.cell.ring == sonido_theory::Ring::Minor);
-            let name = accord_draw::hud::NAMES[ring][usize::from(o.garden.cell.at) % 12];
-            self.log.line(&format!("the chord: {name}, at {:.1} s", now as f64 / f64::from(RATE)));
+            self.log.line(&format!("the chord: {}, at {:.1} s", book::chord_name(o.garden.cell), now as f64 / f64::from(RATE)));
         }
         if o.spigot.rung != rung_before {
             self.log.line(&format!("the spigot: rung {} of its ladder, at {:.1} s", o.spigot.rung, now as f64 / f64::from(RATE)));
@@ -238,6 +268,8 @@ impl Game {
         if let Some(which) = asked.iter().rev().find_map(|s| if let scene::Sound::Room { which } = s { Some(*which) } else { None }) {
             self.room = which;
         }
+        // the world's times made the sound's again
+        let asked: Vec<scene::Sound> = asked.into_iter().map(|s| s.later(self.paused_total)).collect();
         let mut messages = Vec::new();
         opening::sounds(&o, &asked, &mut self.palette, &mut messages);
         for m in messages {
@@ -247,22 +279,42 @@ impl Game {
     }
 
     fn frame(&mut self, input: &Input, now: u64, kernel: bool) {
-        // Start let go, Select not pressed with it: the bench opens or closes (Gameguy's rule)
+        // Start and Select held together quit; let go alone, Start opens the songbook and Select
+        // the bench (in the shell, which has no songbook, Start opens the bench too), and either
+        // closes what is open. The world waits while either is open.
         if input.held.has(Buttons::START) && input.held.has(Buttons::SELECT) {
-            self.select_seen = true;
+            self.both_seen = true;
         }
-        if input.released.has(Buttons::START) {
-            if !self.select_seen {
-                if self.bench.open {
-                    self.bench.open = false;
-                    let content = self.content.clone();
-                    self.play_from(&content, "the bench closed");
-                } else {
+        let start = input.released.has(Buttons::START) && !self.both_seen;
+        let select = input.released.has(Buttons::SELECT) && !self.both_seen;
+        if !input.held.has(Buttons::START) && !input.held.has(Buttons::SELECT) {
+            self.both_seen = false;
+        }
+        let paused_before = self.paused();
+        let secs = now as f64 / f64::from(RATE);
+        if start || select {
+            if self.bench.open {
+                self.bench.open = false;
+                let content = self.content.clone();
+                self.play_from(&content, "the bench closed");
+            } else if self.book.open {
+                self.book.open = false;
+                self.cue(accord_sound::Cue::Back, now);
+                if select {
                     self.bench.open();
                 }
+            } else if start && self.opening.is_some() {
+                if let Some(o) = self.opening.as_deref() {
+                    self.book.open(o, secs);
+                }
+                self.cue(accord_sound::Cue::Confirm, now);
+            } else {
+                self.bench.open();
             }
-            self.select_seen = false;
         }
+        self.mark_pause(paused_before, now, input);
+        let paused_before = self.paused();
+        self.names = false;
         if self.bench.open {
             let day = self.shell.day();
             match self.bench.input(input, &mut self.content, &self.palette, day, now, &mut self.control) {
@@ -273,10 +325,51 @@ impl Game {
                 }
                 Did::Nothing => {}
             }
+        } else if self.book.open {
+            self.names = input.held.has(Buttons::TOP);
+            let turned = match self.opening.as_deref() {
+                Some(o) => self.book.input(input, o, secs),
+                None => Turned::Closed,
+            };
+            match turned {
+                Turned::Page => self.cue(accord_sound::Cue::Move, now),
+                Turned::Closed => {
+                    self.book.open = false;
+                    self.cue(accord_sound::Cue::Back, now);
+                }
+                Turned::Nothing => {}
+            }
         } else if self.opening.is_some() {
             self.steps(opening::hands(input, false).without_kernel(kernel), now);
         } else {
             self.shell.input(input, now, kernel, &self.palette, &mut self.control);
+        }
+        self.mark_pause(paused_before, now, input);
+    }
+
+    /// The world waits while anything lies over it, from the moment it opens to the moment it
+    /// closes: counted as soon as either happens, so that no step is taken in the waiting.
+    fn mark_pause(&mut self, before: bool, now: u64, input: &Input) {
+        let secs = now as f64 / f64::from(RATE);
+        let paused_now = self.paused();
+        if paused_now && !before {
+            self.paused_since = Some(now);
+            let what = if self.book.open { "the songbook" } else { "the bench" };
+            self.log.line(&format!("{what} opened, at {secs:.1} s: the world waits"));
+        }
+        if !paused_now && before {
+            if let Some(since) = self.paused_since.take() {
+                self.paused_total += now.saturating_sub(since);
+                self.log.line(&format!("closed, at {secs:.1} s: the world waited {:.1} s", now.saturating_sub(since) as f64 / f64::from(RATE)));
+            }
+            // what was let go while the world waited, it is told now: a hum held into the book
+            // and released there ends, and so does a wheel
+            if let Some(o) = self.opening.as_deref() {
+                if !self.bot {
+                    self.pending.hum_up |= o.humming && !input.held.has(Buttons::R2);
+                    self.pending.wheel_up |= o.wheel_since.is_some() && !input.held.has(Buttons::R1);
+                }
+            }
         }
     }
 
@@ -304,7 +397,15 @@ impl Game {
         if self.bench.open {
             self.bench.draw(d, &self.content);
         } else if let Some(o) = &self.opening {
-            opening::draw(o, d, now, levels);
+            // the world as it waits, dim behind the songbook's page when it is open
+            let world = self.world_now(now);
+            d.dim = if self.book.open { 0.06 } else { 1.0 };
+            opening::draw(o, d, world, levels, !self.book.open);
+            d.dim = 1.0;
+            if self.book.open {
+                d.set_camera(None);
+                self.book.draw(d, o, now as f64 / f64::from(RATE), self.names);
+            }
         } else {
             self.shell.draw(d, now, levels);
         }
@@ -399,9 +500,13 @@ fn main() {
         palette,
         shell: Shell::new(numbers),
         bench: Bench::default(),
+        book: Book::default(),
+        names: false,
+        paused_total: 0,
+        paused_since: None,
         control,
         speaker: true,
-        select_seen: false,
+        both_seen: false,
         log,
     };
     let code = if a.headless { headless(&a, game, voice) } else { live(&a, game, voice) };
@@ -523,7 +628,7 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         }
         let now = plat.samples_played();
         while let Ok(s) = edges_rx.pop() {
-            if game.bench.open {
+            if game.bench.open || game.book.open {
                 continue;
             }
             if game.opening.is_some() {
@@ -538,7 +643,7 @@ fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             }
         }
         game.frame(&input, now, kernel);
-        ready.paused.store(game.bench.open, Ordering::Relaxed);
+        ready.paused.store(game.bench.open || game.book.open, Ordering::Relaxed);
         let (root, day) = game.root_day();
         ready.update(root, day, &game.palette);
         if frame % 30 == 0 {
@@ -609,7 +714,8 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         let first = game.shell.chord_message(&game.palette, 0);
         game.control.send(first);
     }
-    let frames = a.frames.unwrap_or(900);
+    // with --book and no --frames, the songbook is drawn as the opening starts
+    let frames = a.frames.unwrap_or(if a.book.is_some() { 0 } else { 900 });
     for step in 0..frames {
         let now = step * u64::from(STEP);
         let input = script.input(step);
@@ -636,6 +742,32 @@ fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                 }
             }
         }
+    }
+    if let Some(dir) = &a.book {
+        // every page of the songbook, learned, asked and named, over the world as the run left it
+        let _ = std::fs::create_dir_all(dir);
+        let Some(o) = game.opening.as_deref() else {
+            game.log.line("the songbook needs the opening");
+            return 1;
+        };
+        for (k, l) in book::every().into_iter().enumerate() {
+            for (how, whole, names) in [("learned", 1.0, false), ("asked", 0.55, false), ("named", 1.0, true)] {
+                draw.keep = 0.0;
+                draw.begin();
+                draw.dim = 0.06;
+                opening::draw(o, &mut draw, frames * u64::from(STEP), &levels, false);
+                draw.dim = 1.0;
+                draw.set_camera(None);
+                book::leaf(&mut draw, o, l, 1.3, names, Some(whole));
+                draw.end();
+                let path = dir.join(format!("book-{k:02}-{}-{how}.png", book::file_name(l)));
+                if let Err(e) = write_png(&path, &draw) {
+                    game.log.line(&format!("{}: {e}", path.display()));
+                }
+            }
+        }
+        game.log.line(&format!("drew every page of the songbook into {}", dir.display()));
+        return 0;
     }
     if let Some(path) = &a.wav {
         if let Err(e) = write_wav(path, &wav) {

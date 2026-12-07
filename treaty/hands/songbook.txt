@@ -1,0 +1,12 @@
+# With the bot in the Garden: open the songbook with Start, turn a page, hold the top face for the
+# names, turn back, and close it with Start. The world waits the whole while.
+2000 start down
+2003 start up
+2060 dpad-right down
+2063 dpad-right up
+2120 top down
+2180 top up
+2200 dpad-left down
+2203 dpad-left up
+2240 start down
+2243 start up

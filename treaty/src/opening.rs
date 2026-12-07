@@ -429,8 +429,9 @@ fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
 }
 
-/// Draws the opening as it is at `now`.
-pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+/// Draws the opening as it is at `now`; with `words`, Drip's captions, the prompt and the wheel
+/// over it (not while a page is laid over the world).
+pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let e = o.eye(now);
     d.set_camera(Some(Camera { eye: e.eye, look: e.look, up: e.up, fov_y: e.fov_deg.to_radians(), near: 0.3, far: 600.0 }));
     let lay = |p: [f32; 3]| o.lay(p);
@@ -524,6 +525,9 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
     // the whole wheel, while R1 is held: the day's chords lit, the chord under Hum brightest, the
     // cell the right stick points at ringed
+    if !words {
+        return;
+    }
     if o.wheel_open(now) {
         d.set_camera(None);
         let (w, h) = d.size();

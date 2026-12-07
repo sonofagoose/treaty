@@ -145,6 +145,8 @@ pub struct Draw {
     camera: Option<Camera>,
     /// How much of the last frame's light each frame keeps, 0 to 1.
     pub keep: f32,
+    /// How much of its light the world keeps, 0 to 1: lowered behind a page laid over it.
+    pub dim: f32,
 }
 
 fn program(gl: &glow::Context, vs: &str, fs: &str) -> Result<glow::Program, String> {
@@ -278,6 +280,7 @@ impl Draw {
             vp: IDENTITY,
             camera: None,
             keep: 0.6,
+            dim: 1.0,
         })
     }
 
@@ -334,7 +337,7 @@ impl Draw {
         let px = (width * focal * 2.0 / (ca[3] + cb[3])).max(0.8);
         // a hair toward the eye, so that a solid's own outline is not hidden by the solid
         let bias = 5e-5;
-        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3] * soft, pa[2] - bias, pb[2] - bias]);
+        self.data.extend_from_slice(&[pa[0], pa[1], pb[0], pb[1], px, colour[0], colour[1], colour[2], colour[3] * soft * self.dim, pa[2] - bias, pb[2] - bias]);
     }
 
     /// A ring of light lying flat at `centre`, in the world.
@@ -378,14 +381,13 @@ impl Draw {
         let mut x = at[0];
         let base = at[1] + size;
         for c in s.chars() {
-            let k = if c.is_ascii_lowercase() { 0.75 } else { 1.0 };
             for stroke in font::glyph(c) {
                 for pair in stroke.windows(2) {
-                    let p = |q: (i8, i8)| [x + f32::from(q.0) * unit * k, base - f32::from(q.1) * unit * k];
+                    let p = |q: (i8, i8)| [x + f32::from(q.0) * unit, base - f32::from(q.1) * unit];
                     self.line(p(pair[0]), p(pair[1]), width, colour);
                 }
             }
-            x += font::ADVANCE * unit * k;
+            x += font::ADVANCE * unit;
         }
     }
 
@@ -393,7 +395,7 @@ impl Draw {
     #[must_use]
     pub fn text_width(size: f32, s: &str) -> f32 {
         let unit = size / font::CAP;
-        s.chars().map(|c| font::ADVANCE * unit * if c.is_ascii_lowercase() { 0.75 } else { 1.0 }).sum()
+        s.chars().count() as f32 * font::ADVANCE * unit
     }
 
     /// Draws the frame: the afterglow, the lines, and the frame to the screen.

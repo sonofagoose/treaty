@@ -1,0 +1,143 @@
+//! The songbook's pages as the world knows them (Gameguy's `world/pages.zig`, carried): what Hum has
+//! done, and which page the moment asks for. The program draws them without words; a page's name
+//! waits until it is asked for, and so do a verse's letters and numbers.
+
+use sonido_theory::{Cell, Ring};
+
+use crate::opening::{Opening, Phase};
+
+/// A page: one thing Hum can do, in the order the evenings meet them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    Walk,
+    Call,
+    Hum,
+    Chords,
+    Stroke,
+    Third,
+    Jump,
+    Run,
+    Under,
+    Wheel,
+    Pool,
+    Well,
+    Cave,
+}
+
+/// Every page, in the book's order.
+pub const PAGES: [Page; 13] = [
+    Page::Walk,
+    Page::Call,
+    Page::Hum,
+    Page::Chords,
+    Page::Stroke,
+    Page::Third,
+    Page::Jump,
+    Page::Run,
+    Page::Under,
+    Page::Wheel,
+    Page::Pool,
+    Page::Well,
+    Page::Cave,
+];
+
+impl Page {
+    /// Its name, one plain line, for when it is asked for.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Page::Walk => "walking, and looking round",
+            Page::Call => "the call, and a bar of them on Drip's beat",
+            Page::Hum => "humming with Drip, let go on his tick",
+            Page::Chords => "the lift and the lean",
+            Page::Stroke => "a stroke of the handle: lift, then home on the beat",
+            Page::Third => "the last stroke: lean, hum, step home, let go on the one",
+            Page::Jump => "the jump",
+            Page::Run => "the run",
+            Page::Under => "under, and back",
+            Page::Wheel => "the whole wheel",
+            Page::Pool => "lying in the water",
+            Page::Well => "down the well",
+            Page::Cave => "under the Garden, your note is the third",
+        }
+    }
+}
+
+/// Whether Hum has done a page's thing yet.
+#[must_use]
+pub fn learned(o: &Opening, p: Page) -> bool {
+    let past = |phase: Phase| o.phase as u8 > phase as u8;
+    match p {
+        Page::Walk => past(Phase::Walk),
+        Page::Call => o.done.calls > 0,
+        Page::Hum => past(Phase::Humming),
+        Page::Chords => o.done.chords > 0,
+        Page::Stroke => o.spigot.rung >= 1,
+        Page::Third => o.spigot.flowing,
+        Page::Jump => o.done.jumps > 0,
+        Page::Run => o.done.runs > 0,
+        Page::Under => o.done.unders > 0,
+        Page::Wheel => o.done.wheels > 0,
+        Page::Pool => o.done.lay,
+        Page::Well => o.cave_since > 0,
+        Page::Cave => o.done.hummed_under,
+    }
+}
+
+/// The page the moment asks for, if it asks for one.
+#[must_use]
+pub fn needed(o: &Opening) -> Option<Page> {
+    match o.phase {
+        Phase::Dark | Phase::Wake | Phase::Walk => Some(Page::Walk),
+        Phase::Hang | Phase::Close | Phase::Hello | Phase::Who | Phase::AskCall | Phase::Called | Phase::What | Phase::Bar => {
+            Some(Page::Call)
+        }
+        Phase::AskHum | Phase::Humming => Some(Page::Hum),
+        Phase::Garden if !o.second => Some(if o.spigot.flowing {
+            Page::Pool
+        } else if o.spigot.rung + 1 >= o.spigot.n.ladder.len() {
+            Page::Third
+        } else if o.done.chords == 0 {
+            Page::Chords
+        } else {
+            Page::Stroke
+        }),
+        Phase::Garden if o.cave_since == 0 => Some(Page::Well),
+        Phase::Cave => Some(Page::Cave),
+        _ => None,
+    }
+}
+
+/// A chord's number in the day's key of C, as the songbook writes it under the line: I, IV, V, vi.
+/// In the wheel's order: the majors clockwise from C, then the minors under them.
+#[must_use]
+pub fn numeral(cell: Cell) -> &'static str {
+    const MAJOR: [&str; 12] = ["I", "V", "II", "VI", "III", "VII", "#IV", "bII", "bVI", "bIII", "bVII", "IV"];
+    const MINOR: [&str; 12] = ["vi", "iii", "vii", "#iv", "#i", "#v", "#ii", "bvii", "iv", "i", "v", "ii"];
+    let at = usize::from(cell.at) % 12;
+    match cell.ring {
+        Ring::Major => MAJOR[at],
+        Ring::Minor => MINOR[at],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sonido_theory::{Degree, Key};
+
+    #[test]
+    fn the_numbers_under_the_line_are_the_chords_degrees() {
+        // home, the lift, the lean and the one under home, as the key of C names them
+        assert_eq!(numeral(Cell::major(0)), "I");
+        assert_eq!(numeral(Cell::major(11)), "IV");
+        assert_eq!(numeral(Cell::major(1)), "V");
+        assert_eq!(numeral(Cell::minor(0)), "vi");
+        assert_eq!(numeral(Cell::minor(11)), "ii");
+        assert_eq!(numeral(Cell::minor(1)), "iii");
+        // and they agree with the key's own degrees for the three that have them
+        assert_eq!(Key::C.chord_degree(Cell::major(0)), Some(Degree::Tonic));
+        assert_eq!(Key::C.chord_degree(Cell::major(11)), Some(Degree::Subdominant));
+        assert_eq!(Key::C.chord_degree(Cell::major(1)), Some(Degree::Dominant));
+    }
+}

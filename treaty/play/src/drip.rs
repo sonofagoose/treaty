@@ -1,7 +1,7 @@
 //! Drip: when he sings with Hum, when he ticks, where he is. He is the only metronome there is:
 //! nothing else in the play ticks.
 
-use sonido_theory::{Degree, Key};
+use sonido_theory::{Degree, Key, Note, Role, Voicing};
 
 use crate::{Phase, Play, Sound, secs};
 
@@ -30,7 +30,37 @@ impl Play {
             return false;
         }
         let away = Key::C.chord_degree(self.harmony.cell) != Some(Degree::Tonic);
-        (self.near_spigot() && away && !self.spigot.flowing) || self.drip_singing
+        (self.near_spigot() && away && !self.spigot.flowing)
+            || self.drip_singing
+            || self.combat.engaged(self.hum_at())
+    }
+
+    /// The note Drip ticks on beat `k` while he counts a danger in: its chord's root as it begins
+    /// to wind up, its third and fifth on the way, its octave on the landing.
+    #[must_use]
+    pub fn count_note(&self, k: u64) -> Option<Note> {
+        let count = self.combat.count_at(k)?;
+        let chord = Key::C.chord_on(count.cell);
+        let root = chord.root;
+        let members = chord.plain(Voicing::TRIAD);
+        let of = |role: Role| {
+            members
+                .iter()
+                .find(|&(_, r)| r == role)
+                .map_or(root, |(n, _)| n)
+        };
+        let from_start = count.of - count.left;
+        Some(if count.left == 0 {
+            root.up(Note::OCTAVE)
+        } else if from_start == 0 {
+            root
+        } else if count.left == 1 {
+            of(Role::Fifth)
+        } else if self.harmony.third {
+            of(Role::Third)
+        } else {
+            of(Role::Fifth)
+        })
     }
 
     /// Drip ticking the beat while he wakes, each tick sent half a beat ahead; asleep, silent. The
@@ -55,6 +85,7 @@ impl Play {
                 out.push(Sound::DripTick {
                     at,
                     one: self.clock.is_one(self.drip_next),
+                    pitch: self.count_note(self.drip_next),
                 });
                 self.drip_ticked = at;
             }

@@ -24,6 +24,12 @@ pub struct Done {
     pub lay: bool,
     /// Hummed under the Garden.
     pub hummed_under: bool,
+    /// Dodges, and the pockets they opened.
+    pub dodges: u32,
+    pub pockets: u32,
+    /// Strikes, and creatures brought home.
+    pub strikes: u32,
+    pub healed: u32,
 }
 
 /// A page: one thing Hum can do, in the order the evenings meet them.

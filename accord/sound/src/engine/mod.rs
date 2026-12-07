@@ -20,6 +20,7 @@ use sonido_theory::{Note, Role, Voicing};
 mod mix;
 mod play;
 mod voices;
+mod warmth;
 
 pub use voices::Room;
 use voices::{HeldTone, Pad, Sung};
@@ -185,6 +186,7 @@ pub struct Voice {
     streams: [[f32; CHUNK]; STREAMS],
     chord: [[f32; CHUNK]; 2],
     levels: Levels,
+    warmth: warmth::Warmth,
 }
 
 /// Makes the engine: its main-thread side and its sound-thread side, with every voice it will ever
@@ -241,6 +243,7 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         streams: [[0.0; CHUNK]; STREAMS],
         chord: [[0.0; CHUNK]; 2],
         levels: levels.clone(),
+        warmth: warmth::Warmth::new(rate),
     };
     let control = Control {
         tx,
@@ -323,6 +326,7 @@ impl Voice {
                     }
                 }
                 Message::Open(o) => self.told_open = o,
+                Message::Feel(f) => self.warmth.set(f),
                 Message::Event(e) => self.wait(Timed::Event(e)),
                 Message::Call(c) => self.wait(Timed::Call(c)),
                 Message::Chord(h) => self.wait(Timed::Chord(h)),

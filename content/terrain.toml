@@ -1,0 +1,52 @@
+# The Garden's height (accord_world::terrain): its platforms, gaps and channels. The layout is
+# Claude's, and every number is a bet for the bench. Distances in metres; up the page is -z; the
+# spigot stands at [0, -9] and Hum stands at about [0, -4] when the page has stood.
+
+lift_ease_s = 0.35        # a lift comes most of the way to its height in this many seconds
+under_ease_s = 0.25       # and a bridge to solid, or back to a ghost
+ghost = 0.15              # how solid a bridge looks when it is a ghost (it holds nothing under 0.5)
+step_up = 0.45            # a body steps this high without a jump
+
+[basin]                   # where the channels run: round the spigot's foot
+at = [0.0, -9.0]
+radius = 6.0
+
+# Landmark 1, the High Terrace, up and to the left: three discs stepping to it, two of them lifts
+# that rise on F (the chord a fifth flatward, L1), and the terrace itself, a mesa 8 m tall. At home
+# the discs rest at 1.2 m and the terrace is out of reach; on F they stand at 1.2, 4.2 and 6.4.
+[[platform]]
+at = [-10.0, -14.0]
+radius = 2.2
+top = 1.2
+thickness = 0.6
+group = 0
+
+[[platform]]
+at = [-15.0, -17.0]
+radius = 2.2
+top = 1.2
+thickness = 0.6
+lift = [11, 0]            # F
+lift_height = 3.0
+group = 0
+
+[[platform]]
+at = [-20.0, -20.0]
+radius = 2.2
+top = 1.2
+thickness = 0.6
+lift = [11, 0]
+lift_height = 5.2
+group = 0
+
+[[platform]]
+at = [-27.0, -25.0]
+radius = 6.0
+top = 8.0
+thickness = 8.0
+group = 0
+
+[[channel]]               # from the terrace's foot down to the basin
+from = [-22.0, -21.5]
+to = [-5.6, -10.5]
+group = 0

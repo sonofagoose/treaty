@@ -140,6 +140,10 @@ impl Play {
                 }
             }
         }
+        // the ground moves with the chord, at the world's speed, and the fight goes on
+        let dt = accord_world::STEP as f32 / crate::RATE as f32 * self.feel.world_scale;
+        self.terrain.step(self.harmony.cell, dt);
+        self.fight(hands, now, out);
         // Drip, the only metronome, awake or asleep as drip.rs says
         self.tick_drip(now, out);
         self.walk(hands, now, out);
@@ -189,7 +193,7 @@ impl Play {
                 let halfway = now + samples(self.cave.descend * 0.5);
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
-                        out.push(Sound::Ground {
+                        out.push(Sound::Held {
                             at: halfway,
                             slot: 1 + i as u8,
                             note,

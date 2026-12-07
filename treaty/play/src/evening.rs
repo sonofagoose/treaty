@@ -95,11 +95,16 @@ impl Play {
                         at,
                         root: chord.root,
                     });
-                    out.push(Sound::DripTick { at, one: true });
+                    out.push(Sound::DripTick {
+                        at,
+                        one: true,
+                        pitch: None,
+                    });
                     for beat in 1..4 {
                         out.push(Sound::DripTick {
                             at: at + beat * self.clock.beat(),
                             one: false,
+                            pitch: None,
                         });
                     }
                 }

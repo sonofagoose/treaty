@@ -1,6 +1,7 @@
 //! What the play asks the sound for. The program turns each into Sonido's messages.
 
 use accord_world::harmony::Strike;
+use accord_world::pulse::AudioFeel;
 use sonido_theory::{Chord, Note};
 
 /// What the opening asks the sound for. The program turns each into Sonido's messages.
@@ -45,13 +46,17 @@ pub enum Sound {
     Open {
         third: bool,
     },
-    /// Drip, awake on Hum's head, ticking the chord's pulse against the day's.
+    /// The sound's warmth: the pocket muffles the world and keeps Hum's strikes bright.
+    Feel(AudioFeel),
+    /// Drip, awake on Hum's head, ticking the beat: his theme, or `pitch` while he counts a danger
+    /// in.
     DripTick {
         at: u64,
         one: bool,
+        pitch: Option<Note>,
     },
-    /// The cave's ground singing a note, held (`gain` 0: quiet).
-    Ground {
+    /// A held tone in a slot (`gain` 0: quiet): the cave's ground, a creature winding up.
+    Held {
         at: u64,
         slot: u8,
         note: Note,
@@ -82,13 +87,18 @@ impl Sound {
                 gain,
             },
             Sound::Open { third } => Sound::Open { third },
-            Sound::DripTick { at, one } => Sound::DripTick { at: at + by, one },
-            Sound::Ground {
+            Sound::Feel(f) => Sound::Feel(f),
+            Sound::DripTick { at, one, pitch } => Sound::DripTick {
+                at: at + by,
+                one,
+                pitch,
+            },
+            Sound::Held {
                 at,
                 slot,
                 note,
                 gain,
-            } => Sound::Ground {
+            } => Sound::Held {
                 at: at + by,
                 slot,
                 note,
@@ -125,6 +135,12 @@ pub enum Source {
     Knock = 91,
     /// The cave's ground.
     Ground = 94,
+    /// A creature: its swell and its landing.
+    Creature = 95,
+    /// Hum's strikes.
+    Strike = 96,
+    /// The band: creatures home.
+    Band = 97,
 }
 
 impl Source {

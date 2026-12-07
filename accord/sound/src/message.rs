@@ -1,6 +1,7 @@
 //! What the main thread tells the sound.
 
 use accord_world::Event;
+use accord_world::pulse::AudioFeel;
 use sonido_theory::{Chord, Note};
 
 use crate::palette::{Open, Palette};
@@ -29,6 +30,9 @@ pub enum Message {
     Drop(Droplet),
     /// What of Hum's voice the world has opened. It adds to the palette's own `[open]`.
     Open(Open),
+    /// How warm the sound is: the pocket muffles the world and keeps the strikes bright. It applies
+    /// at once.
+    Feel(AudioFeel),
 }
 
 /// Hum's call: struck on `root`, moved by octaves into the call's window over `day`.

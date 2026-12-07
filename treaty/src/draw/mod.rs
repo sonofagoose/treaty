@@ -3,8 +3,10 @@
 
 mod book;
 mod cave;
+mod creatures;
 mod garden;
 mod pages;
+mod terrain;
 mod words;
 
 pub use book::{Sheet, alpha, leaf};
@@ -47,6 +49,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         cave::draw(o, d, now, levels);
     } else {
         garden::draw(o, d, now, levels);
+        terrain::draw(o, d, now);
+        creatures::draw(o, d, now);
     }
     let g = &o.harmony;
     let ev = o.evening;
@@ -87,6 +91,39 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)),
             );
         }
+        // facing a danger, Drip takes its colour and points at it, and on its last beat an arc
+        // opens at Hum's feet toward it
+        let threat = (o.phase == Phase::Garden)
+            .then(|| o.combat.threat(&o.clock))
+            .flatten();
+        let drip_colour = threat.map_or(DRIP, |t| {
+            colour_of(i32::from(
+                sonido_theory::Key::C.chord_on(t.cell).root.cell(),
+            ))
+        });
+        if let Some(t) = threat {
+            let (dx, dz) = (t.at[0] - p[0], t.at[2] - p[2]);
+            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
+            let (ux, uz) = (dx / l, dz / l);
+            let tip = [p[0] + ux * 0.75, p[1], p[2] + uz * 0.75];
+            for side in [-1.0f32, 1.0] {
+                let wing = [
+                    p[0] + ux * 0.4 - uz * 0.25 * side,
+                    p[1],
+                    p[2] + uz * 0.4 + ux * 0.25 * side,
+                ];
+                d.line3(lay(wing), lay(tip), 0.06, with(drip_colour, 0.95));
+            }
+            if o.clock.index(now) + 1 >= t.land {
+                let face = ux.atan2(uz);
+                for k in 0..8 {
+                    let a0 = face - 0.7 + 1.4 * k as f32 / 8.0;
+                    let a1 = face - 0.7 + 1.4 * (k + 1) as f32 / 8.0;
+                    let at = |a: f32| [bx + 1.2 * a.sin(), by + 0.03, bz + 1.2 * a.cos()];
+                    d.line3(at(a0), at(a1), 0.09, with(drip_colour, 0.9));
+                }
+            }
+        }
         let asleep = o.phase == Phase::Garden && !o.drip_awake;
         let glow = if asleep {
             0.35
@@ -101,18 +138,28 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 lay([p[0] + r * t0.cos(), p[1] + r * t0.sin(), p[2]]),
                 lay([p[0] + r * t1.cos(), p[1] + r * t1.sin(), p[2]]),
                 0.06,
-                with(DRIP, glow),
+                with(drip_colour, glow),
             );
         }
         d.line3(
             lay([p[0], p[1] + r, p[2]]),
             lay([p[0], p[1] + r * 1.9, p[2]]),
             0.06,
-            with(DRIP, glow),
+            with(drip_colour, glow),
         );
     }
     // Hum: bone-white, his light breathing with his sound
-    let light = awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45));
+    // a blow shakes his rings, and each point of composure lost takes a step of his light
+    let shaken = if o.hit_at > 0 && now >= o.hit_at {
+        let t = (now - o.hit_at) as f32 / RATE as f32;
+        (0.18 * (1.0 - t / 0.45).max(0.0)) * (t * 70.0).sin()
+    } else {
+        0.0
+    };
+    let (bx, bz) = (bx + shaken, bz - shaken * 0.6);
+    let composure = f32::from(o.combat.composure) / f32::from(o.combat.n.hit.composure.max(1));
+    let light =
+        awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45)) * (0.55 + 0.45 * composure);
     let hc = with(HUM, light);
     let lying = matches!(
         o.phase,

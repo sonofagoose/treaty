@@ -1,10 +1,15 @@
 //! The hands, read from the buttons and sticks into what the play takes.
 
 use accord_plat::{Buttons, Input};
+use accord_world::body::Face;
 use treaty_play::Hands;
 
-/// The hands as the opening takes them.
-pub fn hands(input: &Input, sounded: bool) -> Hands {
+/// The hands as the play takes them, the dodge on the face content puts it on.
+pub fn hands(input: &Input, sounded: bool, dodge_on: Face) -> Hands {
+    let dodge = match dodge_on {
+        Face::Right => Buttons::RIGHT,
+        Face::Top => Buttons::TOP,
+    };
     Hands {
         stick: input.left,
         look: input.right,
@@ -17,6 +22,8 @@ pub fn hands(input: &Input, sounded: bool) -> Hands {
         under: input.pressed.has(Buttons::DPAD_DOWN),
         over: input.pressed.has(Buttons::DPAD_UP),
         jump: input.pressed.has(Buttons::BOTTOM),
+        dodge: input.pressed.has(dodge),
+        strike: input.pressed.has(Buttons::LEFT),
         wheel: input.held.has(Buttons::R1),
         wheel_up: input.released.has(Buttons::R1),
         sounded,

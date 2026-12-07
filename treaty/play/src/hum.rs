@@ -1,10 +1,11 @@
 //! Hum's body among the solids, and the eye on him.
 
 use accord_world::Family;
-use accord_world::body::Motion;
+use accord_world::body::{Landing, Motion};
 use accord_world::eye::Eye;
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
+use accord_world::terrain::Support;
 
 use crate::{Hands, Phase, Play, Sound, Source, ease, secs};
 
@@ -15,37 +16,45 @@ const HUM_BODY: solid::Body = solid::Body {
 };
 
 impl Play {
-    /// Hum on his legs, as the chord under him lets him: a jump, a step, a landing.
+    /// Hum on his legs, as the chord under him lets him: a jump, a step, the walls and solids that
+    /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let feel = self.harmony.feel();
         let f = self.harmony.faces;
-        if hands.jump && self.body.jump(f.jump_height, f.jump_air) {
+        let garden = self.phase == Phase::Garden;
+        let down = self.combat.down(now);
+        if hands.jump && !down && self.body.jump(f.jump_height, f.jump_air) {
             self.done.jumps += 1;
         }
         if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25
         {
             self.done.runs += 1;
         }
-        let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
+        let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01) * feel.pull;
         let (x0, z0) = (self.body.x, self.body.z);
-        let landed = self.body.step_feeling(
-            &self.legs,
-            Motion {
-                stick: hands.stick,
-                sprint: hands.sprint,
-                yaw: self.follow.look[0],
-                feel,
-                gravity,
-            },
-        );
-        // solids stop him: the step is pushed out of whatever it would end inside, and what it went
-        // in with is taken away; a touch sounds the solid as it begins, as hard as he came
+        let motion = Motion {
+            stick: if down { [0.0; 2] } else { hands.stick },
+            sprint: hands.sprint && !down,
+            yaw: self.follow.look[0],
+            feel,
+        };
+        self.body
+            .walk(&self.legs, &motion, self.combat.n.dodge.speed);
+        // the terrain's box sides, then every upright solid, stop him: the step is pushed out of
+        // whatever it would end inside, and what it went in with is taken away; a touch sounds the
+        // solid as it begins, as hard as he came
         let asked = [self.body.x - x0, self.body.z - z0];
+        let go = if garden {
+            self.terrain.walls([x0, z0], asked, self.body.y, HUM_BODY)
+        } else {
+            asked
+        };
         let solids = self.solids();
-        let met = solid::against(&solids, [x0, z0], asked, self.body.y, HUM_BODY);
+        let met = solid::against(&solids, [x0, z0], go, self.body.y, HUM_BODY);
         self.body.x = x0 + met.go[0];
         self.body.z = z0 + met.go[1];
-        if met.against.is_some() {
+        let walled = met.against.is_some() || go != asked;
+        if walled {
             let (a, g) = (asked[0].hypot(asked[1]), met.go[0].hypot(met.go[1]));
             let came = self.body.speed;
             if a > 1e-5 {
@@ -63,21 +72,55 @@ impl Play {
                 }));
             }
         }
-        self.touching = met.against.is_some();
-        if let Some(speed) = landed {
-            // landing: the chord's root under him, low and short, as hard as he came down
-            let root = self.harmony.chord().root;
-            out.push(Sound::Strike(Strike {
-                at: now,
-                family: Family::Tone,
-                note: root
-                    .checked_down(sonido_theory::Note::OCTAVE)
-                    .unwrap_or(root),
-                gain: (speed / 60.0).min(0.08),
-                dull: 0.0,
-                source: Source::Landing.id(),
-                ring: 0.0,
-            }));
+        self.touching = walled;
+        let support = if garden {
+            self.terrain
+                .support(self.body.x, self.body.z, self.body.y, HUM_BODY.reach)
+        } else {
+            Support {
+                y: 0.0,
+                carry: 0.0,
+                platform: None,
+                void: None,
+            }
+        };
+        match self.body.fall(&support, gravity) {
+            Some(Landing::Ground(speed)) => {
+                // landing: the chord's root under him, low and short, as hard as he came down
+                let root = self.harmony.chord().root;
+                out.push(Sound::Strike(Strike {
+                    at: now,
+                    family: Family::Tone,
+                    note: root
+                        .checked_down(sonido_theory::Note::OCTAVE)
+                        .unwrap_or(root),
+                    gain: (speed / 60.0).min(0.08),
+                    dull: 0.0,
+                    source: Source::Landing.id(),
+                    ring: 0.0,
+                }));
+                // a jump pressed just before the landing goes now
+                if self.body.jump_waiting() && self.body.jump(f.jump_height, f.jump_air) {
+                    self.done.jumps += 1;
+                }
+            }
+            Some(Landing::Lifted) => {
+                // fallen into a gap: a soft chime, and he is lifted back to where he last stood
+                out.push(Sound::Strike(Strike {
+                    at: now,
+                    family: Family::Bell,
+                    note: self.place_root().up(sonido_theory::Note::OCTAVE),
+                    gain: 0.04,
+                    dull: 0.0,
+                    source: Source::Landing.id(),
+                    ring: 0.0,
+                }));
+                self.tell(format!(
+                    "Hum fell into a gap and is lifted back, at {:.1} s",
+                    now as f32 / crate::RATE as f32
+                ));
+            }
+            None => {}
         }
     }
 
@@ -130,6 +173,10 @@ impl Play {
                         y1: 0.78 * tall,
                     },
                 ]
+                .into_iter()
+                // and the platforms he cannot step onto from where his feet are
+                .chain(self.terrain.solids(self.body.y))
+                .collect()
             }
             _ => Vec::new(),
         }

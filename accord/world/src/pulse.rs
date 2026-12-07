@@ -150,6 +150,12 @@ impl Clock {
         (k + 4 - self.bar_one % 4).is_multiple_of(4)
     }
 
+    /// Where beat `k` falls in the bar: 1 for the one, to 4.
+    #[must_use]
+    pub fn in_bar(&self, k: u64) -> u64 {
+        (k + 4 - self.bar_one % 4) % 4 + 1
+    }
+
     /// Makes beat `k` the one of the bar.
     pub fn set_one(&mut self, k: u64) {
         self.bar_one = k % 4;
@@ -168,6 +174,39 @@ impl Clock {
     #[must_use]
     pub fn window_s(&self, n: &PulseNumbers) -> f32 {
         (self.beat_s() * n.window_beat_frac).clamp(n.window_floor_s, n.window_ceil_s)
+    }
+}
+
+/// How the sound feels: how deep into the pocket's warmth (0 bright, 1 warm and muffled), and how
+/// many seconds it takes to get most of the way there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AudioFeel {
+    pub depth: f32,
+    pub slew_s: f32,
+}
+
+/// How time moves now: the world's things, the beat, Hum himself, and the sound.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TimeFeel {
+    pub world_scale: f32,
+    pub clock_scale: f32,
+    pub hum_scale: f32,
+    pub audio: AudioFeel,
+}
+
+impl TimeFeel {
+    /// Time as it is: everything at its own speed, the sound bright.
+    #[must_use]
+    pub fn still() -> TimeFeel {
+        TimeFeel {
+            world_scale: 1.0,
+            clock_scale: 1.0,
+            hum_scale: 1.0,
+            audio: AudioFeel {
+                depth: 0.0,
+                slew_s: 0.1,
+            },
+        }
     }
 }
 

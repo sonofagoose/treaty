@@ -50,3 +50,30 @@ pub fn disc(d: &mut Draw, c: [f32; 3], r: f32, sides: usize, map: Map<'_>) {
         );
     }
 }
+
+/// A box from `y0` up to `y1`, `hx` by `hz` metres either side of `x`, `z`, turned `yaw` radians:
+/// its four sides and its top.
+pub fn slab(d: &mut Draw, at: [f32; 2], half: [f32; 2], yaw: f32, y0: f32, y1: f32, map: Map<'_>) {
+    let (s, c) = (yaw.sin(), yaw.cos());
+    let corner = |u: f32, v: f32, y: f32| {
+        let (lx, lz) = (u * half[0], v * half[1]);
+        map([at[0] + c * lx - s * lz, y, at[1] + s * lx + c * lz])
+    };
+    let ring = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+    for k in 0..4 {
+        let (u0, v0) = ring[k];
+        let (u1, v1) = ring[(k + 1) % 4];
+        d.tri3(corner(u0, v0, y0), corner(u1, v1, y0), corner(u1, v1, y1));
+        d.tri3(corner(u0, v0, y0), corner(u1, v1, y1), corner(u0, v0, y1));
+    }
+    d.tri3(
+        corner(-1.0, -1.0, y1),
+        corner(1.0, -1.0, y1),
+        corner(1.0, 1.0, y1),
+    );
+    d.tri3(
+        corner(-1.0, -1.0, y1),
+        corner(1.0, 1.0, y1),
+        corner(-1.0, 1.0, y1),
+    );
+}

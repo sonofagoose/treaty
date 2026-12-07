@@ -5,12 +5,14 @@
 //! (`docs/engine.md`). It knows nothing of any game's story.
 
 pub mod body;
+pub mod combat;
 pub mod content;
 pub mod event;
 pub mod eye;
 pub mod harmony;
 pub mod pulse;
 pub mod solid;
+pub mod terrain;
 
 pub use content::Content;
 pub use event::{Event, Family, What};

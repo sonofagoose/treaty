@@ -1,0 +1,117 @@
+//! A creature: a wild chord with a body. Its kind is data; what it is doing is its state.
+
+use serde::Deserialize;
+use sonido_theory::Cell;
+
+/// A kind of creature, as content gives it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Kind {
+    pub name: String,
+    /// Beats from its wind-up's first tick to its landing.
+    pub windup_beats: u64,
+    /// The beats of the bar it may land on, 1 to 4.
+    pub lands_on: Vec<u64>,
+    /// Beats it rests after a landing.
+    pub recover_beats: u64,
+    /// How much calming makes it listen.
+    pub calm_max: f32,
+    /// How near Hum must be for it to come for him, and to wind up at him, in metres.
+    pub aggro_range: f32,
+    pub attack_range: f32,
+    /// How fast it walks and lunges, metres a second; how far from home it strays.
+    pub walk_speed: f32,
+    pub lunge_speed: f32,
+    pub leash: f32,
+    /// How near its landing must be to Hum to strike him, in metres.
+    pub hit_radius: f32,
+}
+
+/// What a creature is doing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum State {
+    /// Roaming about home, or coming for Hum.
+    Wild,
+    /// Winding up from beat `from` to land on beat `land`, at `aim`.
+    WindUp { from: u64, land: u64, aim: [f32; 3] },
+    /// In the air from `start` toward `aim`, landing on beat `land`.
+    Lunge {
+        land: u64,
+        start: [f32; 3],
+        aim: [f32; 3],
+    },
+    /// Resting after a landing until beat `until`.
+    Recover { until: u64 },
+    /// Calm: it listens for so many more bars before it is wild again.
+    Listening { bars_left: u32 },
+    /// Tethered to Hum's hum; locked once the chord has passed its own.
+    Lassoed { locked: bool },
+    /// Home in Hum's band: a light about him, at this angle.
+    Healed { orbit: f32 },
+}
+
+/// A creature in the world.
+#[derive(Clone, Copy, Debug)]
+pub struct Creature {
+    /// Its kind, by its place in the kinds.
+    pub kind: usize,
+    /// Its own chord.
+    pub cell: Cell,
+    /// The landmark it belongs to.
+    pub group: u8,
+    pub home: [f32; 3],
+    pub at: [f32; 3],
+    pub face: f32,
+    /// How calm it is, from 0 to its kind's most.
+    pub calm: f32,
+    pub state: State,
+    /// How bright a strike just left it, 1 at the strike, fading.
+    pub flash: f32,
+}
+
+impl Creature {
+    /// Whether it is wild: not listening, tethered nor home.
+    #[must_use]
+    pub fn wild(&self) -> bool {
+        matches!(
+            self.state,
+            State::Wild | State::WindUp { .. } | State::Lunge { .. } | State::Recover { .. }
+        )
+    }
+
+    /// Whether it is home in the band.
+    #[must_use]
+    pub fn healed(&self) -> bool {
+        matches!(self.state, State::Healed { .. })
+    }
+
+    /// The beat it lands on, if it is winding up or lunging.
+    #[must_use]
+    pub fn landing(&self) -> Option<u64> {
+        match self.state {
+            State::WindUp { land, .. } | State::Lunge { land, .. } => Some(land),
+            _ => None,
+        }
+    }
+}
+
+/// A creature as content places it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureFile {
+    pub kind: String,
+    /// Its chord: fifths from C, and the ring (0 major, 1 minor).
+    pub cell: [u8; 2],
+    pub group: u8,
+    pub home: [f32; 3],
+}
+
+/// A cell from content's two numbers.
+#[must_use]
+pub fn cell_of(c: [u8; 2]) -> Cell {
+    if c[1] == 0 {
+        Cell::major(c[0] % 12)
+    } else {
+        Cell::minor(c[0] % 12)
+    }
+}

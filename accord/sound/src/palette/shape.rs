@@ -192,6 +192,16 @@ pub(crate) struct Floor {
     pub pipe_lift_gain: f32,
 }
 
+/// The pocket's warmth: how low the bed's cutoff goes, its resonance, how much of that Drip's
+/// ticks take, and how much of the strikes stays dry.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct PocketShape {
+    pub cutoff_hz: f32,
+    pub resonance: f32,
+    pub drip_warmth: f32,
+    pub strike_bypass: f32,
+}
+
 /// The limit at the end.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Limit {

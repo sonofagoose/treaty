@@ -22,6 +22,10 @@ pub struct Hands {
     pub over: bool,
     /// The bottom face went down: a jump.
     pub jump: bool,
+    /// The dodge's face went down (the right, or the top, as content says): a dodge.
+    pub dodge: bool,
+    /// The left face went down: a strike.
+    pub strike: bool,
     /// R1 is held, and R1 came up this step: held long, it is the whole wheel.
     pub wheel: bool,
     pub wheel_up: bool,
@@ -57,6 +61,8 @@ impl Hands {
             under: self.under | later.under,
             over: self.over | later.over,
             jump: self.jump | later.jump,
+            dodge: self.dodge | later.dodge,
+            strike: self.strike | later.strike,
             wheel_up: self.wheel_up | later.wheel_up,
             sounded: self.sounded | later.sounded,
             call_at: self.call_at.or(later.call_at),

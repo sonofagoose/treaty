@@ -30,6 +30,7 @@ mod cave;
 pub mod done;
 mod drip;
 mod evening;
+mod fight;
 mod garden;
 mod hands;
 mod hum;
@@ -47,9 +48,11 @@ pub use numbers::{Cave, Evening, Numbers};
 pub use sound::{ANSWERS, Sound, Source};
 
 use accord_world::body::{Body, Legs};
+use accord_world::combat::Combat;
 use accord_world::eye::Follow;
 use accord_world::harmony::Harmony;
-use accord_world::pulse::{Clock, PulseNumbers};
+use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
+use accord_world::terrain::Terrain;
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
 
@@ -185,6 +188,17 @@ pub struct Play {
     /// The song's first bar.
     /// When the song of the day began; 0 before it is sung.
     pub song_from: u64,
+    /// The Garden's height: its platforms, gaps and channels.
+    pub terrain: Terrain,
+    /// The fight.
+    pub combat: Combat,
+    /// How time moves now: the world, the beat, Hum, the sound's warmth.
+    pub feel: TimeFeel,
+    /// When Hum last took a blow (0: never), and where and when he last dodged.
+    pub hit_at: u64,
+    pub dodged: Option<([f32; 3], u64)>,
+    /// What happened worth a line in the log, for the program to take.
+    pub told: Vec<String>,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -212,6 +226,8 @@ impl Play {
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
+        let terrain = Terrain::from_content(c).map_err(|e| format!("the terrain: {e}"))?;
+        let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;
         Ok(Play {
@@ -261,6 +277,12 @@ impl Play {
             day_chords: Vec::new(),
             river_from: [0.0, 0.0],
             song_from: 0,
+            terrain,
+            combat,
+            feel: TimeFeel::still(),
+            hit_at: 0,
+            dodged: None,
+            told: Vec::new(),
         })
     }
 
@@ -290,6 +312,8 @@ impl Play {
         if let Ok(cv) = Cave::from_content(c) {
             self.cave = cv;
         }
+        self.terrain.renew(c);
+        self.combat.renew(c);
     }
 
     /// The note a call strikes: the chord's root in the Garden, the day's note before it.
@@ -419,6 +443,17 @@ impl Play {
             .and_then(|r| self.day.checked_up(r))
             .and_then(|n| n.checked_down(Note::OCTAVE))
             .unwrap_or(self.day)
+    }
+
+    /// Where Hum's feet are.
+    #[must_use]
+    pub fn hum_at(&self) -> [f32; 3] {
+        [self.body.x, self.body.y, self.body.z]
+    }
+
+    /// A line for the log.
+    pub(crate) fn tell(&mut self, line: String) {
+        self.told.push(line);
     }
 
     /// How awake Hum's light is, 0 to 1.

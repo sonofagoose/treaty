@@ -48,6 +48,12 @@ pipe_lift_gain = 0.316        # and this much softer (10 dB)
 spread = 1.0                  # a thing at the side is panned this far (equal power)
 chord_spread = 0.25           # the chord's lowest tone this far left, its highest this far right
 
+[pocket]                      # a dodge on the beat: the world's sound warm and muffled, the strikes bright
+cutoff_hz = 1100.0            # the bed's lowpass falls this far at the pocket's deepest
+resonance = 0.65
+drip_warmth = 0.35            # Drip's ticks take this part of the fall
+strike_bypass = 0.85          # and this part of Hum's strikes stays dry
+
 [limit]                       # the last thing before the sound leaves; in A1 it never acts
 kind = 0                      # 0: Gameguy's soft knee, what he heard; 1: Sonido's true-peak
                               # limiter, which looks 48 samples ahead (1.1 ms of delay)

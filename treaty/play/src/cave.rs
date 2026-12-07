@@ -101,7 +101,7 @@ impl Play {
                 // back up the way he came: home again, the ground quiet, the Garden's room
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
-                        out.push(Sound::Ground {
+                        out.push(Sound::Held {
                             at: now,
                             slot: 1 + i as u8,
                             note,

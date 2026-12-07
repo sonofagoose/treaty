@@ -9,6 +9,38 @@ use super::with;
 /// The wheel, the caption, the ask and the marks of the bar, over the world at `now`.
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     let g = &o.harmony;
+    // the pocket: warm arcs in the corners while time is thick, and where the dodge was, a ring
+    // left behind
+    if o.combat.in_pocket(now) {
+        let depth = o.feel.audio.depth;
+        if let Some((at, when)) = o.dodged {
+            let t = now.saturating_sub(when) as f32 / RATE as f32;
+            d.ground_ring(
+                [at[0], at[1] + 0.03, at[2]],
+                0.6 + 0.4 * t,
+                0.06,
+                with(HUM, 0.5 * depth),
+            );
+        }
+        d.set_camera(None);
+        let (w, h) = d.size();
+        let (w, h) = (w as f32, h as f32);
+        let warm = [1.0, 0.72, 0.42, 1.0];
+        for (cx, cy, a0) in [(0.0, 0.0, 0.0), (w, 0.0, 1.0), (w, h, 2.0), (0.0, h, 3.0)] {
+            let n = 10;
+            for k in 0..n {
+                let t0 = (a0 + k as f32 / n as f32) * std::f32::consts::FRAC_PI_2;
+                let t1 = (a0 + (k + 1) as f32 / n as f32) * std::f32::consts::FRAC_PI_2;
+                let r = h * 0.18;
+                d.line(
+                    [cx + r * t0.cos(), cy + r * t0.sin()],
+                    [cx + r * t1.cos(), cy + r * t1.sin()],
+                    2.0,
+                    with(warm, 0.35 * depth),
+                );
+            }
+        }
+    }
     if o.wheel_open(now) {
         d.set_camera(None);
         let (w, h) = d.size();

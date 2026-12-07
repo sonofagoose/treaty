@@ -14,6 +14,7 @@ pub(super) struct File {
     pub(super) speaker: SpeakerFile,
     pub(super) headphones: HeadphonesFile,
     pub(super) limit: LimitFile,
+    pub(super) pocket: PocketFile,
     pub(super) call: CallFile,
     pub(super) hum: SingerFile,
     pub(super) drip: SingerFile,
@@ -66,6 +67,15 @@ pub(super) struct SpeakerFile {
 pub(super) struct HeadphonesFile {
     pub(super) spread: f64,
     pub(super) chord_spread: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PocketFile {
+    pub(super) cutoff_hz: f64,
+    pub(super) resonance: f64,
+    pub(super) drip_warmth: f64,
+    pub(super) strike_bypass: f64,
 }
 
 #[derive(Deserialize)]

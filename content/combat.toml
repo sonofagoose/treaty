@@ -1,0 +1,55 @@
+# The fight (accord_world::combat): read, dodge, calm, round them in. No death. Creatures land only
+# on Drip's beats, never two on one; they swell as they wind up and never tick. The staging is
+# Claude's, from the review of 2026-12-07; every number is a bet for the bench. Distances in
+# metres, times in seconds unless a key says beats.
+
+[dodge]
+speed = 24.0              # the dash, metres a second
+time = 0.22               # how long it dashes
+iframes = 0.20            # how long nothing touches Hum
+cooldown = 0.35           # before the next
+on = "right"              # the face it is on: "right" (A, beside the sprint it starts) or "top" (X)
+
+[strike]                  # the left face: the next note of the chord's arpeggio
+reach = 4.6               # a creature this near is struck
+cooldown = 0.20           # between strikes; in the pocket a sixth of a beat,
+flurry_min = 0.07         # but no less than this
+flurry_max = 0.11         # and no more
+calm = 1.0                # how much a strike calms
+in_chord = 2.0            # times this in the creature's own chord
+on_tick = 1.35            # and this on Drip's tick
+
+[lasso]                   # R2 held: the round-up
+range = 14.0              # listening creatures this near are tethered
+listening_bars = 4        # a calmed creature listens this many bars, then is wild again
+dropped_bars = 2          # and this many when its tether drops
+
+[hit]
+knockback = 14.0          # how hard a blow knocks Hum back, metres a second
+composure = 3             # blows before he is knocked down
+regain_bars = 2           # bars without a blow for one back
+knockdown = 1.2           # seconds down
+
+[pocket]                  # a dodge that meets a landing
+target_secs = 2.4         # about this long, made 2, 4, 6 or 8 beats so it ends on one (4 at 96)
+world_scale = 0.40        # the world this fast in it; the beat keeps its own
+exit_beats = 0.5          # coming back up to speed over the last half beat
+
+[[kind]]
+name = "nipper"           # a small dart: one beat's wind-up, landing on 2 or 4
+windup_beats = 1
+lands_on = [2, 4]
+recover_beats = 1
+calm_max = 3.0
+aggro_range = 16.0
+attack_range = 6.0
+walk_speed = 3.5
+lunge_speed = 18.0
+leash = 5.0
+hit_radius = 1.0
+
+[[creature]]              # Landmark 1, the High Terrace: one nipper in F
+kind = "nipper"
+cell = [11, 0]
+group = 0
+home = [-27.0, 8.0, -25.0]

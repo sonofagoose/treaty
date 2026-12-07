@@ -51,7 +51,7 @@ head = 3.5
 fifths = 1
 [[thing]]
 kind = "aster"
-at = [-32.0, -30.0]
+at = [-38.0, -33.0]
 tall = 38.0
 head = 5.5
 fifths = 11

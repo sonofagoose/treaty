@@ -106,6 +106,7 @@ pub struct Palette {
     pub(crate) spread: f32,
     pub(crate) chord_spread: f32,
     pub(crate) limit: Limit,
+    pub(crate) pocket: PocketShape,
     pub(crate) call: CallPatch,
     pub(crate) voice: VoiceShape,
     pub(crate) chord: ChordShape,
@@ -157,6 +158,12 @@ impl Palette {
             cut_hz: positive(f.speaker.cut_hz, "speaker.cut_hz")?,
             pipe_lift: positive(f.speaker.pipe_lift, "speaker.pipe_lift")?,
             pipe_lift_gain: not_negative(f.speaker.pipe_lift_gain, "speaker.pipe_lift_gain")?,
+        };
+        let pocket = PocketShape {
+            cutoff_hz: positive(f.pocket.cutoff_hz, "pocket.cutoff_hz")?,
+            resonance: positive(f.pocket.resonance, "pocket.resonance")?,
+            drip_warmth: number(f.pocket.drip_warmth, "pocket.drip_warmth")?.clamp(0.0, 1.0),
+            strike_bypass: number(f.pocket.strike_bypass, "pocket.strike_bypass")?.clamp(0.0, 1.0),
         };
         let limit = Limit {
             soft: match f.limit.kind {
@@ -313,6 +320,7 @@ impl Palette {
             chord_spread: number(f.headphones.chord_spread, "headphones.chord_spread")?
                 .clamp(0.0, 1.0),
             limit,
+            pocket,
             call,
             voice,
             chord,

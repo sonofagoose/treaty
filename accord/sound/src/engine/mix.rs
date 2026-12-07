@@ -81,7 +81,22 @@ impl Voice {
                 wl += gl * self.leaving_wet;
                 wr += gr * self.leaving_wet;
             }
-            let (l, r) = if self.speaker {
+            let (l, r) = if self.warmth.engaged() {
+                // warm: the bed muffled, Drip a little, the strikes bright on top
+                let pocket = self.palette.pocket;
+                self.warmth.tick(&pocket, self.rate);
+                let answer = self.streams[Stream::Answer as usize][i];
+                let beat = self.streams[Stream::Beat as usize][i];
+                let bed = dry - answer - beat;
+                let (bl, br) = self.warmth.bed(bed + cl + wl, bed + cr + wr);
+                let lit = self.warmth.beat(beat) + self.warmth.answer(answer, pocket.strike_bypass);
+                if self.speaker {
+                    let mono = self.high_pass.process((bl + br) * 0.5 + lit);
+                    (mono, mono)
+                } else {
+                    (bl + lit, br + lit)
+                }
+            } else if self.speaker {
                 let mono = self
                     .high_pass
                     .process(dry + (cl + cr) * 0.5 + (wl + wr) * 0.5);

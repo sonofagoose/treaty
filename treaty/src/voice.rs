@@ -39,14 +39,17 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
             Sound::Chord { at, chord } => {
                 out.push(palette.chord(at, chord, day, Source::Chord.id()).into())
             }
-            Sound::DripTick { at, one } => {
+            Sound::DripTick { at, one, pitch } => {
                 // Drip ticks his theme over the ground he is on: the day's note above, the cave's A
-                // under the Garden, where everything stands a minor third lower, his fifth too
+                // under the Garden, where everything stands a minor third lower, his fifth too;
+                // counting a danger in, he ticks its chord
                 let t = o.n.theme;
                 let ground = o.place_root();
-                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1])
-                    .and_then(|r| ground.checked_up(r))
-                    .unwrap_or(ground);
+                let note = pitch.unwrap_or_else(|| {
+                    sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1])
+                        .and_then(|r| ground.checked_up(r))
+                        .unwrap_or(ground)
+                });
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
@@ -81,7 +84,7 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                 ring: 0.0,
                 dull: 0.0,
             })),
-            Sound::Ground {
+            Sound::Held {
                 at,
                 slot,
                 note,
@@ -101,6 +104,7 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                 third,
                 seventh: false,
             })),
+            Sound::Feel(f) => out.push(Message::Feel(f)),
             Sound::Room { which } => {
                 *palette = palette.in_room(which);
                 out.push(Message::Palette(Box::new(palette.clone())));

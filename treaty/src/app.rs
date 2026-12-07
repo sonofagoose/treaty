@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use accord_draw::Draw;
 use accord_plat::{Buttons, Input};
 use accord_sound::{Control, Message, Palette};
+use accord_world::body::Face;
 use accord_world::{Content, RATE, STEP};
 use sonido_theory::Note;
 use treaty_play::{Hands, Play, Sound};
@@ -171,6 +172,9 @@ impl Game {
                 now as f64 / f64::from(RATE)
             ));
         }
+        for line in o.told.drain(..) {
+            self.log.line(&line);
+        }
         if let Some(which) = asked.iter().rev().find_map(|s| {
             if let Sound::Room { which } = s {
                 Some(*which)
@@ -262,7 +266,14 @@ impl Game {
                 Turned::Nothing => {}
             }
         } else if self.opening.is_some() {
-            self.steps(input::hands(input, false).without_kernel(kernel), now);
+            let dodge_on = self
+                .opening
+                .as_deref()
+                .map_or(Face::Right, |o| o.combat.n.dodge.on);
+            self.steps(
+                input::hands(input, false, dodge_on).without_kernel(kernel),
+                now,
+            );
         } else {
             self.shell
                 .input(input, now, kernel, &self.palette, &mut self.control);

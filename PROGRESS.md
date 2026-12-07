@@ -5,27 +5,34 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
 
 ## Now (2026-12-07)
 
-**Slice A of the reset is on the black** (`ROADMAP.md`): his opening and both evenings as before,
-at 96 a minute, in twelve-tone equal temperament, with Drip the only thing that ticks.
+**Slice B is on the black, waiting for his hands at the gate** (`ROADMAP.md`): Landmark 1, the High
+Terrace, and the fight's core, in front of the evening as it was.
 
-- **The play:** the drops, Drip's theme, the bar of calls and the hum on his beat are at 96 (a beat
-  is 0.625 s; a press within 0.175 s of it is on it). Dusk's knots are gone, and so are the spout's
-  drops after Drip hangs on: at the spigot, away from home, Drip wakes and ticks the beat a stroke
-  comes home on. The cave is quiet of ticks.
-- **The sound:** every note in twelve-tone equal temperament, C4 at 261.6256 Hz.
-- **The code:** the engine (`accord/`) and the game's rules and story (`treaty/play/`) are apart;
-  no file past 500 lines; `./dev.sh check` is clean; the tools are out of the frozen Zig tree
-  (`tools/ears` is the Rust port of the ears). The map and the rules: `docs/engine.md`.
-- **Measured:** on the black, the bot plays both evenings at a frame every 16.74 ms, 1.37 to 1.77
-  ms of work a frame on average, the slowest sound buffer 762 µs of 2,667
-  (`results/a-black-whole-2026-12-07.txt`). On the laptop the ears call 4.2% of it rough (it was
-  3.3% at 61.32 in just tuning): the warm G at 40.3 s (D5 against E5, 0.51 s) and, in the day's
-  song, A4 against C5 at 62.8 s (0.60 s).
-- **Not yet in his hands or ears:** all of it.
-- **Next:** slice B, Landmark 1 and the fight's core, ending at his thumb-test gate.
+- **The ground has height** (`content/terrain.toml`): up and to the left of the spigot, three discs
+  step to an 8 m terrace; on F (L1) two of them rise as lifts, and jumps float. Hum stands on what
+  holds him, a jump forgives a tenth of a second off an edge or before a landing, and a fall into
+  a gap lifts him back (no gap in the Garden yet).
+- **The fight** (`content/combat.toml`): a nipper in F on the terrace winds up in sight and lands
+  only on 2 or 4. Drip wakes, takes its colour, points at it and counts it in in its chord; an arc
+  opens at Hum's feet on its last beat. A dodge (A pressed; A held still sprints) that meets the
+  landing opens the pocket: four beats at 96, the world at 0.4, the sound warm and muffled with the
+  strikes bright on top. The left face strikes the chord's arpeggio, twice as calming in the
+  creature's own chord. Calm, it listens; R2 held tethers it; home on C it blooms into a light
+  about Hum, the channel runs to the basin, and its voice joins on the one. Three blows knock Hum
+  down; nothing healed is lost.
+- **Measured:** the bot wins the landmark and plays both evenings. On the black, through the
+  fight and the pocket, a frame every 16.74 ms, 1.75 ms of work on average, the slowest sound
+  buffer 922 µs of 2,667 (`results/b-black-landmark-one-2026-12-07.txt`). On the laptop the ears
+  call 4.8% of it rough: the landing in the pocket (0.60 s), the warm G (0.51 s), the song's A
+  against C (0.51 s).
+- **His, at the gate:** the dodge on A beside the sprint (the top face is one line away in
+  `combat.toml`); F's lift; the pocket; and the hum on the beat (then `HELD.md`).
+- **Next:** slice C, the whole first Garden, once he has played it.
 
 ## Log
 
+- **2026-12-07.** Slice B: terrain, Hum's body in the air, the fight's core, the pocket's warmth,
+  Landmark 1, the bot through it. On the black.
 - **2026-12-07.** Slice A: the records (`DESIGN.md`, `archive/`), the purge, the restructure, the
   clock at 96, Drip the only metronome, 12-TET. On the black.
 - **2026-12-06.** A3 on the black: the first evening and the second (`archive/PROGRESS.md`).

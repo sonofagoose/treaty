@@ -7,10 +7,16 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
+glow = "0.18"
 
-# It talks to the system or the graphics chip, so it may say unsafe; every block says why.
+[dev-dependencies]
+accord-plat = { workspace = true }
+png = "0.18"
+
+# It talks to the graphics chip, so it may say unsafe; every block says why.
 [lints.rust]
 unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"

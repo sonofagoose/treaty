@@ -191,6 +191,9 @@ impl Game {
             if let Ok(ev) = scene::Evening::from_content(content) {
                 o.evening = ev;
             }
+            if let Ok(cv) = scene::Cave::from_content(content) {
+                o.cave = cv;
+            }
         }
     }
 
@@ -232,8 +235,8 @@ impl Game {
         if o.spigot.flowing && !flowing_before {
             self.log.line(&format!("the spigot: the third is found and the water comes, at {:.1} s", now as f64 / f64::from(RATE)));
         }
-        if asked.iter().any(|s| matches!(s, scene::Sound::Room { .. })) {
-            self.room = 1;
+        if let Some(which) = asked.iter().rev().find_map(|s| if let scene::Sound::Room { which } = s { Some(*which) } else { None }) {
+            self.room = which;
         }
         let mut messages = Vec::new();
         opening::sounds(&o, &asked, &mut self.palette, &mut messages);
@@ -350,7 +353,13 @@ fn main() {
                 Ok(g) => match accord_world::spigot::Numbers::from_content(&content) {
                     Ok(sn) => match scene::Evening::from_content(&content) {
                         Ok(ev) => match accord_world::knots::Numbers::from_content(&content) {
-                            Ok(kn) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, accord_world::knots::Knots::new(kn, sonido_theory::Note::C), 0))),
+                            Ok(kn) => match scene::Cave::from_content(&content) {
+                                Ok(cv) => Some(Box::new(Opening::new(n, l, g, accord_world::spigot::Spigot::new(sn), ev, accord_world::knots::Knots::new(kn, sonido_theory::Note::C), cv, 0))),
+                                Err(e) => {
+                                    log.line(&format!("the cave: {e}"));
+                                    std::process::exit(1);
+                                }
+                            },
                             Err(e) => {
                                 log.line(&format!("the knots: {e}"));
                                 std::process::exit(1);

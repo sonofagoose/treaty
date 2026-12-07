@@ -14,6 +14,7 @@ pub const DRIP_SOURCE: u32 = 5;
 pub const DROP_SOURCE: u32 = 6;
 pub const THEME_SOURCE: u32 = 7;
 pub const PIPE_SOURCE: u32 = 8;
+pub const GROUND_SOURCE: u32 = 94;
 
 /// The hands as the opening takes them.
 pub fn hands(input: &Input, sounded: bool) -> Hands {
@@ -77,8 +78,11 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
             }
             Sound::Chord { at, chord } => out.push(palette.chord(at, chord, day, CHORD).into()),
             Sound::DripTick { at, one } => {
+                // Drip ticks his theme over the ground he is on: the day's note above, the cave's A
+                // under the Garden, where everything stands a minor third lower, his fifth too
                 let t = o.n.theme;
-                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| day.checked_up(r)).unwrap_or(day);
+                let ground = o.place_root();
+                let note = sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1]).and_then(|r| ground.checked_up(r)).unwrap_or(ground);
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
@@ -113,6 +117,17 @@ pub fn sounds(o: &Opening, asked: &[Sound], palette: &mut Palette, out: &mut Vec
                 ring: 0.0,
                 dull: 0.0,
             })),
+            Sound::Ground { at, slot, note, gain } => out.push(Message::Event(Event {
+                at,
+                what: What::Tone,
+                family: Family::OpenPipe,
+                voice: slot,
+                source: GROUND_SOURCE,
+                note,
+                gain,
+                ring: 0.0,
+                dull: 0.0,
+            })),
             Sound::Open { third } => out.push(Message::Open(accord_sound::palette::Open { third, seventh: false })),
             Sound::Room { which } => {
                 *palette = palette.in_room(which);
@@ -132,18 +147,105 @@ fn m_ground(o: &Opening) -> [f32; 3] {
     [m[0], m[2], m[1]]
 }
 
-/// Draws the opening as it is at `now`.
-pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
-    let e = o.eye(now);
-    d.set_camera(Some(Camera { eye: e.eye, look: e.look, up: e.up, fov_y: e.fov_deg.to_radians(), near: 0.3, far: 600.0 }));
+/// Under the Garden: the water falling from the well, pillars of stone, the ground's A and E round
+/// Hum's feet with his own note between them, and the still pools, each showing the first evening
+/// as it was played. It comes up out of the dark.
+fn draw_cave(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+    let c = &o.cave;
+    let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
+    let fade = (since / 1.5).min(1.0);
+    let fade = fade * fade * (3.0 - 2.0 * fade);
+    let tt = now as f32 / RATE as f32;
+    // the water, falling out of the dark where the well comes down, and ringing where it lands
+    let top = c.pillar_height + 6.0;
+    for k in 0..14 {
+        let f = (tt * 0.9 + k as f32 / 14.0) % 1.0;
+        let y = top * (1.0 - f * f);
+        let a = k as f32 * 2.4;
+        let (x, z) = (0.25 * a.cos(), 0.25 * a.sin());
+        d.line3([x, y, z], [x, (y + 1.4).min(top), z], 0.1, with(DRIP, 0.75 * fade));
+    }
+    for k in 0..3 {
+        let f = (tt * 0.8 + k as f32 / 3.0) % 1.0;
+        d.ground_ring([0.0, 0.02, 0.0], 0.4 + 1.8 * f, 0.06, with(DRIP, 0.6 * (1.0 - f) * fade));
+    }
+    // the pillars: black stone, edged in the cave's A and E, which wake on them as the room rings
+    // with what Hum sings and calls into it
+    let ground = levels.get(GROUND_SOURCE);
+    let hum = levels.get(HUM_SOURCE);
+    let call = levels.get(CALL);
+    let (bx, bz) = (o.body.x, o.body.z);
+    let ring_of = |n: Option<sonido_theory::Note>| n.map_or(0, |n| i32::from(n.cell()));
+    let (a_colour, e_colour) = (colour_of(ring_of(o.cave_note(0))), colour_of(ring_of(o.cave_note(1))));
+    let stone_light = (0.1 + 4.0 * hum + 3.0 * call).min(0.7) * fade;
+    for p in &c.pillars {
+        let (x, z) = (p[0], p[1]);
+        solid::stalk(d, [x, 0.0, z], [x, c.pillar_height, z], 1.4, 10, &|p| p);
+        for k in 0..4 {
+            let a = k as f32 * std::f32::consts::FRAC_PI_2 + 0.3;
+            let edge = if k % 2 == 0 { a_colour } else { e_colour };
+            d.line3([x + 1.4 * a.cos(), 0.0, z + 1.4 * a.sin()], [x + 1.4 * a.cos(), c.pillar_height, z + 1.4 * a.sin()], 0.06, with(edge, stone_light));
+        }
+    }
+    // the ground sings A and E round Hum's feet, each ring in its note's colour and as far out as
+    // it is low; his own note, when he hums it, lights the ring between them
+    d.ground_ring([bx, 0.02, bz], 3.3, 0.07, with(colour_of(ring_of(o.cave_note(0))), (0.2 + 5.0 * ground).min(0.9) * fade));
+    d.ground_ring([bx, 0.02, bz], 2.5, 0.07, with(colour_of(ring_of(o.cave_note(1))), (0.2 + 5.0 * ground).min(0.9) * fade));
+    if o.humming || hum > 0.002 {
+        d.ground_ring([bx, 0.02, bz], 2.9, 0.09, with(colour_of(ring_of(Some(o.day))), (8.0 * hum).min(1.0) * fade));
+    }
+    // the pools: still water keeping yesterday, played as it was, each from a third of the way
+    // further on; the last few seconds of Hum's path behind him bright, the rest faint
+    let y = &o.yesterday;
+    let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+    for (_, p, _) in &y.path {
+        lo = [lo[0].min(p[0]), lo[1].min(p[1])];
+        hi = [hi[0].max(p[0]), hi[1].max(p[1])];
+    }
+    let extent = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1.0);
+    let mid = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
+    let root_of = |cell: sonido_theory::Cell| i32::from(sonido_theory::Key::C.chord_on(cell).root.cell());
+    let rate = u64::from(RATE);
+    for (i, pool) in c.pools.iter().enumerate() {
+        d.ground_ring([pool[0], 0.02, pool[1]], c.pool_radius, 0.12, with(DRIP, 0.6 * fade));
+        if y.path.len() < 2 {
+            continue;
+        }
+        let r = c.pool_radius * 0.85;
+        let at = |p: [f32; 2]| [pool[0] + (p[0] - mid[0]) / extent * 2.0 * r, 0.04, pool[1] + (p[1] - mid[1]) / extent * 2.0 * r];
+        let (first, last) = (y.path[0].0, y.path[y.path.len() - 1].0);
+        let span = (last - first).max(1);
+        let ghost = first + (now.saturating_sub(o.cave_since) + i as u64 * span / c.pools.len().max(1) as u64) % span;
+        let stride = (y.path.len() / 150).max(1);
+        let mut j = 0;
+        while j + 1 < y.path.len() {
+            let k = (j + stride).min(y.path.len() - 1);
+            let (a_at, a, cell) = y.path[j];
+            let fresh = a_at <= ghost && ghost - a_at < 4 * rate;
+            let light = if fresh { 0.95 } else { 0.35 };
+            d.line3(at(a), at(y.path[k].1), if fresh { 0.09 } else { 0.06 }, with(colour_of(root_of(cell)), light * fade));
+            j = k;
+        }
+        let g = y.path.partition_point(|p| p.0 <= ghost).saturating_sub(1);
+        d.ground_ring(at(y.path[g].1), 0.3, 0.1, with(HUM, 0.95 * fade));
+        for &(call, p) in &y.calls {
+            if call <= ghost && ghost - call < 2 * rate {
+                let s = (ghost - call) as f32 / (2 * rate) as f32;
+                d.ground_ring(at(p), 0.2 + 1.4 * s, 0.05, with(colour_of(root_of(y.path[g].2)), 0.8 * (1.0 - s) * fade));
+            }
+        }
+    }
+}
+
+/// Above ground: the asters, the spigot and its handle, the groove and the water, dusk's knots,
+/// the pool and its well, the lake and the island, the stars, and the drops.
+fn draw_garden(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let lay = |p: [f32; 3]| o.lay(p);
     let awake = o.awake(now);
     let night = o.night(now);
     let dusk = 1.0 - night;
-    let hum_level = levels.get(HUM_SOURCE);
     let call_level = levels.get(CALL);
     let (bx, bz) = (o.body.x, o.body.z);
-    let by = o.body.y;
     // the asters: dark on the page, as tall as cathedrals once it stands, awake when their note
     // is in the chord, flashing when a call reaches them
     let g = &o.garden;
@@ -213,7 +315,7 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
     // dusk's knots: two strands tangled and turning, each in its note's colour, pulsing; fallen in,
     // a still loop on the ground in its root's colour
-    if o.knots.out_since.is_some() {
+    if o.knots.out_since.is_some() && o.phase == Phase::Garden {
         let secs_now = now as f32 / RATE as f32;
         for (i, k) in o.knots.knots.iter().enumerate() {
             if let Some(at) = k.fell_in {
@@ -247,6 +349,21 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     let pool = o.pool();
     let island = o.island_at();
     let flowing = o.spigot.flowing;
+    if o.second {
+        // the water now runs down the well in the pool: rings drawing in and falling down the
+        // shaft, and the shaft's stone going down into the dark
+        let tt = now as f32 / RATE as f32;
+        let depth = o.cave.well_depth;
+        for k in 0..12 {
+            let f = (tt * 0.35 + k as f32 / 12.0) % 1.0;
+            d.ground_ring([pool[0], -0.2 - depth * f, pool[1]], o.cave.well_radius * (1.0 - 0.45 * f.sqrt()), 0.08, with(DRIP, 0.8 * (1.0 - f) * dusk.max(0.3)));
+        }
+        for k in 0..10 {
+            let a = k as f32 / 10.0 * std::f32::consts::TAU;
+            let (x, z) = (pool[0] + 1.08 * o.cave.well_radius * a.cos(), pool[1] + 1.08 * o.cave.well_radius * a.sin());
+            d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(HUM, 0.1));
+        }
+    }
     if o.stand > 0.5 {
         d.ground_ring([pool[0], 0.02, pool[1]], ev.pool_radius, 0.15, with(DRIP, if flowing { 0.7 } else { 0.1 }));
         d.line3(lay([pool[0], 0.02, pool[1] + ev.pool_radius]), lay([pool[0], 0.02, landing[2] + ev.lake]), 0.4, with(DRIP, if flowing { 0.25 } else { 0.06 }));
@@ -310,6 +427,26 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
             d.ground_ring([m[0], 0.01, m[2]], r, 0.08, with(DRIP, 1.0 - s));
         }
     }
+}
+
+/// Draws the opening as it is at `now`.
+pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
+    let e = o.eye(now);
+    d.set_camera(Some(Camera { eye: e.eye, look: e.look, up: e.up, fov_y: e.fov_deg.to_radians(), near: 0.3, far: 600.0 }));
+    let lay = |p: [f32; 3]| o.lay(p);
+    let awake = o.awake(now);
+    let hum_level = levels.get(HUM_SOURCE);
+    let call_level = levels.get(CALL);
+    let (bx, bz) = (o.body.x, o.body.z);
+    let by = o.body.y;
+    if o.phase == Phase::Cave {
+        draw_cave(o, d, now, levels);
+    } else {
+        draw_garden(o, d, now, levels);
+    }
+    let g = &o.garden;
+    let ev = o.evening;
+    let island = o.island_at();
     // Drip, at the lip: pulsing with his theme while the bar is asked for
     if o.drip_shown() {
         let p = o.drip(now);
@@ -363,7 +500,7 @@ pub fn draw(o: &Opening, d: &mut Draw, now: u64, levels: &Levels) {
     }
     let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
     d.line3(lay([bx, 0.5 + by, bz]), lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]), 0.05, hc);
-    d.ground_ring([bx, 0.01, bz], 1.3, 0.05, with(HUM, 0.12 * awake));
+    d.ground_ring([bx, 0.01 + by.min(0.0), bz], 1.3, 0.05, with(HUM, 0.12 * awake));
     // the calls: a ring of light from where Hum stood, as bright as the call sounds
     let garden = o.phase == Phase::Garden;
     let reach = g.kinds.first().map_or(34.0, |k| k.1.reach);
@@ -444,6 +581,25 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
         Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
         Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = true,
         Phase::Humming if (now - o.since) as f32 / RATE as f32 > o.n.time.hold_least => h.hum_up = beat_near(o),
+        Phase::Garden if o.second => {
+            // the second evening: walk into the well and go under; once back up, walk out of the pool
+            let p = o.pool();
+            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let l = (dx * dx + dz * dz).sqrt().max(0.001);
+            let (c, sn) = (o.look[0].cos(), o.look[0].sin());
+            let toward = [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l];
+            let since = now.saturating_sub(o.since) as f32 / RATE as f32;
+            if o.cave_since == 0 {
+                if since < 2.5 {
+                } else if l > o.cave.well_radius * 0.5 {
+                    h.stick = [toward[0] * 0.45, toward[1] * 0.45];
+                } else {
+                    h.under = true;
+                }
+            } else if l < o.evening.pool_radius + 4.0 && since > 1.5 {
+                h.stick = [-toward[0] * 0.5, -toward[1] * 0.5];
+            }
+        }
         Phase::Garden => {
             // work the pipe on the beat: amens (lift, then home on a beat) up its ladder, then the
             // last stroke: lean, hum, step home, let go on the one; then follow the water
@@ -493,6 +649,25 @@ pub fn bot(o: &Opening, now: u64, step: u64) -> Hands {
                 }
             } else if cell == c && on && k % 4 == 0 {
                 h.hum_up = true;
+            }
+        }
+        Phase::Cave => {
+            // walk to the first pool and watch yesterday in it, hum the third, call, then go back up
+            let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
+            let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
+            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let l = (dx * dx + dz * dz).sqrt().max(0.001);
+            let (c, sn) = (o.look[0].cos(), o.look[0].sin());
+            if since > 17.0 {
+                h.over = true;
+            } else if since > 1.5 && l > o.cave.pool_radius + 1.0 {
+                h.stick = [(c * dx + sn * dz) / l * 0.4, (-sn * dx + c * dz) / l * 0.4];
+            } else if !o.humming && (6.0..11.0).contains(&since) {
+                h.hum_down = true;
+            } else if o.humming && since >= 11.0 {
+                h.hum_up = true;
+            } else if (12.0..12.02).contains(&since) {
+                h.call = true;
             }
         }
         _ => {}

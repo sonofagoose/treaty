@@ -274,6 +274,7 @@ struct RoomsFile {
     shell: RoomFile,
     garden: RoomFile,
     garden_light: RoomFile,
+    cave: RoomFile,
 }
 
 #[derive(Deserialize)]
@@ -655,7 +656,7 @@ pub struct Palette {
     pub(crate) families: [Instrument; 9],
     pub(crate) drop: DropPatch,
     pub(crate) room: RoomShape,
-    pub(crate) rooms: [RoomShape; 3],
+    pub(crate) rooms: [RoomShape; 4],
     /// In the order of [`Cue`].
     pub(crate) shell: [CuePatch; 5],
 }
@@ -1056,12 +1057,14 @@ impl Palette {
         let shell_room = room(&f.room.shell, "room.shell")?;
         let garden_room = room(&f.room.garden, "room.garden")?;
         let light_room = room(&f.room.garden_light, "room.garden_light")?;
-        let rooms = [shell_room, garden_room, light_room];
+        let cave_room = room(&f.room.cave, "room.cave")?;
+        let rooms = [shell_room, garden_room, light_room, cave_room];
         let room = match f.room.which {
             0 => shell_room,
             1 => garden_room,
             2 => light_room,
-            n => return Err(format!("room.which: {n} must be 0 shell, 1 garden or 2 garden_light")),
+            3 => cave_room,
+            n => return Err(format!("room.which: {n} must be 0 shell, 1 garden, 2 garden_light or 3 cave")),
         };
         let s = &f.shell;
         let shell = [
@@ -1102,13 +1105,14 @@ impl Palette {
         self.levels
     }
 
-    /// The same palette in another room: 0 the shell's, 1 the Garden's, 2 the lighter Garden.
+    /// The same palette in another room: 0 the shell's, 1 the Garden's, 2 the lighter Garden, 3 the
+    /// cave under the Garden.
     /// The Garden's own room, the harmonic habitat, is not built yet, so it falls back to the
     /// lighter Garden.
     #[must_use]
     pub fn in_room(&self, which: usize) -> Palette {
         let mut p = self.clone();
-        let r = self.rooms[which.min(2)];
+        let r = self.rooms[which.min(3)];
         p.room = if r.kind == RoomKind::Habitat { self.rooms[2] } else { r };
         p
     }

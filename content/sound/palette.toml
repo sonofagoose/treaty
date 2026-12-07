@@ -351,7 +351,7 @@ partial = [                   # here `ring` is each partial's own time to fall 6
 # habitat's six resonances on the room's output, at the day's note times `centre`, in `mode` (0
 # neutral, 1 major, 2 minor, 3 open fifth), turning to `mode_warm` once the third is found.
 [room]
-which = 0                     # where A1 rings: 0 shell, 1 garden, 2 garden_light
+which = 0                     # where A1 rings: 0 shell, 1 garden, 2 garden_light, 3 cave
 
 # A small dark wooden room at night: short, close and warm. The page toy's own room, which Morgan
 # heard; the lightest measured (73 ns a sample on the laptop). Measured: rings about 0.9 s.
@@ -441,3 +441,31 @@ confirm = { family = 7, ratio = [2, 1], gain = 0.05, ring = 0.5 }    # A: a fork
 back = { family = 6, ratio = [3, 2], gain = 0.035, ring = 0.3 }      # B: a fork at G4
 up = { family = 8, ratio = [4, 1], gain = 0.025, ring = 0.15 }       # a value nudged up: C6
 down = { family = 8, ratio = [3, 1], gain = 0.025, ring = 0.15 }     # and down: G5
+
+# Under the Garden: stone and still water, long and dark. The room itself sounds only the open fifth
+# on A, A and E, so that Hum's own note is what makes the place minor (design/the-pulse.md, "The
+# third has two faces"); it stays open when the third is found above. Rings about 4.3 s. Estimates,
+# for the ear.
+[room.cave]
+kind = 0
+combs = [1423, 1553, 1699, 1867]
+comb_spread = 29
+size = 2.0
+feedback = 0.91               # about 4.3 s
+damping = 0.5                 # stone: the highs go first
+passes = [241, 83]
+pass_spread = 9
+pass_feedback = 0.62
+colour = 35.0
+mode = 3
+mode_warm = 3
+centre = [5, 6]               # of the day's note: it rings A3, E4, A4, E5, A5 and E6
+return = 1.0
+send_call = 0.65
+send_hum = 0.25
+send_chord = 0.5
+send_answer = 0.6
+send_beat = 0.45
+send_drop = 0.6
+send_tone = 0.35
+send_shell = 0.3

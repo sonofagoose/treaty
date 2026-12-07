@@ -146,6 +146,37 @@ impl Evening {
     }
 }
 
+/// The second evening: the well, and the cave under the Garden.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Cave {
+    pub dawn: f32,
+    pub well_radius: f32,
+    pub well_depth: f32,
+    pub descend: f32,
+    pub ground: [[u32; 2]; 2],
+    pub ground_gain: f32,
+    pub pool_radius: f32,
+    pub pools: Vec<[f32; 2]>,
+    pub pillars: Vec<[f32; 2]>,
+    pub pillar_height: f32,
+}
+
+impl Cave {
+    pub fn from_content(c: &Content) -> Result<Cave, String> {
+        c.file("cave.toml")
+    }
+}
+
+/// What the first evening was, kept for the cave's pools as it was played: where Hum went and the
+/// chord under him, with the sample it was at, kept whenever he had moved half a metre, the chord
+/// had changed or a second had passed; and when and where he called.
+#[derive(Clone, Debug, Default)]
+pub struct Yesterday {
+    pub path: Vec<(u64, [f32; 2], sonido_theory::Cell)>,
+    pub calls: Vec<(u64, [f32; 2])>,
+}
+
 /// The hands, as the opening takes them.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hands {
@@ -194,6 +225,8 @@ pub enum Sound {
     Open { third: bool },
     /// Drip, awake on Hum's head, ticking the chord's pulse against the day's.
     DripTick { at: u64, one: bool },
+    /// The cave's ground singing a note, held (`gain` 0: quiet).
+    Ground { at: u64, slot: u8, note: Note, gain: f32 },
 }
 
 /// Where the opening stands.
@@ -225,6 +258,15 @@ pub enum Phase {
     Song,
     /// Night, after the song.
     Night,
+    /// The night lifting; then the second evening, which is the Garden again, the water running
+    /// down the well in the pool.
+    Dawn,
+    /// Going down the well with the water.
+    Descend,
+    /// Under the Garden: the ground is A and E, and Hum is the third.
+    Cave,
+    /// Back up the well.
+    Ascend,
 }
 
 /// A drop: born at the spout's mouth one beat before it lands.
@@ -295,6 +337,16 @@ pub struct Opening {
     pub evening: Evening,
     /// Dusk's knots.
     pub knots: Knots,
+    /// The second evening.
+    pub cave: Cave,
+    /// The first evening, kept.
+    pub yesterday: Yesterday,
+    /// When the cave was entered.
+    pub cave_since: u64,
+    /// The second evening: the water runs down the well.
+    pub second: bool,
+    /// Where Hum stood when he went under.
+    descend_from: [f32; 2],
     /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
     pub wheel_since: Option<u64>,
     pub pointing: Option<sonido_theory::Cell>,
@@ -322,7 +374,7 @@ fn ease(t: f32) -> f32 {
 
 impl Opening {
     #[allow(clippy::too_many_arguments)]
-    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, knots: Knots, now: u64) -> Opening {
+    pub fn new(n: Numbers, legs: Legs, garden: Garden, spigot: Spigot, evening: Evening, knots: Knots, cave: Cave, now: u64) -> Opening {
         let day = Note::C;
         let per_minute = pulse::of(day, REFERENCE_C_HZ);
         let beat = (pulse::beat_seconds(per_minute) * f64::from(RATE)) as u64;
@@ -359,6 +411,11 @@ impl Opening {
             spigot,
             evening,
             knots,
+            cave,
+            yesterday: Yesterday::default(),
+            cave_since: 0,
+            second: false,
+            descend_from: [0.0; 2],
             wheel_since: None,
             pointing: None,
             day_chords: Vec::new(),
@@ -442,6 +499,9 @@ impl Opening {
             }
             self.rings.push((now, [self.body.x, self.body.z]));
             if self.phase == Phase::Garden {
+                if !self.second {
+                    self.yesterday.calls.push((now, [self.body.x, self.body.z]));
+                }
                 let mut answers = Vec::new();
                 self.garden.answer(now, self.body.x, self.body.z, RATE, 100, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
@@ -498,6 +558,39 @@ impl Opening {
         if matches!(self.phase, Phase::Rise | Phase::Garden) {
             self.garden.react();
         }
+        if self.phase == Phase::Garden && !self.second {
+            let (x, z, cell) = (self.body.x, self.body.z, self.garden.cell);
+            let keep = self.yesterday.path.last().is_none_or(|&(at, p, c)| {
+                let (dx, dz) = (x - p[0], z - p[1]);
+                dx * dx + dz * dz >= 0.25 || c != cell || now >= at + u64::from(RATE)
+            });
+            if keep {
+                self.yesterday.path.push((now, [x, z], cell));
+            }
+        }
+        // under the Garden Hum walks as the chord under him lets him, and Drip ticks the cave's
+        // pulse against the day's: five for three, as every cave a third away
+        if self.phase == Phase::Cave {
+            let against = self.cave_note(0).and_then(|r| pulse::against(r, self.day));
+            self.tick_drip(against, now, out);
+            self.walk(hands, now, out);
+        }
+        // down the well with the water, and back up it
+        if matches!(self.phase, Phase::Descend | Phase::Ascend) {
+            let k = ease(t / self.cave.descend.max(0.1));
+            let p = self.pool();
+            if self.phase == Phase::Descend {
+                self.body.x = self.descend_from[0] + (p[0] - self.descend_from[0]) * k;
+                self.body.z = self.descend_from[1] + (p[1] - self.descend_from[1]) * k;
+                self.body.y = -self.cave.well_depth * k * k;
+            } else {
+                self.body.x = p[0];
+                self.body.z = p[1];
+                self.body.y = -self.cave.well_depth * (1.0 - k);
+            }
+            self.body.vy = 0.0;
+            self.body.speed = 0.0;
+        }
         if self.phase == Phase::Garden {
             let before = self.garden.cell;
             // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
@@ -537,7 +630,9 @@ impl Opening {
             }
             if self.garden.cell != before {
                 out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
-                self.day_chords.push(self.garden.cell);
+                if !self.second {
+                    self.day_chords.push(self.garden.cell);
+                }
             }
             // dusk's knots: out once the pipe first sounds, pulling at the strokes until they fall in
             if self.spigot.rung >= 1 && !self.spigot.flowing {
@@ -590,49 +685,10 @@ impl Opening {
             } else {
                 pulse::against(self.garden.chord().root, self.day)
             };
-            if against != self.drip_against {
-                self.drip_against = against;
-                if let Some((_, den)) = against {
-                    // start on the next day's beat that is a meeting point
-                    let k = (now.saturating_sub(self.origin)) / self.beat + 1;
-                    let meet = k.div_ceil(den) * den;
-                    self.drip_meet = self.origin + meet * self.beat;
-                    self.drip_ticks = 0;
-                }
-            }
-            if let Some((num, den)) = self.drip_against {
-                // each tick counted from the meeting point, so that nothing drifts
-                loop {
-                    let at = self.drip_meet + self.drip_ticks * den * self.beat / num.max(1);
-                    if at > now + self.beat / 2 {
-                        break;
-                    }
-                    out.push(Sound::DripTick { at, one: self.drip_ticks % num == 0 });
-                    self.drip_ticked = at;
-                    self.drip_ticks += 1;
-                }
-            }
-            let feel = self.garden.feel();
-            let f = self.garden.faces;
-            if hands.jump {
-                self.body.jump(f.jump_height, f.jump_air);
-            }
-            let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
-            if let Some(speed) = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity) {
-                // landing: the chord's root under him, low and short, as hard as he came down
-                let root = self.garden.chord().root;
-                out.push(Sound::Strike(Strike {
-                    at: now,
-                    family: crate::event::Family::Tone,
-                    note: root.checked_down(sonido_theory::Note::OCTAVE).unwrap_or(root),
-                    gain: (speed / 60.0).min(0.08),
-                    dull: 0.0,
-                    source: 90,
-                    ring: 0.0,
-                }));
-            }
+            self.tick_drip(against, now, out);
+            self.walk(hands, now, out);
         }
-        if self.phase == Phase::Garden && !self.wheel_open(now) {
+        if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
             self.look[0] += hands.look[0] * 2.5 / 60.0;
             self.look[1] = (self.look[1] - hands.look[1] * 1.5 / 60.0).clamp(-0.9, 1.4);
             // Gameguy's follow: once the right stick rests, the view swings in behind where Hum
@@ -728,7 +784,20 @@ impl Opening {
                     self.go(Phase::Garden, now);
                 }
             }
-            Phase::Garden if self.spigot.flowing => {
+            Phase::Garden if self.in_well() && hands.under && self.garden.cell == sonido_theory::Cell::minor(0) => {
+                // standing in the well, going under home takes Hum down with the water: the
+                // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
+                self.descend_from = [self.body.x, self.body.z];
+                out.push(Sound::Chord { at: now, chord: None });
+                for i in 0..self.cave.ground.len() {
+                    if let Some(note) = self.cave_note(i) {
+                        out.push(Sound::Ground { at: now, slot: 1 + i as u8, note, gain: self.cave.ground_gain });
+                    }
+                }
+                out.push(Sound::Room { which: 3 });
+                self.go(Phase::Descend, now);
+            }
+            Phase::Garden if self.spigot.flowing && !self.second => {
                 // the water reached the pool: lying down in it
                 let p = self.pool();
                 let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
@@ -773,8 +842,130 @@ impl Opening {
                 self.go(Phase::Song, now);
             }
             Phase::Song if now >= self.song_from + (self.evening.bars.max(1) as u64 * 4 + 2) * self.beat => self.go(Phase::Night, now),
+            Phase::Night if t >= 3.0 => self.go(Phase::Dawn, now),
+            Phase::Dawn if t >= self.cave.dawn => {
+                // the second evening: Hum by the pool, facing it, the water running past him down
+                // the groove and down the well
+                let p = self.pool();
+                self.body.x = p[0];
+                self.body.z = p[1] - self.evening.pool_radius - 2.0;
+                self.body.y = 0.0;
+                self.body.face = core::f32::consts::PI;
+                self.look = [core::f32::consts::PI, 0.0];
+                self.second = true;
+                self.garden.cell = sonido_theory::Cell::major(0);
+                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                self.go(Phase::Garden, now);
+            }
+            Phase::Descend if t >= self.cave.descend => {
+                // under the Garden: the ground sings A and E, and Hum's own note is the third
+                self.body.x = 0.0;
+                self.body.z = 0.0;
+                self.body.y = 0.0;
+                self.body.face = 0.0;
+                self.look = [0.0, 0.0];
+                self.cave_since = now;
+                self.go(Phase::Cave, now);
+            }
+            Phase::Cave if hands.over => {
+                // back up the way he came: home again, the ground quiet, the Garden's room
+                for i in 0..self.cave.ground.len() {
+                    if let Some(note) = self.cave_note(i) {
+                        out.push(Sound::Ground { at: now, slot: 1 + i as u8, note, gain: 0.0 });
+                    }
+                }
+                self.tick_drip(None, now, out);
+                self.garden.cell = sonido_theory::Cell::major(0);
+                out.push(Sound::Chord { at: now, chord: Some(self.garden.chord()) });
+                out.push(Sound::Room { which: 1 });
+                self.go(Phase::Ascend, now);
+            }
+            Phase::Ascend if t >= self.cave.descend => {
+                self.body.y = 0.0;
+                self.go(Phase::Garden, now);
+            }
             _ => {}
         }
+    }
+
+    /// Drip, ticking `against` (his pulse's ticks to the day's), or asleep when it is `None`.
+    fn tick_drip(&mut self, against: Option<(u64, u64)>, now: u64, out: &mut Vec<Sound>) {
+        if against != self.drip_against {
+            self.drip_against = against;
+            if let Some((_, den)) = against {
+                // start on the next day's beat that is a meeting point
+                let k = (now.saturating_sub(self.origin)) / self.beat + 1;
+                let meet = k.div_ceil(den) * den;
+                self.drip_meet = self.origin + meet * self.beat;
+                self.drip_ticks = 0;
+            }
+        }
+        if let Some((num, den)) = self.drip_against {
+            // each tick counted from the meeting point, so that nothing drifts; a tick more than a
+            // beat gone (Drip was away, the evening went on without him) is passed over, not sounded late
+            loop {
+                let at = self.drip_meet + self.drip_ticks * den * self.beat / num.max(1);
+                if at > now + self.beat / 2 {
+                    break;
+                }
+                if at + self.beat >= now {
+                    out.push(Sound::DripTick { at, one: self.drip_ticks % num == 0 });
+                    self.drip_ticked = at;
+                }
+                self.drip_ticks += 1;
+            }
+        }
+    }
+
+    /// Hum on his legs, as the chord under him lets him: a jump, a step, a landing.
+    fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        let feel = self.garden.feel();
+        let f = self.garden.faces;
+        if hands.jump {
+            self.body.jump(f.jump_height, f.jump_air);
+        }
+        let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01);
+        if let Some(speed) = self.body.step_feeling(&self.legs, hands.stick, hands.sprint, self.look[0], feel.speed, feel.slide, feel.pull, gravity) {
+            // landing: the chord's root under him, low and short, as hard as he came down
+            let root = self.garden.chord().root;
+            out.push(Sound::Strike(Strike {
+                at: now,
+                family: crate::event::Family::Tone,
+                note: root.checked_down(sonido_theory::Note::OCTAVE).unwrap_or(root),
+                gain: (speed / 60.0).min(0.08),
+                dull: 0.0,
+                source: 90,
+                ring: 0.0,
+            }));
+        }
+    }
+
+    /// The root of where Hum stands, in the octave under the day's note: the day's own note above
+    /// ground; under the Garden the cave's first ground note, so that what is sung over it stands
+    /// as far below as the cave does.
+    pub fn place_root(&self) -> Note {
+        if self.phase != Phase::Cave {
+            return self.day;
+        }
+        let Some(n) = self.cave_note(0) else { return self.day };
+        n.checked_down(self.day)
+            .and_then(|r| r.checked_in_octave())
+            .and_then(|r| self.day.checked_up(r))
+            .and_then(|n| n.checked_down(Note::OCTAVE))
+            .unwrap_or(self.day)
+    }
+
+    /// One of the cave's ground notes, in the day's register.
+    pub fn cave_note(&self, i: usize) -> Option<Note> {
+        let g = self.cave.ground.get(i)?;
+        Note::from_ratio(g[0], g[1]).and_then(|r| self.day.checked_up(r))
+    }
+
+    /// Whether Hum stands in the well, in the pool, on the second evening.
+    pub fn in_well(&self) -> bool {
+        let p = self.pool();
+        let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
+        self.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
     }
 
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
@@ -801,6 +992,10 @@ impl Opening {
         match self.phase {
             Phase::River => full * ease(t / self.evening.river.max(0.1)),
             Phase::Island | Phase::Song | Phase::Night => full,
+            Phase::Dawn => full * (1.0 - ease(t / self.cave.dawn.max(0.1))) + 0.25 * ease(t / self.cave.dawn.max(0.1)),
+            Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Phase::Cave => 0.0,
             Phase::Garden => match self.knots.out_since {
                 Some(since) => self.knots.n.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
                 None => 0.0,
@@ -840,7 +1035,7 @@ impl Opening {
     /// Where Drip is: at the lip until the page stands, then falling to Hum's head, then riding it.
     pub fn drip(&self, now: u64) -> [f32; 3] {
         let lip = self.mouth();
-        let head = [self.body.x, 1.25, self.body.z];
+        let head = [self.body.x, 1.25 + self.body.y, self.body.z];
         match self.drip_fall {
             Some(from) if now >= from => {
                 let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);
@@ -886,7 +1081,7 @@ impl Opening {
         if self.stand <= 0.0 {
             return above;
         }
-        if matches!(self.phase, Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night) {
+        if matches!(self.phase, Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night | Phase::Dawn) {
             let t = secs(now.saturating_sub(self.since));
             let rise = match self.phase {
                 Phase::Lie => ease(t / self.evening.lie.max(0.1)),
@@ -905,7 +1100,7 @@ impl Opening {
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
         let gaze = match self.phase {
             Phase::Rise => v.reveal_look * self.stand,
-            Phase::Garden => v.reveal_look * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1))),
+            Phase::Garden if !self.second => v.reveal_look * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1))),
             _ => 0.0,
         };
         let pitch = self.look[1] - gaze;
@@ -951,8 +1146,23 @@ mod tests {
             Spigot::new(spigot::Numbers::from_content(&c).unwrap()),
             Evening::from_content(&c).unwrap(),
             Knots::new(knots::Numbers::from_content(&c).unwrap(), Note::C),
+            Cave::from_content(&c).unwrap(),
             0,
         )
+    }
+
+    #[test]
+    fn under_the_garden_everything_stands_a_minor_third_lower() {
+        let mut o = opening();
+        assert_eq!(o.place_root(), Note::C);
+        o.phase = Phase::Cave;
+        // the cave's A, folded to just under the day's C: five sixths of it, so Drip's G is an E
+        assert_eq!(Some(o.place_root()), Note::from_ratio(5, 6).and_then(|r| Note::C.checked_up(r)));
+        // the ground is A and E, and the day's own note stands between them
+        let below = |n: Note| n.checked_down(Note::C).and_then(|r| r.fraction()).map(|(a, b)| a < b);
+        assert_eq!(below(o.cave_note(0).unwrap()), Some(true));
+        assert_eq!(below(o.cave_note(1).unwrap()), Some(false));
+        assert_eq!(o.cave_note(0).and_then(|a| pulse::against(a, Note::C)), Some((5, 3)));
     }
 
     #[test]

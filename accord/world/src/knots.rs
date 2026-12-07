@@ -164,9 +164,13 @@ impl Knots {
                 }
                 // every knot ticks one short note, the day's two octaves up: they pull at the time
                 // and never at the harmony, and their ticks can only ever meet in unison
-                let note = Note { octaves: 2, ..Note::C };
-                out.push(Out::Pulse { at, note, gain: self.n.gain });
-                k.pulsed = at;
+                // a pulse more than a beat gone (the Garden was left a while) is passed over, not
+                // sounded late
+                if at + beat >= now {
+                    let note = Note { octaves: 2, ..Note::C };
+                    out.push(Out::Pulse { at, note, gain: self.n.gain });
+                    k.pulsed = at;
+                }
                 k.ticks += 1;
             }
         }

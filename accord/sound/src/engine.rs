@@ -26,6 +26,8 @@ use crate::partials;
 use crate::struck::{self, Struck};
 
 /// Struck voices: calls, things, drops and the shell's cues share them, round robin.
+/// How long a room left behind rings out, in seconds: the longest room falls 60 dB in this.
+const RING_OUT_SECONDS: f32 = 5.0;
 const STRUCK: usize = 48;
 /// Voices of the chord held under, its ground among them.
 const PADS: usize = 8;
@@ -392,6 +394,11 @@ pub struct Voice {
     palette: Box<Palette>,
     owed_palette: Option<Box<Palette>>,
     owed_room: Option<Box<Room>>,
+    /// The room just left, ringing out with nothing more sent to it: its wet level, and how many
+    /// samples it has left before it is handed back.
+    leaving: Option<Box<Room>>,
+    leaving_wet: f32,
+    leaving_left: u32,
     speaker: bool,
     told_open: Open,
     pending: [Option<Timed>; PENDING],
@@ -442,6 +449,9 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         palette: Box::new(palette),
         owed_palette: None,
         owed_room: None,
+        leaving: None,
+        leaving_wet: 0.0,
+        leaving_left: 0,
         speaker,
         told_open: Open::default(),
         pending: [None; PENDING],
@@ -542,6 +552,7 @@ impl Voice {
     }
 
     fn new_palette(&mut self, p: Box<Palette>) {
+        let old_wet = self.palette.room.wet;
         let old = std::mem::replace(&mut self.palette, p);
         if self.owed_palette.is_none() {
             if let Err(rtrb::PushError::Full(old)) = self.back.push(old) {
@@ -553,10 +564,14 @@ impl Voice {
             std::mem::forget(old);
         }
         if let Ok(room) = self.rooms.pop() {
+            // the room left behind rings out on its own, so that a tail is never cut; one still
+            // ringing out from before is handed back
             let old = std::mem::replace(&mut self.room, room);
-            if let Err(rtrb::PushError::Full(old)) = self.rooms_back.push(old) {
-                self.owed_room = Some(old);
+            if let Some(older) = self.leaving.replace(old) {
+                self.give_back(older);
             }
+            self.leaving_wet = old_wet;
+            self.leaving_left = (RING_OUT_SECONDS * self.rate) as u32;
         }
         self.room.tune(&self.palette.room);
         let c = highpass_coefficients(self.palette.floor.cut_hz, core::f32::consts::FRAC_1_SQRT_2, self.rate);
@@ -565,6 +580,16 @@ impl Voice {
         for (k, s) in self.sung.iter_mut().enumerate() {
             s.vowel = self.palette.voice.sings[k];
             s.tune(&self.palette.voice, self.speaker, rate);
+        }
+    }
+
+    /// Hands a room back to be dropped on the main thread; owed if the way back is full.
+    fn give_back(&mut self, r: Box<Room>) {
+        if let Err(rtrb::PushError::Full(r)) = self.rooms_back.push(r) {
+            if let Some(owed) = self.owed_room.replace(r) {
+                // Two rooms owed with the way back full: kept alive, never freed here.
+                std::mem::forget(owed);
+            }
         }
     }
 
@@ -849,7 +874,12 @@ impl Voice {
             let (cl, cr) = (self.chord[0][i], self.chord[1][i]);
             send += (cl + cr) * 0.5 * room.sends[Stream::Chord as usize];
             let (wl, wr) = self.room.process(send);
-            let (wl, wr) = (wl * room.wet, wr * room.wet);
+            let (mut wl, mut wr) = (wl * room.wet, wr * room.wet);
+            if let Some(gone) = self.leaving.as_mut() {
+                let (gl, gr) = gone.process(0.0);
+                wl += gl * self.leaving_wet;
+                wr += gr * self.leaving_wet;
+            }
             let (l, r) = if self.speaker {
                 let mono = self.high_pass.process(dry + (cl + cr) * 0.5 + (wl + wr) * 0.5);
                 (mono, mono)
@@ -859,6 +889,14 @@ impl Voice {
             let (l, r) = if limit.soft { (knee(l, limit.knee), knee(r, limit.knee)) } else { self.limiter.process(l, r) };
             out[2 * i] = l;
             out[2 * i + 1] = r;
+        }
+        if self.leaving.is_some() {
+            self.leaving_left = self.leaving_left.saturating_sub(n as u32);
+            if self.leaving_left == 0 {
+                if let Some(gone) = self.leaving.take() {
+                    self.give_back(gone);
+                }
+            }
         }
     }
 

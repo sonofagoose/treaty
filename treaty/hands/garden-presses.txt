@@ -1,0 +1,12 @@
+# While the bot walks to the pool after the water comes, a person's presses: L1, down, up, L2, the
+# bottom face (a jump).
+2860 L1 down
+2863 L1 up
+2890 down down
+2893 down up
+2920 up down
+2923 up up
+2950 L2 down
+2953 L2 up
+2980 bottom down
+2983 bottom up

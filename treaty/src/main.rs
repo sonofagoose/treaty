@@ -208,26 +208,26 @@ impl Game {
     /// The opening's steps due by `now`, each taking the hands; presses go to the first.
     fn steps(&mut self, hands: scene::Hands, now: u64) {
         let Some(mut o) = self.opening.take() else { return };
-        let p = &mut self.pending;
-        p.stick = hands.stick;
-        p.look = hands.look;
-        p.sprint = hands.sprint;
-        p.call |= hands.call;
-        p.hum_down |= hands.hum_down;
-        p.hum_up |= hands.hum_up;
-        p.sounded |= hands.sounded;
+        // every press waits for a step to take it: a frame can come with no step due
+        self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
         let before = o.phase;
-        let (rung_before, flowing_before) = (o.spigot.rung, o.spigot.flowing);
+        let (rung_before, flowing_before, cell_before) = (o.spigot.rung, o.spigot.flowing, o.garden.cell);
         let mut asked = Vec::new();
         while self.step < due {
-            let h = if self.bot { opening::bot(&o, self.step * u64::from(STEP), self.step) } else { self.pending };
+            // the bot plays, and hands still count: a press of a person's or a script's is taken with its
+            let h = if self.bot { self.pending.then(opening::bot(&o, self.step * u64::from(STEP), self.step)) } else { self.pending };
             o.step(&h, self.step * u64::from(STEP), &mut asked);
-            self.pending = scene::Hands { stick: h.stick, look: h.look, sprint: h.sprint, ..scene::Hands::default() };
+            self.pending = self.pending.held();
             self.step += 1;
         }
         if o.phase != before {
             self.log.line(&format!("the opening: {:?}, at {:.1} s", o.phase, now as f64 / f64::from(RATE)));
+        }
+        if o.garden.cell != cell_before {
+            let ring = usize::from(o.garden.cell.ring == sonido_theory::Ring::Minor);
+            let name = accord_draw::hud::NAMES[ring][usize::from(o.garden.cell.at) % 12];
+            self.log.line(&format!("the chord: {name}, at {:.1} s", now as f64 / f64::from(RATE)));
         }
         if o.spigot.rung != rung_before {
             self.log.line(&format!("the spigot: rung {} of its ladder, at {:.1} s", o.spigot.rung, now as f64 / f64::from(RATE)));

@@ -207,6 +207,37 @@ pub struct Hands {
     pub sounded: bool,
 }
 
+impl Hands {
+    /// These hands, then `later`'s, as one step takes them when a frame brings no step: a press in
+    /// either counts, and what is held is as `later` holds it. Every field is named, so that a new
+    /// one cannot be left out.
+    #[must_use]
+    pub fn then(self, later: Hands) -> Hands {
+        Hands {
+            stick: later.stick,
+            look: later.look,
+            sprint: later.sprint,
+            wheel: later.wheel,
+            call: self.call | later.call,
+            hum_down: self.hum_down | later.hum_down,
+            hum_up: self.hum_up | later.hum_up,
+            flat: self.flat | later.flat,
+            sharp: self.sharp | later.sharp,
+            under: self.under | later.under,
+            over: self.over | later.over,
+            jump: self.jump | later.jump,
+            wheel_up: self.wheel_up | later.wheel_up,
+            sounded: self.sounded | later.sounded,
+        }
+    }
+
+    /// What is still held once a step has taken these hands' presses.
+    #[must_use]
+    pub fn held(self) -> Hands {
+        Hands { stick: self.stick, look: self.look, sprint: self.sprint, wheel: self.wheel, ..Hands::default() }
+    }
+}
+
 /// What the opening asks the sound for. The program turns each into Sonido's messages.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sound {
@@ -1149,6 +1180,32 @@ mod tests {
             Cave::from_content(&c).unwrap(),
             0,
         )
+    }
+
+    #[test]
+    fn a_press_between_steps_waits_for_the_next() {
+        let pressed = Hands {
+            call: true,
+            hum_down: true,
+            hum_up: true,
+            flat: true,
+            sharp: true,
+            under: true,
+            over: true,
+            jump: true,
+            wheel_up: true,
+            sounded: true,
+            ..Hands::default()
+        };
+        let later = Hands { stick: [0.5, 0.0], wheel: true, ..Hands::default() };
+        let both = pressed.then(later);
+        assert!(both.call && both.hum_down && both.hum_up && both.flat && both.sharp && both.under && both.over);
+        assert!(both.jump && both.wheel_up && both.sounded && both.wheel);
+        assert_eq!(both.stick, [0.5, 0.0]);
+        let after = both.held();
+        assert!(!after.call && !after.flat && !after.under && !after.jump && !after.wheel_up);
+        assert!(after.wheel);
+        assert_eq!(after.stick, [0.5, 0.0]);
     }
 
     #[test]

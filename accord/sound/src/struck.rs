@@ -6,6 +6,18 @@ use sonido_synth::{Mallet, ModalBank};
 use crate::palette::{Exciter, MOST_PARTIALS};
 use crate::partials::Parts;
 
+/// A blow on a struck voice: at `f0` hertz; with this exciter and strength (the mallet's velocity
+/// or the noise's size); its noise seeded; for this source, on this stream.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Blow {
+    pub f0: f32,
+    pub exciter: Exciter,
+    pub strength: f32,
+    pub seed: u32,
+    pub source: u32,
+    pub stream: usize,
+}
+
 /// How often a ringing thing is asked whether it has gone quiet, in samples.
 const LISTEN: u32 = 128;
 
@@ -81,19 +93,16 @@ impl Struck {
         }
     }
 
-    /// Strikes it at `f0` hertz with these partials: a fresh bank, so a ringing one is never bent.
-    /// `strength` is the mallet's velocity or the noise's size.
-    #[allow(clippy::too_many_arguments)]
-    pub fn strike(
-        &mut self,
-        f0: f32,
-        parts: &Parts,
-        exciter: Exciter,
-        strength: f32,
-        seed: u32,
-        source: u32,
-        stream: usize,
-    ) {
+    /// Strikes it with these partials as `blow` says: a fresh bank, so a ringing one is never bent.
+    pub(crate) fn strike(&mut self, parts: &Parts, blow: Blow) {
+        let Blow {
+            f0,
+            exciter,
+            strength,
+            seed,
+            source,
+            stream,
+        } = blow;
         self.count = parts.len;
         for k in 0..parts.len {
             self.tuned[k] = (f0 * parts.mult[k], parts.gain[k], parts.t60[k]);

@@ -4,6 +4,7 @@ use accord_world::Family;
 use accord_world::harmony::Strike;
 use sonido_theory::{Degree, Key};
 
+use crate::spigot::Stroke;
 use crate::{Hands, Phase, Play, Sound, samples, secs};
 
 impl Play {
@@ -98,13 +99,15 @@ impl Play {
             let (_, off) = self.nearest_beat(now);
             let mut said = Vec::new();
             self.spigot.step(
-                near,
-                Key::C.chord_degree(before),
-                Key::C.chord_degree(self.harmony.cell),
-                self.drip_singing,
-                now,
-                off,
-                self.day,
+                Stroke {
+                    near,
+                    was: Key::C.chord_degree(before),
+                    now_degree: Key::C.chord_degree(self.harmony.cell),
+                    joined: self.drip_singing,
+                    now,
+                    beat_off: off,
+                    day: self.day,
+                },
                 &mut said,
             );
             for o in said {

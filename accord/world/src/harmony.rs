@@ -7,6 +7,7 @@
 use serde::Deserialize;
 use sonido_theory::{Cell, Chord, Degree, Key, Note, Voicing};
 
+use crate::body::Feel;
 use crate::content::Content;
 use crate::event::Family;
 
@@ -56,24 +57,6 @@ struct ThingFile {
 struct GardenFile {
     faces: Faces,
     thing: Vec<ThingFile>,
-}
-
-/// Hum's body under a chord: how fast, how hard gravity pulls (1 at home), how far a stop slides.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Feel {
-    pub speed: f32,
-    pub pull: f32,
-    pub slide: f32,
-}
-
-impl Default for Feel {
-    fn default() -> Feel {
-        Feel {
-            speed: 1.0,
-            pull: 1.0,
-            slide: 1.0,
-        }
-    }
 }
 
 /// A thing struck, for the sound.

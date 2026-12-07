@@ -6,6 +6,36 @@ use serde::Deserialize;
 
 use crate::content::Content;
 
+/// Hum's body under a chord: how fast, how hard gravity pulls (1 at home), how far a stop slides.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Feel {
+    pub speed: f32,
+    pub pull: f32,
+    pub slide: f32,
+}
+
+impl Default for Feel {
+    fn default() -> Feel {
+        Feel {
+            speed: 1.0,
+            pull: 1.0,
+            slide: 1.0,
+        }
+    }
+}
+
+/// What moves a body in a step: the left stick (x right, y down) and the sprint; the yaw that turns
+/// the stick into the world (0 on the page, the view's yaw when standing); what the chord under it
+/// makes of the body; and home's gravity.
+#[derive(Clone, Copy, Debug)]
+pub struct Motion {
+    pub stick: [f32; 2],
+    pub sprint: bool,
+    pub yaw: f32,
+    pub feel: Feel,
+    pub gravity: f32,
+}
+
 /// The legs' numbers.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -55,21 +85,16 @@ impl Body {
         true
     }
 
-    /// One step of a sixtieth of a second. `stick` is the left stick (x right, y down); `yaw` turns
-    /// it into the world (0 on the page, the view's yaw when standing). `speed`, `slide` and `pull`
-    /// are what the chord makes of the body; `gravity` is home's. Returns the speed of a landing.
-    #[allow(clippy::too_many_arguments)]
-    pub fn step_feeling(
-        &mut self,
-        legs: &Legs,
-        stick: [f32; 2],
-        sprint: bool,
-        yaw: f32,
-        speed: f32,
-        slide: f32,
-        pull: f32,
-        gravity: f32,
-    ) -> Option<f32> {
+    /// One step of a sixtieth of a second, as `m` moves the body. Returns the speed of a landing.
+    pub fn step_feeling(&mut self, legs: &Legs, m: Motion) -> Option<f32> {
+        let Motion {
+            stick,
+            sprint,
+            yaw,
+            feel,
+            gravity,
+        } = m;
+        let (speed, slide, pull) = (feel.speed, feel.slide, feel.pull);
         let mut l = *legs;
         l.run_speed *= speed;
         l.sprint_speed *= speed;

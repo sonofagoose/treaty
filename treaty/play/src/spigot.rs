@@ -46,6 +46,20 @@ impl Numbers {
     }
 }
 
+/// What a step of the spigot finds: whether Hum is near enough to work it; the chord's place in the
+/// day before and after the step; whether Drip sings with Hum (he came in on the beat); the step's
+/// first sample and how far it is from the nearest beat, in seconds; and the day's note.
+#[derive(Clone, Copy, Debug)]
+pub struct Stroke {
+    pub near: bool,
+    pub was: Option<Degree>,
+    pub now_degree: Option<Degree>,
+    pub joined: bool,
+    pub now: u64,
+    pub beat_off: f32,
+    pub day: Note,
+}
+
 /// What the spigot asks for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Out {
@@ -102,21 +116,17 @@ impl Spigot {
             .unwrap_or(day)
     }
 
-    /// One step. `was` and `now_degree` are the chord's place in the day before and after this
-    /// step; `joined`, whether Drip sings with Hum (he came in on the beat); `beat_off` is how far
-    /// `now` is from the nearest beat, in seconds.
-    #[allow(clippy::too_many_arguments)]
-    pub fn step(
-        &mut self,
-        near: bool,
-        was: Option<Degree>,
-        now_degree: Option<Degree>,
-        joined: bool,
-        now: u64,
-        beat_off: f32,
-        day: Note,
-        out: &mut Vec<Out>,
-    ) {
+    /// One step, as `stroke` finds Hum and the chords.
+    pub fn step(&mut self, stroke: Stroke, out: &mut Vec<Out>) {
+        let Stroke {
+            near,
+            was,
+            now_degree,
+            joined,
+            now,
+            beat_off,
+            day,
+        } = stroke;
         self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
         // the pipe breathes with the strokes: it sounds as the handle comes down and rings out, and
         // lets go when the chord leaves the one it rang in, whose overtone it is
@@ -228,23 +238,27 @@ mod tests {
     /// One amen, lift then home, the home landing `off` seconds from a beat.
     fn amen(s: &mut Spigot, off: f32, out: &mut Vec<Out>) {
         s.step(
-            true,
-            Some(Degree::Tonic),
-            Some(Degree::Subdominant),
-            false,
-            0,
-            0.5,
-            Note::C,
+            Stroke {
+                near: true,
+                was: Some(Degree::Tonic),
+                now_degree: Some(Degree::Subdominant),
+                joined: false,
+                now: 0,
+                beat_off: 0.5,
+                day: Note::C,
+            },
             out,
         );
         s.step(
-            true,
-            Some(Degree::Subdominant),
-            Some(Degree::Tonic),
-            false,
-            0,
-            off,
-            Note::C,
+            Stroke {
+                near: true,
+                was: Some(Degree::Subdominant),
+                now_degree: Some(Degree::Tonic),
+                joined: false,
+                now: 0,
+                beat_off: off,
+                day: Note::C,
+            },
             out,
         );
     }
@@ -291,46 +305,54 @@ mod tests {
         let d = Note::C;
         // lean and come home without Drip singing: a knock, nothing more, nothing lost
         s.step(
-            true,
-            Some(Degree::Tonic),
-            Some(Degree::Dominant),
-            false,
-            0,
-            0.5,
-            d,
+            Stroke {
+                near: true,
+                was: Some(Degree::Tonic),
+                now_degree: Some(Degree::Dominant),
+                joined: false,
+                now: 0,
+                beat_off: 0.5,
+                day: d,
+            },
             &mut out,
         );
         s.step(
-            true,
-            Some(Degree::Dominant),
-            Some(Degree::Tonic),
-            false,
-            0,
-            0.02,
-            d,
+            Stroke {
+                near: true,
+                was: Some(Degree::Dominant),
+                now_degree: Some(Degree::Tonic),
+                joined: false,
+                now: 0,
+                beat_off: 0.02,
+                day: d,
+            },
             &mut out,
         );
         assert!(!s.flowing);
         assert_eq!(s.rung, 2);
         // lean, with Drip come in, and home whenever: the water comes
         s.step(
-            true,
-            Some(Degree::Tonic),
-            Some(Degree::Dominant),
-            true,
-            0,
-            0.5,
-            d,
+            Stroke {
+                near: true,
+                was: Some(Degree::Tonic),
+                now_degree: Some(Degree::Dominant),
+                joined: true,
+                now: 0,
+                beat_off: 0.5,
+                day: d,
+            },
             &mut out,
         );
         s.step(
-            true,
-            Some(Degree::Dominant),
-            Some(Degree::Tonic),
-            true,
-            0,
-            0.4,
-            d,
+            Stroke {
+                near: true,
+                was: Some(Degree::Dominant),
+                now_degree: Some(Degree::Tonic),
+                joined: true,
+                now: 0,
+                beat_off: 0.4,
+                day: d,
+            },
             &mut out,
         );
         assert!(s.flowing, "leaned, Drip singing, home: the water comes");

@@ -19,7 +19,17 @@ impl Voice {
         self.next_struck = (i + 1) % STRUCK;
         self.strikes = self.strikes.wrapping_add(1);
         let seed = struck::seed(self.strikes);
-        self.struck[i].strike(f0, parts, exciter, strength, seed, source, stream as usize);
+        self.struck[i].strike(
+            parts,
+            struck::Blow {
+                f0,
+                exciter,
+                strength,
+                seed,
+                source,
+                stream: stream as usize,
+            },
+        );
         i
     }
 

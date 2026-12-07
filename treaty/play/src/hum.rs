@@ -1,6 +1,7 @@
 //! Hum's body among the solids, and the eye on him.
 
 use accord_world::Family;
+use accord_world::body::Motion;
 use accord_world::eye::Eye;
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
@@ -29,13 +30,13 @@ impl Play {
         let (x0, z0) = (self.body.x, self.body.z);
         let landed = self.body.step_feeling(
             &self.legs,
-            hands.stick,
-            hands.sprint,
-            self.follow.look[0],
-            feel.speed,
-            feel.slide,
-            feel.pull,
-            gravity,
+            Motion {
+                stick: hands.stick,
+                sprint: hands.sprint,
+                yaw: self.follow.look[0],
+                feel,
+                gravity,
+            },
         );
         // solids stop him: the step is pushed out of whatever it would end inside, and what it went
         // in with is taken away; a touch sounds the solid as it begins, as hard as he came

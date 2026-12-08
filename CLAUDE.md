@@ -4,7 +4,7 @@ An original musical game for two R36S-clone handhelds, on an engine of its own, 
 Morgan's Sonido as its voice. What the game is: `DESIGN.md`. What his hands and ears said yes to:
 `HELD.md`. The order it gets built in: `ROADMAP.md`. The engine, and how the code is kept:
 `docs/engine.md`. What the build does today: `PROGRESS.md`. The consoles: `../handy/`. The sound:
-`../sonido-bridge/`, Sonido on the branch `game-bridge`. The older direction and notes are history,
+`../sonido/`, Sonido on `main`. The older direction and notes are history,
 in `archive/`.
 
 A session starts already holding the game: `.claude/settings.json` runs `.claude/ground.sh` when a
@@ -121,7 +121,7 @@ game/build.sh push                # Gameguy, the frozen Zig game, onto the black
 python3 tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
 ```
 
-- The workspace needs `../sonido-bridge` beside it.
+- The workspace needs `../sonido` beside it.
 - Zig is at `.tools/zig/zig`. It is also the linker for the handhelds' Rust
   (`tools/zig-cc-aarch64.sh`, named in `.cargo/config.toml`). `.tools/` is never committed: it
   holds the handhelds' key and images.
@@ -167,10 +167,8 @@ python3 tools/wrapmd.py FILE FILE    # wrap a document to 100 columns
   where they land.
 - **The licence:** the code is AGPL-3.0-or-later, and Treaty's world is all rights reserved
   (`NOTICE`). The repository is public.
-- **Sonido** is written only in `../sonido-bridge`, on the branch `game-bridge`. Never write
-  `~/Projects/sonido` or its main branch. Merging is his. The synth, `../sonido-r36s`, is his:
-  change
-  it only on his word.
+- **Sonido** lives in `../sonido`, on `main`. The synth, `../sonido-r36s`, is his: change it only
+  on his word.
 - **Agents:**
   - at most 10 at once (his rule);
   - implementers on Opus, each owning its own part;

@@ -1,6 +1,6 @@
 # Treaty, on Accord (docs/engine.md).
 # The engine's crates are in accord/, the game's program is in treaty/, and Treaty's world as data
-# is in content/. Sonido comes from ../sonido-bridge, a worktree of it on the branch game-bridge.
+# is in content/. Sonido comes from ../sonido, on main.
 [workspace]
 resolver = "3"
 members = ["accord/plat", "accord/world", "accord/draw", "accord/sound", "treaty", "treaty/play", "tools/ears"]
@@ -18,9 +18,9 @@ accord-world = { path = "accord/world" }
 accord-draw = { path = "accord/draw" }
 accord-sound = { path = "accord/sound" }
 treaty-play = { path = "treaty/play" }
-sonido-core = { path = "../sonido-bridge/crates/sonido-core" }
-sonido-synth = { path = "../sonido-bridge/crates/sonido-synth" }
-sonido-theory = { path = "../sonido-bridge/crates/sonido-theory" }
+sonido-core = { path = "../sonido/crates/sonido-core" }
+sonido-synth = { path = "../sonido/crates/sonido-synth" }
+sonido-theory = { path = "../sonido/crates/sonido-theory" }
 libm = "0.2"
 
 # Only accord-plat and accord-draw, which talk to the system and the graphics chip, may say unsafe.

@@ -12,7 +12,7 @@ sonido-core = { workspace = true }
 sonido-synth = { workspace = true }
 sonido-theory = { workspace = true }
 # The harmonic habitat, the Garden's room.
-sonido-effects = { path = "../../../sonido-bridge/crates/sonido-effects" }
+sonido-effects = { path = "../../../sonido/crates/sonido-effects" }
 libm = { workspace = true }
 # Two wait-free rings between the main thread and the sound thread.
 rtrb = "0.4"

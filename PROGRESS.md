@@ -31,6 +31,10 @@ Terrace, and the fight's core, in front of the evening as it was.
   chord's colour; Drip's tick wobbles the beat after a blow. On the black again: a frame every
   16.74 ms, at most 2.07 ms of work on average, the slowest sound buffer 958 µs
   (`results/b-black-fixes-2026-12-07.txt`).
+- **The grace goes with the tempo** (0.6 of the beat's window: 0.105 s at 96), and the code keeps
+  Gemini's laws of no redundancy (`docs/engine.md`, rules 9 to 13), with `./dev.sh check` failing
+  on a file past 500 lines or a branch on a name. On the black: at most 2.23 ms of work a frame on
+  average, the slowest sound buffer 973 µs (`results/b-black-grace-2026-12-07.txt`).
 - **His, at the gate:** the dodge on A beside the sprint (the top face is one line away in
   `combat.toml`); F's lift; the pocket; and the hum on the beat (then `HELD.md`).
 - **Next:** slice C, the whole first Garden, once he has played it.

@@ -28,6 +28,8 @@ pub struct Number {
     pub by_hand: bool,
     /// Whether the file holds it as a whole number.
     pub integer: bool,
+    /// Whether it is true or false (1 or 0 here, on or off on the bench).
+    pub boolean: bool,
 }
 
 /// Every file of the content, read once, with the hand's values applied.
@@ -61,6 +63,7 @@ impl Content {
                 let number = match value {
                     Value::Integer(i) => i as f64,
                     Value::Float(f) => f,
+                    Value::Boolean(b) => f64::from(u8::from(b)),
                     _ => return Err(format!("{HAND}: {key} is not a number")),
                 };
                 hand.insert(key, number);
@@ -176,9 +179,23 @@ impl Content {
         match here {
             Value::Integer(i) => *i = value.round() as i64,
             Value::Float(f) => *f = value,
+            Value::Boolean(b) => *b = value >= 0.5,
             _ => return false,
         }
         true
+    }
+
+    /// The keys of `hand.toml` that no longer name a number of the content: kept, and skipped. Say
+    /// them, since a number that moves or is renamed would otherwise lose its hand quietly.
+    #[must_use]
+    pub fn orphans(&self) -> Vec<String> {
+        let known: std::collections::BTreeSet<String> =
+            self.numbers().into_iter().map(|n| n.key).collect();
+        self.hand
+            .keys()
+            .filter(|k| !known.contains(*k))
+            .cloned()
+            .collect()
     }
 }
 
@@ -189,12 +206,21 @@ fn walk(key: &str, value: &Value, hand: &BTreeMap<String, f64>, out: &mut Vec<Nu
             value: *i as f64,
             by_hand: hand.contains_key(key),
             integer: true,
+            boolean: false,
         }),
         Value::Float(f) => out.push(Number {
             key: key.to_string(),
             value: *f,
             by_hand: hand.contains_key(key),
             integer: false,
+            boolean: false,
+        }),
+        Value::Boolean(b) => out.push(Number {
+            key: key.to_string(),
+            value: f64::from(u8::from(*b)),
+            by_hand: hand.contains_key(key),
+            integer: true,
+            boolean: true,
         }),
         Value::Table(t) => {
             for (k, v) in t {
@@ -271,6 +297,28 @@ mod tests {
                 "sound/palette.toml:family.bell.partials.1.1",
             ]
         );
+    }
+
+    #[test]
+    fn true_and_false_are_numbers_on_the_bench_and_kept_by_hand() {
+        let dir = scratch("bool");
+        std::fs::write(dir.join("view.toml"), "invert = false\n").unwrap();
+        let mut c = Content::load(&dir).unwrap();
+        let n = c.numbers();
+        let invert = n.iter().find(|n| n.key == "view.toml:invert").unwrap();
+        assert_eq!((invert.value, invert.boolean), (0.0, true));
+        c.set_by_hand("view.toml:invert", 1.0).unwrap();
+        c.save_hand().unwrap();
+        #[derive(serde::Deserialize)]
+        struct View {
+            invert: bool,
+        }
+        let again = Content::load(&dir).unwrap();
+        assert!(again.file::<View>("view.toml").unwrap().invert);
+        // a kept value whose number has gone is said, not lost quietly
+        std::fs::write(dir.join("view.toml"), "turned = false\n").unwrap();
+        let moved = Content::load(&dir).unwrap();
+        assert_eq!(moved.orphans(), vec!["view.toml:invert".to_string()]);
     }
 
     #[test]

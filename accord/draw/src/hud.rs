@@ -56,6 +56,8 @@ pub struct Row<'a> {
     pub by_hand: bool,
     /// Whether it is a whole number.
     pub integer: bool,
+    /// Whether it is true or false: shown as on or off.
+    pub boolean: bool,
 }
 
 /// The bench's screen in the pause menu: the rows round the cursor, each key and value, the cursor
@@ -94,7 +96,9 @@ pub fn bench(d: &mut Draw, rows: &[Row<'_>], cursor: usize) {
             d.text([size * 0.4, y], size, warm, "*");
         }
         d.text([size * 1.6, y], size * 0.9, colour, row.key);
-        let value = if row.integer {
+        let value = if row.boolean {
+            (if row.value >= 0.5 { "on" } else { "off" }).to_string()
+        } else if row.integer {
             format!("{}", row.value as i64)
         } else {
             format!("{:.4}", row.value)

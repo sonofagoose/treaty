@@ -13,6 +13,7 @@ pub mod figure;
 pub mod harmony;
 pub mod pulse;
 pub mod solid;
+pub mod steer;
 pub mod terrain;
 
 pub use content::Content;

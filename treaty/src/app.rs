@@ -90,6 +90,11 @@ impl Game {
             dir.display(),
             content.numbers().len()
         ));
+        for key in content.orphans() {
+            log.line(&format!(
+                "hand.toml: {key} names no number now: kept, and skipped"
+            ));
+        }
         let opening = if shell {
             None
         } else {

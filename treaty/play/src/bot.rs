@@ -131,7 +131,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
 fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
     let (dx, dz) = (to[0] - o.body.x, to[1] - o.body.z);
     let l = (dx * dx + dz * dz).sqrt().max(0.001);
-    let s = world_to_stick([dx / l, dz / l], o.follow.look[0]);
+    let s = world_to_stick([dx / l, dz / l], o.steer.yaw());
     [s[0] * push, s[1] * push]
 }
 

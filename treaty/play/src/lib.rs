@@ -55,6 +55,7 @@ use accord_world::eye::Follow;
 use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
 use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
+use accord_world::steer::Steer;
 use accord_world::terrain::Terrain;
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
@@ -115,6 +116,8 @@ pub struct Play {
     pub legs: Legs,
     /// Hum's sizes and what he is made of for the light.
     pub figure: Figure,
+    /// The left stick's frame: the view's bearing it is read in, held while it holds its way.
+    pub steer: Steer,
     pub body: Body,
     pub phase: Phase,
     /// The sample the phase began on.
@@ -239,6 +242,7 @@ impl Play {
             n,
             legs,
             figure,
+            steer: Steer::default(),
             body: Body::default(),
             phase: Phase::Dark,
             since: now,
@@ -406,17 +410,18 @@ impl Play {
             self.harmony.react();
         }
         self.keep_yesterday(now);
+        // the eye and the stick's frame first, so that the walk and the fight read this step's view
+        if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
+            self.follow(hands);
+        } else {
+            self.follow.let_go();
+        }
         if self.phase == Phase::Cave {
             self.cave_walk(hands, now, out);
         }
         self.well(t);
         if self.phase == Phase::Garden {
             self.garden_step(hands, now, out);
-        }
-        if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
-            self.follow(hands);
-        } else {
-            self.follow.let_go();
         }
         self.drops(now, out);
         self.theme(now, out);

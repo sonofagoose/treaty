@@ -18,7 +18,7 @@ impl Play {
     /// A step of the fight in the Garden.
     pub(crate) fn fight(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let dodge = self.combat.n.dodge;
-        let way = stick_to_world(hands.stick, self.follow.look[0]);
+        let way = stick_to_world(hands.stick, self.steer.yaw());
         let dodged = hands.dodge && !self.combat.down(now) && self.body.dodge(way, &dodge);
         if dodged {
             self.done.dodges += 1;

@@ -78,7 +78,8 @@ impl Play {
                 self.body.z = p[1] - self.evening.pool_radius - 2.0;
                 self.body.y = 0.0;
                 self.body.face = core::f32::consts::PI;
-                self.follow.look = [core::f32::consts::PI, 0.0];
+                self.follow.snap([core::f32::consts::PI, 0.0]);
+                self.steer.reset(core::f32::consts::PI);
                 self.second = true;
                 self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
@@ -93,7 +94,8 @@ impl Play {
                 self.body.z = 0.0;
                 self.body.y = 0.0;
                 self.body.face = 0.0;
-                self.follow.look = [0.0, 0.0];
+                self.follow.snap([0.0, 0.0]);
+                self.steer.reset(0.0);
                 self.cave_since = now;
                 self.go(Phase::Cave, now);
             }

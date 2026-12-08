@@ -2,7 +2,7 @@
 
 use accord_world::Family;
 use accord_world::body::{Landing, Motion};
-use accord_world::eye::Eye;
+use accord_world::eye::{Eye, Watch};
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
 use accord_world::terrain::Support;
@@ -29,7 +29,7 @@ impl Play {
         let motion = Motion {
             stick: if down { [0.0; 2] } else { hands.stick },
             sprint: hands.sprint && !down,
-            yaw: self.follow.look[0],
+            yaw: self.steer.yaw(),
             feel,
         };
         self.body
@@ -190,16 +190,38 @@ impl Play {
         }
     }
 
-    /// The eye follows: the right stick turns and tilts it, and once the stick rests it swings in
-    /// behind where Hum is going, as Gameguy's did.
+    /// The eye follows (`accord_world::eye`): the right stick and R3 move it, it rides the ground
+    /// Hum stands on, and rises in a fight; then the left stick's frame is taken from it, held while
+    /// the stick holds its way (`accord_world::steer`). Before the fight and the walk, so that both
+    /// read this step's view.
     pub(crate) fn follow(&mut self, hands: &Hands) {
-        let v = self.n.view;
-        self.follow.step(
-            &v,
-            hands.look,
-            hands.sprint,
-            &self.body,
-            self.legs.run_speed,
+        let threat = (self.phase == Phase::Garden)
+            .then(|| self.combat.threat(&self.clock))
+            .flatten();
+        let f = self.harmony.faces;
+        let solids = self.solids();
+        let watch = Watch {
+            look: hands.look,
+            stick: hands.stick,
+            recentre: hands.recentre,
+            focus: threat.map(|t| t.at),
+            fight: threat.is_some(),
+            sprint: hands.sprint,
+            body: &self.body,
+            run_speed: self.legs.run_speed,
+            launch: 4.0 * f.jump_height / f.jump_air.max(0.05),
+            solids: &solids,
+            middle: self.figure.middle,
+        };
+        self.follow.step(&self.n.view, &watch);
+        let v = &self.n.view;
+        let by_hand = hands.look[0].abs().max(hands.look[1].abs()) > v.look_dead;
+        self.steer.step(
+            hands.stick,
+            self.follow.look[0],
+            by_hand,
+            v.latch_least,
+            v.latch_within,
         );
     }
 
@@ -245,10 +267,10 @@ impl Play {
                 eye: [self.body.x, h, self.body.z + 6.0 + 10.0 * rise],
                 look: [self.body.x, 0.0, self.body.z - 4.0 * rise],
                 up: [0.0, 1.0, 0.0],
-                fov_deg: self.n.view.fov,
+                fov_deg: self.evening.river_fov,
             };
         }
-        let v = self.n.view;
+        let v = &self.n.view;
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
         let gaze = match self.phase {
             Phase::Rise => v.reveal_look * self.stand,
@@ -261,7 +283,7 @@ impl Play {
         // behind Hum, never inside a solid nor behind one
         let behind = self
             .follow
-            .behind(&v, &self.body, gaze, &self.solids(), self.figure.middle);
+            .behind(v, &self.body, gaze, &self.solids(), self.figure.middle);
         let k = self.stand;
         let mix = |a: [f32; 3], b: [f32; 3]| {
             [
@@ -303,7 +325,7 @@ mod tests {
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
             let walk = Hands {
-                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.follow.look[0]),
+                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.steer.yaw()),
                 ..Hands::default()
             };
             o.step(&walk, 1_000_000 + k * 800, &mut out);

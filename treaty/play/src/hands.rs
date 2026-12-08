@@ -26,6 +26,8 @@ pub struct Hands {
     pub dodge: bool,
     /// The left face went down: a strike.
     pub strike: bool,
+    /// R3 (the right stick pressed) went down: the view in behind Hum, or round to face a danger.
+    pub recentre: bool,
     /// R1 is held, and R1 came up this step: held long, it is the whole wheel.
     pub wheel: bool,
     pub wheel_up: bool,
@@ -63,6 +65,7 @@ impl Hands {
             jump: self.jump | later.jump,
             dodge: self.dodge | later.dodge,
             strike: self.strike | later.strike,
+            recentre: self.recentre | later.recentre,
             wheel_up: self.wheel_up | later.wheel_up,
             sounded: self.sounded | later.sounded,
             call_at: self.call_at.or(later.call_at),

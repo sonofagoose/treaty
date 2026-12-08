@@ -104,7 +104,8 @@ impl Bench {
         } else {
             self.held += 1;
         }
-        let fire = self.held == 1 || (self.held > 12 && self.held.is_multiple_of(3));
+        let fire =
+            self.held == 1 || (!row.boolean && self.held > 12 && self.held.is_multiple_of(3));
         if side != 0.0 && fire {
             let speed = if self.held > 60 {
                 16.0
@@ -123,8 +124,13 @@ impl Bench {
             } else {
                 (now_value.abs() * 0.02).max(0.001)
             };
-            let value = now_value + side * step * speed;
-            let value = if row.integer { value.round() } else { value };
+            let value = if row.boolean {
+                // true or false: either way flips it
+                1.0 - now_value.round().clamp(0.0, 1.0)
+            } else {
+                let v = now_value + side * step * speed;
+                if row.integer { v.round() } else { v }
+            };
             self.preview = Some((row.key.clone(), value));
             cue(control, if side > 0.0 { Cue::Up } else { Cue::Down });
             let mut trial = content.clone();
@@ -158,6 +164,7 @@ impl Bench {
                     value,
                     by_hand: n.by_hand,
                     integer: n.integer,
+                    boolean: n.boolean,
                 }
             })
             .collect();

@@ -30,18 +30,21 @@ fn main() {
                 value: 0.633,
                 by_hand: false,
                 integer: false,
+                boolean: false,
             },
             hud::Row {
                 key: "sound/palette.toml:call.ring",
                 value: 4.37,
                 by_hand: true,
                 integer: false,
+                boolean: false,
             },
             hud::Row {
                 key: "sound/palette.toml:chord.voices",
                 value: 8.0,
                 by_hand: false,
                 integer: true,
+                boolean: false,
             },
         ];
         if frame == 2 {

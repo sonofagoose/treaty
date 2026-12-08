@@ -1,13 +1,18 @@
-//! Hum's legs, carried from Gameguy (`game/src/world/world.zig`, the legs and the stick): two
-//! stages, a quick start and then a climb to a run and a sprint, turns that arc at speed, and a
-//! short slide when let go. Its numbers are `content/body.toml`, every one for the bench. Then the
-//! body in the air: it stands on whatever holds it up (`terrain::Support`), a jump forgives a
-//! moment late off an edge and a press a moment early before landing, a dodge dashes, a blow
-//! knocks it back, and a fall into a gap lifts it back to where it last stood.
+//! Hum's body. On the ground it runs as Super Mario Sunshine's does (`run.rs`), and skids when
+//! pulled round at speed. In the air it stands on whatever holds it up (`terrain::Support`); a jump
+//! forgives a moment late off an edge and a press a moment early before landing; a dodge dashes, a
+//! blow knocks it back, and a fall into a gap lifts it back to where it last stood. What it is doing
+//! (`Act`) and what happened to it (`Moved`) are for the light and the sounds. Its numbers are
+//! `content/body.toml`, every one for the bench.
+
+mod run;
+#[cfg(test)]
+mod tests;
+
+pub use run::{Moves, Run, Skid};
 
 use serde::Deserialize;
 
-use crate::content::Content;
 use crate::terrain::Support;
 
 /// Steps after leaving an edge in which a jump still goes, and steps a jump pressed in the air is
@@ -95,35 +100,33 @@ pub enum Landing {
     Lifted,
 }
 
-/// The legs' numbers.
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Legs {
-    pub run_speed: f32,
-    pub sprint_speed: f32,
-    pub go_ease: f32,
-    pub stop_ease: f32,
-    pub quick_speed: f32,
-    pub run_climb: f32,
-    pub sprint_climb: f32,
-    pub turn_slow: f32,
-    pub turn_radius_run: f32,
-    pub turn_radius_sprint: f32,
-    pub stick_dead: f32,
-    pub stick_full: f32,
-    pub stick_power: f32,
+/// What the body is doing, for the light and the sounds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Act {
+    #[default]
+    Stand,
+    Run,
+    /// Skidding, this long so far.
+    Skid {
+        t: f32,
+    },
+    Air,
+    Dash,
+    Lifted,
 }
 
-impl Legs {
-    pub fn from_content(c: &Content) -> Result<Legs, String> {
-        c.file("body.toml")
-    }
+/// What happened to the body in a step, for the sounds and the light.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Moved {
+    /// Pulled round at speed: a skid began.
+    Skidded,
 }
 
 /// Hum's body: where, how fast, and which way it faces (0 is up the page, -z); its height and how
-/// fast it rises; and what it is doing in the air.
+/// fast it rises; and what it is doing.
 #[derive(Clone, Copy, Debug)]
 pub struct Body {
+    pub act: Act,
     pub x: f32,
     pub z: f32,
     pub speed: f32,
@@ -151,6 +154,7 @@ pub struct Body {
 impl Default for Body {
     fn default() -> Body {
         Body {
+            act: Act::Stand,
             x: 0.0,
             z: 0.0,
             speed: 0.0,
@@ -231,24 +235,34 @@ impl Body {
         self.rescue.is_some()
     }
 
-    /// One step along the ground as `m` moves it, with a dodge's dash and a knock-back's push: the
-    /// speeds as the chord makes them, a dodge `dodge_speed` fast.
-    pub fn walk(&mut self, legs: &Legs, m: &Motion, dodge_speed: f32) {
+    /// One step along the ground as `m` moves it, with a skid, a dodge's dash and a knock-back's
+    /// push: the speeds as the chord makes them, a dodge `dodge_speed` fast. What happened goes to
+    /// `out`.
+    pub fn walk(&mut self, moves: &Moves, m: &Motion, dodge_speed: f32, out: &mut Vec<Moved>) {
         self.iframes = (self.iframes - DT).max(0.0);
         self.cooldown = (self.cooldown - DT).max(0.0);
         if self.rescue.is_some() {
+            self.act = Act::Lifted;
             return;
         }
-        let mut l = *legs;
-        l.run_speed *= m.feel.speed;
-        l.sprint_speed *= m.feel.speed;
-        l.stop_ease *= m.feel.slide;
+        let mut r = moves.run;
+        r.run_speed *= m.feel.speed;
+        r.sprint_speed *= m.feel.speed;
+        r.stop_ease *= m.feel.slide;
         if self.dash_left > 0.0 {
             self.dash_left -= DT;
             self.x += self.dash[0] * dodge_speed * DT;
             self.z += self.dash[1] * dodge_speed * DT;
-        } else {
-            self.step(&l, m.stick, m.sprint, m.yaw);
+            self.act = Act::Dash;
+        } else if !(self.grounded && self.skid(&moves.skid, &r, m, out)) {
+            self.step(&r, m.stick, m.sprint, m.yaw);
+            self.act = if !self.grounded {
+                Act::Air
+            } else if self.speed > 0.01 {
+                Act::Run
+            } else {
+                Act::Stand
+            };
         }
         if self.push[0] != 0.0 || self.push[1] != 0.0 {
             self.x += self.push[0] * DT;
@@ -320,140 +334,5 @@ impl Body {
             return Some(Landing::Ground(came));
         }
         None
-    }
-
-    /// One step of a sixtieth of a second. `stick` is the left stick (x right, y down); `yaw` turns
-    /// it into the world (0 on the page, the view's yaw when standing).
-    pub fn step(&mut self, legs: &Legs, stick: [f32; 2], sprint: bool, yaw: f32) {
-        let dt = 1.0 / 60.0;
-        let size = (stick[0] * stick[0] + stick[1] * stick[1]).sqrt();
-        let mut want = 0.0;
-        if size > legs.stick_dead {
-            let push =
-                ((size - legs.stick_dead) / (legs.stick_full - legs.stick_dead)).clamp(0.0, 1.0);
-            let top = if sprint {
-                legs.sprint_speed
-            } else {
-                legs.run_speed
-            };
-            want = libm::powf(push, legs.stick_power) * top;
-            // the stick's way in the world: up is up the page, turned by the view
-            let [wx, wz] = stick_to_world(stick, yaw);
-            let target = libm::atan2f(wx, -wz);
-            let mut turn = target - self.face;
-            while turn > core::f32::consts::PI {
-                turn -= core::f32::consts::TAU;
-            }
-            while turn < -core::f32::consts::PI {
-                turn += core::f32::consts::TAU;
-            }
-            let rate = if self.speed < 2.0 {
-                legs.turn_slow
-            } else {
-                let k = ((self.speed - legs.run_speed)
-                    / (legs.sprint_speed - legs.run_speed).max(0.001))
-                .clamp(0.0, 1.0);
-                let radius =
-                    legs.turn_radius_run + (legs.turn_radius_sprint - legs.turn_radius_run) * k;
-                self.speed / radius.max(0.1)
-            };
-            let most = rate * dt;
-            self.face += turn.clamp(-most, most);
-        }
-        if want > self.speed {
-            let quick = want.min(legs.quick_speed);
-            if self.speed < quick {
-                self.speed += (quick - self.speed) * legs.go_ease;
-            } else {
-                let climb = if self.speed >= legs.run_speed {
-                    legs.sprint_climb
-                } else {
-                    legs.run_climb
-                };
-                self.speed = (self.speed + climb * dt).min(want);
-            }
-        } else {
-            self.speed += (want - self.speed) * legs.stop_ease;
-            if self.speed < 0.01 {
-                self.speed = 0.0;
-            }
-        }
-        self.x += self.speed * libm::sinf(self.face) * dt;
-        self.z -= self.speed * libm::cosf(self.face) * dt;
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn on(y: f32) -> Support {
-        Support {
-            y,
-            carry: 0.0,
-            platform: None,
-            void: None,
-        }
-    }
-
-    #[test]
-    fn a_jump_forgives_a_moment_late_off_an_edge_and_a_moment_early_before_a_landing() {
-        let mut b = Body {
-            y: 1.0,
-            ..Body::default()
-        };
-        // walked off the edge: in the air, and a jump still goes for a few steps
-        assert_eq!(b.fall(&on(0.0), 30.0), None);
-        assert!(!b.grounded);
-        assert!(b.jump(3.0, 0.68), "a jump just off the edge goes");
-        // high in the air, a jump pressed is kept for the landing
-        let mut b = Body {
-            y: 5.0,
-            grounded: false,
-            ..Body::default()
-        };
-        // falling, and a few centimetres from the ground
-        while b.y > 0.6 {
-            b.fall(&on(0.0), 30.0);
-        }
-        assert!(!b.jump(3.0, 0.68), "no jump in the air");
-        assert!(b.jump_waiting());
-        let mut landed = false;
-        for _ in 0..200 {
-            if let Some(Landing::Ground(_)) = b.fall(&on(0.0), 30.0) {
-                landed = true;
-                break;
-            }
-        }
-        assert!(
-            landed && b.jump_waiting(),
-            "the press waits for a landing a tenth of a second off"
-        );
-    }
-
-    #[test]
-    fn a_fall_into_a_gap_lifts_hum_back_to_where_he_last_stood() {
-        let mut b = Body::default();
-        b.fall(&on(0.0), 30.0);
-        assert_eq!(b.safe, [0.0, 0.0, 0.0]);
-        b.x = 3.0;
-        let gap = Support {
-            y: -12.0,
-            carry: 0.0,
-            platform: None,
-            void: Some(0),
-        };
-        let mut lifted = false;
-        for _ in 0..400 {
-            if b.fall(&gap, 30.0) == Some(Landing::Lifted) {
-                lifted = true;
-            }
-            if lifted && !b.rescuing() {
-                break;
-            }
-        }
-        assert!(lifted, "never lifted");
-        assert!(!b.rescuing() && b.grounded);
-        assert!(b.x.abs() < 1e-4 && b.y.abs() < 1e-4, "{} {}", b.x, b.y);
     }
 }

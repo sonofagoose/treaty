@@ -49,7 +49,7 @@ pub use hands::Hands;
 pub use numbers::{Cave, Evening, Numbers};
 pub use sound::{ANSWERS, Sound, Source};
 
-use accord_world::body::{Body, Legs};
+use accord_world::body::{Body, Moved, Moves};
 use accord_world::combat::Combat;
 use accord_world::eye::Follow;
 use accord_world::figure::Figure;
@@ -113,7 +113,10 @@ pub struct Drop {
 /// The opening, as it is now.
 pub struct Play {
     pub n: Numbers,
-    pub legs: Legs,
+    /// Hum's moves: the run, the skid.
+    pub moves: Moves,
+    /// What happened to his body this step, for the sounds and the light.
+    pub moved: Vec<Moved>,
     /// Hum's sizes and what he is made of for the light.
     pub figure: Figure,
     /// The left stick's frame: the view's bearing it is read in, held while it holds its way.
@@ -227,7 +230,7 @@ impl Play {
     /// read named.
     pub fn from_content(c: &Content, now: u64) -> Result<Play, String> {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
-        let legs = Legs::from_content(c).map_err(|e| format!("the opening: {e}"))?;
+        let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
         let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
         let harmony = Harmony::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
         let spigot =
@@ -240,7 +243,8 @@ impl Play {
         let day = Note::C;
         Ok(Play {
             n,
-            legs,
+            moves,
+            moved: Vec::new(),
             figure,
             steer: Steer::default(),
             body: Body::default(),
@@ -311,8 +315,8 @@ impl Play {
         if let Ok(n) = Numbers::from_content(c) {
             self.n = n;
         }
-        if let Ok(l) = Legs::from_content(c) {
-            self.legs = l;
+        if let Ok(m) = Moves::from_content(c) {
+            self.moves = m;
         }
         if let Ok(f) = Figure::from_content(c) {
             self.figure = f;
@@ -404,7 +408,8 @@ impl Play {
         self.take_hands(hands, now, out);
         // the body: free on the page and in the Garden, held while Drip speaks
         if self.phase == Phase::Walk {
-            self.body.step(&self.legs, hands.stick, hands.sprint, 0.0);
+            self.body
+                .step(&self.moves.run, hands.stick, hands.sprint, 0.0);
         }
         if matches!(self.phase, Phase::Rise | Phase::Garden) {
             self.harmony.react();

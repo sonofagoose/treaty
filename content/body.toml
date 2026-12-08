@@ -1,16 +1,28 @@
-# Hum's legs, carried from Gameguy (game/src/world/world.zig and feel.zig). Every number is for the
-# bench. Speeds in metres a second; eases are the part of the way gone each sixtieth of a second.
+# Hum's moves (accord_world::body::Moves), after Super Mario Sunshine (its decompiled source,
+# doldecomp/sms, read 2026-12-07) and Gameguy, scaled to Hum. Every number is for the bench. Speeds in
+# metres a second; turns in radians a second; eases are the part of the way gone each sixtieth.
 
-run_speed = 12.0          # a run, at the stick's full push
+[run]
+run_speed = 12.0          # a run, at the stick's full push (his "faster movement overall")
 sprint_speed = 20.0       # a sprint, the right face held
-go_ease = 0.25            # the first stage: nine tenths of the way to quick_speed in 0.13 s
-stop_ease = 0.28          # let go: a slide of about 0.4 m from a run
-quick_speed = 8.0         # the first stage's top
-run_climb = 8.0           # then this many metres a second each second, to a run
-sprint_climb = 12.0       # and to a sprint
-turn_slow = 12.0          # radians a second while slow
-turn_radius_run = 1.5     # a turn this wide at a run, in metres
-turn_radius_sprint = 5.0  # and at a sprint
+full_s = 0.4              # from standing to a run in this long (Sunshine's, about 0.4 s)
+full_sprint_s = 0.7       # and to a sprint in this long
+reach = 1.48              # Sunshine's climb (1.1 - v/43 an update) aims this far past the speed sought:
+                          # quick at first, easing near the top
+brake = 36.0              # easing the stick off, the speed comes down this fast (Sunshine's)
+stop_ease = 0.28          # let go: a slide of about 0.4 m from a run (Gameguy's)
+turn_slow = 12.0          # standing, a turn this fast (a pivot), fading out by
+pivot_below = 2.0         # this speed;
+turn_walk = 6.0           # past it this fast at a walk (Sunshine's 2.8 degrees an update),
+turn_run = 12.0           # rising to this at a run (Sunshine's 5.6), so turns stay tight;
+turn_radius_sprint = 5.0  # at a sprint no tighter than a circle this wide (Gameguy's)
 stick_dead = 0.12         # nothing inside the stick's dead middle
 stick_full = 0.85         # a full run from here out
 stick_power = 1.2         # between, the push raised to this power
+
+[skid]                    # Gameguy's skid, where Sunshine's side somersault lives
+angle = 1.92              # the stick pulled round more than this (110 degrees)
+speed = 5.0               # faster than this: a skid
+brake = 40.0              # braking this hard,
+turn_below = 1.5          # and once slower than this he faces the stick's way,
+leave = 3.0               # leaving at this (a quarter of a run, as Sunshine's)

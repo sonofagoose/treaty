@@ -32,8 +32,13 @@ impl Play {
             yaw: self.steer.yaw(),
             feel,
         };
-        self.body
-            .walk(&self.legs, &motion, self.combat.n.dodge.speed);
+        self.moved.clear();
+        self.body.walk(
+            &self.moves,
+            &motion,
+            self.combat.n.dodge.speed,
+            &mut self.moved,
+        );
         // the terrain's box sides, then every upright solid, stop him: the step is pushed out of
         // whatever it would end inside, and what it went in with is taken away; a touch sounds the
         // solid as it begins, as hard as he came
@@ -208,7 +213,7 @@ impl Play {
             fight: threat.is_some(),
             sprint: hands.sprint,
             body: &self.body,
-            run_speed: self.legs.run_speed,
+            run_speed: self.moves.run.run_speed,
             launch: 4.0 * f.jump_height / f.jump_air.max(0.05),
             solids: &solids,
             middle: self.figure.middle,

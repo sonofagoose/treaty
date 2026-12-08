@@ -25,6 +25,12 @@ Terrace, and the fight's core, in front of the evening as it was.
   buffer 922 µs of 2,667 (`results/b-black-landmark-one-2026-12-07.txt`). On the laptop the ears
   call 4.8% of it rough: the landing in the pocket (0.60 s), the warm G (0.51 s), the song's A
   against C (0.51 s).
+- **Fixed after Gemini's audit:** a dodge counts from just before a landing to 0.1 s after it,
+  and only near its mark; Hum's shadow ring lies on the terrace or the disc under him; the
+  creatures' rings read from any side; a calm creature drifts toward Hum; a strike flashes the
+  chord's colour; Drip's tick wobbles the beat after a blow. On the black again: a frame every
+  16.74 ms, at most 2.07 ms of work on average, the slowest sound buffer 958 µs
+  (`results/b-black-fixes-2026-12-07.txt`).
 - **His, at the gate:** the dodge on A beside the sprint (the top face is one line away in
   `combat.toml`); F's lift; the pocket; and the hum on the beat (then `HELD.md`).
 - **Next:** slice C, the whole first Garden, once he has played it.

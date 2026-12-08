@@ -407,6 +407,8 @@ impl Play {
         }
         if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
             self.follow(hands);
+        } else {
+            self.follow.let_go();
         }
         self.drops(now, out);
         self.theme(now, out);

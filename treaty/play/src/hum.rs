@@ -367,7 +367,8 @@ mod tests {
             "he rode it up: {} {top}",
             o.body.y
         );
-        // by the terrace's foot, facing away from it, the eye would stand inside it: it does not
+        // by the terrace's foot, the view looking away from it (east, a bearing of a quarter turn),
+        // the eye would stand inside it: it does not
         let terrace = o
             .terrain
             .platforms
@@ -382,7 +383,7 @@ mod tests {
         o.body.z = z;
         o.body.y = 0.0;
         o.harmony.cell = sonido_theory::Cell::major(0);
-        o.follow.look = [-core::f32::consts::FRAC_PI_2, 0.0];
+        o.follow.look = [core::f32::consts::FRAC_PI_2, 0.0];
         let e = o.eye(2_000_000).eye;
         let (dx, dz) = (e[0] - x, e[2] - z);
         assert!(

@@ -9,6 +9,7 @@ pub mod combat;
 pub mod content;
 pub mod event;
 pub mod eye;
+pub mod figure;
 pub mod harmony;
 pub mod pulse;
 pub mod solid;

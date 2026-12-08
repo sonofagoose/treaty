@@ -8,6 +8,7 @@ this folder is all rights reserved (`NOTICE`).
 | file | what | read by |
 |---|---|---|
 | `body.toml` | Hum's legs: speeds, eases, turns, the stick | `accord_world::body::Legs` |
+| `figure.toml` | Hum's figure: his sizes (the solids, Drip's perch, his middle, his hands, his shadow) and what he is made of for the light, a lantern of rings | `accord_world::figure::Figure` |
 | `garden.toml` | the Garden's things, and what each chord makes of Hum's body (its faces) | `accord_world::harmony::Harmony` |
 | `kinds.toml` | the kinds of things, as data made of the shared reactions | `accord_world::harmony::Harmony` |
 | `opening.toml` | the opening: Drip's captions (his words), the asks, the page, its times, Drip's theme, the eye (`[view]`) | `treaty_play::Numbers`; `[view]` is `accord_world::eye::View` |

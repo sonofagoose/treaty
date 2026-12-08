@@ -22,7 +22,8 @@ impl Combat {
             until: land + kind.recover_beats.max(1),
         };
         let land_at = t.clock.at(land);
-        let there = near(aim, t.hum, kind.hit_radius + 0.6) && (t.hum[1] - aim[1]).abs() < 1.5;
+        let there = near(aim, t.hum, kind.hit_radius + 0.6)
+            && (t.hum[1] - aim[1]).abs() < self.n.hit.height;
         out.push(Out::Landed { id, at: land_at });
         let early = (t.window * crate::RATE as f32) as u64;
         let late = self.late(t);
@@ -75,7 +76,7 @@ impl Combat {
         let reach = kind.hit_radius + self.n.pocket.near;
         self.dodged_at.is_some_and(|d| (from..=to).contains(&d))
             && near(aim, self.dodged_from, reach)
-            && (self.dodged_from[1] - aim[1]).abs() < 1.5
+            && (self.dodged_from[1] - aim[1]).abs() < self.n.hit.height
     }
 
     /// The pocket opens from a landing on beat `land`, unless it is open: an even number of beats,
@@ -151,7 +152,7 @@ impl Combat {
             .enumerate()
             .filter(|(_, c)| c.wild() || matches!(c.state, State::Listening { .. }))
             .map(|(i, c)| (i, flat(c.at, t.hum), (c.at[1] - t.hum[1]).abs()))
-            .filter(|&(_, d, dy)| d <= s.reach && dy < 2.5)
+            .filter(|&(_, d, dy)| d <= s.reach && dy < s.height)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let mut id = None;
         let mut in_chord = false;

@@ -15,7 +15,7 @@ impl Combat {
             match c.state {
                 State::Wild => {
                     let want = if near(c.at, t.hum, kind.aggro_range)
-                        && (t.hum[1] - c.home[1]).abs() < 2.5
+                        && (t.hum[1] - c.home[1]).abs() < kind.aggro_height
                     {
                         toward(t.hum, c.at, kind.attack_range * 0.7)
                     } else {

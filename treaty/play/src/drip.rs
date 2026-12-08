@@ -138,7 +138,7 @@ impl Play {
     /// Where Drip is: at the lip until the page stands, then falling to Hum's head, then riding it.
     pub fn drip(&self, now: u64) -> [f32; 3] {
         let lip = self.mouth();
-        let head = [self.body.x, 1.25 + self.body.y, self.body.z];
+        let head = [self.body.x, self.figure.perch + self.body.y, self.body.z];
         match self.drip_fall {
             Some(from) if now >= from => {
                 let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);

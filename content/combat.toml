@@ -18,6 +18,7 @@ flurry_max = 0.11         # and no more
 calm = 1.0                # how much a strike calms
 in_chord = 2.0            # times this in the creature's own chord
 on_tick = 1.35            # and this on Drip's tick
+height = 2.5              # a creature this far above or below Hum is still struck
 
 [lasso]                   # R2 held: the round-up
 range = 14.0              # listening creatures this near are tethered
@@ -29,6 +30,7 @@ knockback = 14.0          # how hard a blow knocks Hum back, metres a second
 composure = 3             # blows before he is knocked down
 regain_bars = 2           # bars without a blow for one back
 knockdown = 1.2           # seconds down
+height = 1.5              # a landing this far above or below Hum still strikes him, or meets his dodge
 
 [pocket]                  # a dodge that meets a landing
 target_secs = 2.4         # about this long, made 2, 4, 6 or 8 beats so it ends on one (4 at 96)
@@ -48,6 +50,7 @@ lands_on = [2, 4]
 recover_beats = 1
 calm_max = 3.0
 aggro_range = 16.0
+aggro_height = 2.5        # and comes for him only this far above or below its home
 attack_range = 6.0
 walk_speed = 3.5
 lunge_speed = 18.0

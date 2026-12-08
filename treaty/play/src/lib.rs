@@ -52,6 +52,7 @@ pub use sound::{ANSWERS, Sound, Source};
 use accord_world::body::{Body, Legs};
 use accord_world::combat::Combat;
 use accord_world::eye::Follow;
+use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
 use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
 use accord_world::terrain::Terrain;
@@ -112,6 +113,8 @@ pub struct Drop {
 pub struct Play {
     pub n: Numbers,
     pub legs: Legs,
+    /// Hum's sizes and what he is made of for the light.
+    pub figure: Figure,
     pub body: Body,
     pub phase: Phase,
     /// The sample the phase began on.
@@ -222,6 +225,7 @@ impl Play {
     pub fn from_content(c: &Content, now: u64) -> Result<Play, String> {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let legs = Legs::from_content(c).map_err(|e| format!("the opening: {e}"))?;
+        let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
         let harmony = Harmony::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
         let spigot =
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
@@ -234,6 +238,7 @@ impl Play {
         Ok(Play {
             n,
             legs,
+            figure,
             body: Body::default(),
             phase: Phase::Dark,
             since: now,
@@ -304,6 +309,9 @@ impl Play {
         }
         if let Ok(l) = Legs::from_content(c) {
             self.legs = l;
+        }
+        if let Ok(f) = Figure::from_content(c) {
+            self.figure = f;
         }
         self.harmony.renew(c);
         if let Ok(sn) = spigot::Numbers::from_content(c) {

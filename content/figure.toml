@@ -1,0 +1,28 @@
+# Hum's figure (accord_world::figure): his sizes, for everything that asks how big he is, and what
+# he is made of for the light. Today a lantern of rings; a person of lines later, by this file and
+# its drawing alone. Metres, over his feet. Every number is for the bench.
+
+tall = 1.0                # how tall he stands, for the solids that stop him
+reach = 0.42              # and how far his skin is from his middle line
+middle = 0.6              # his middle: where the eye's line of sight and a tether meet him
+perch = 1.25              # where Drip rides, on his head
+hands = 1.1               # how high his hands reach (the catch, with the jumps)
+shadow = 1.3              # his shadow's ring on whatever is under him
+
+[[ring]]                  # the lantern: three level rings, at his feet, his middle and his head
+at = 0.02
+radius = 0.35
+[[ring]]
+at = 0.5
+radius = 0.42
+[[ring]]
+at = 1.0
+radius = 0.3
+
+[struts]                  # from the first ring up to the last: this many, the first turned this far
+count = 4
+turn = 0.4
+
+[nose]                    # the way he faces: a line out of him at this height, this long
+at = 0.5
+length = 0.7

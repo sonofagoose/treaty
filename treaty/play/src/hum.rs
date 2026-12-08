@@ -9,12 +9,6 @@ use accord_world::terrain::Support;
 
 use crate::{Hands, Phase, Play, Sound, Source, ease, secs};
 
-/// Hum's body as solids meet it: about as wide as he is drawn, and a metre tall.
-const HUM_BODY: solid::Body = solid::Body {
-    reach: 0.42,
-    tall: 1.0,
-};
-
 impl Play {
     /// Hum on his legs, as the chord under him lets him: a jump, a step, the walls and solids that
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
@@ -45,12 +39,13 @@ impl Play {
         // solid as it begins, as hard as he came
         let asked = [self.body.x - x0, self.body.z - z0];
         let go = if garden {
-            self.terrain.walls([x0, z0], asked, self.body.y, HUM_BODY)
+            self.terrain
+                .walls([x0, z0], asked, self.body.y, self.figure.solid())
         } else {
             asked
         };
         let solids = self.solids();
-        let met = solid::against(&solids, [x0, z0], go, self.body.y, HUM_BODY);
+        let met = solid::against(&solids, [x0, z0], go, self.body.y, self.figure.solid());
         self.body.x = x0 + met.go[0];
         self.body.z = z0 + met.go[1];
         let walled = met.against.is_some() || go != asked;
@@ -75,7 +70,7 @@ impl Play {
         self.touching = walled;
         let support = if garden {
             self.terrain
-                .support(self.body.x, self.body.z, self.body.y, HUM_BODY.reach)
+                .support(self.body.x, self.body.z, self.body.y, self.figure.reach)
         } else {
             Support {
                 y: 0.0,
@@ -130,7 +125,7 @@ impl Play {
     pub fn footing(&self) -> f32 {
         if self.phase == Phase::Garden {
             self.terrain
-                .support(self.body.x, self.body.z, self.body.y, HUM_BODY.reach)
+                .support(self.body.x, self.body.z, self.body.y, self.figure.reach)
                 .y
         } else {
             self.body.y.min(0.0)
@@ -264,7 +259,9 @@ impl Play {
             _ => 0.0,
         };
         // behind Hum, never inside a solid nor behind one
-        let behind = self.follow.behind(&v, &self.body, gaze, &self.solids());
+        let behind = self
+            .follow
+            .behind(&v, &self.body, gaze, &self.solids(), self.figure.middle);
         let k = self.stand;
         let mix = |a: [f32; 3], b: [f32; 3]| {
             [

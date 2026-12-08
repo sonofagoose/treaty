@@ -159,10 +159,10 @@ impl Follow {
     }
 
     /// The eye behind `body` as the view faces (its bearing), a little to its right, looking
-    /// `gaze` higher than the view's own tilt; pulled in along its line to the body's middle so
-    /// that it is never inside one of `solids` nor behind one.
+    /// `gaze` higher than the view's own tilt; pulled in along its line to the body's middle
+    /// (`middle` over its feet) so that it is never inside one of `solids` nor behind one.
     #[must_use]
-    pub fn behind(&self, v: &View, body: &Body, gaze: f32, solids: &[Solid]) -> Eye {
+    pub fn behind(&self, v: &View, body: &Body, gaze: f32, solids: &[Solid], middle: f32) -> Eye {
         let yaw = self.look[0];
         let pitch = self.look[1] - gaze;
         // the view looks along its bearing, (s, -c); the eye stands behind that, its right (c, s)
@@ -183,7 +183,7 @@ impl Follow {
             rise + body.y,
             body.z + back[2] + right[2],
         ];
-        let middle = [body.x, body.y + 0.6, body.z];
+        let middle = [body.x, body.y + middle, body.z];
         let eye = solid::sight(solids, middle, wish, v.clear);
         Eye {
             eye,
@@ -238,7 +238,7 @@ mod tests {
 
     /// The eye's way into the screen on the ground, and the screen's right there.
     fn ways(f: &Follow) -> ([f32; 2], [f32; 2]) {
-        let e = f.behind(&view(), &Body::default(), 0.0, &[]);
+        let e = f.behind(&view(), &Body::default(), 0.0, &[], 0.6);
         let (dx, dz) = (e.look[0] - e.eye[0], e.look[2] - e.eye[2]);
         let l = (dx * dx + dz * dz).sqrt();
         let into = [dx / l, dz / l];
@@ -287,11 +287,11 @@ mod tests {
         );
         let slope =
             |e: &Eye| (e.look[1] - e.eye[1]) / (e.look[0] - e.eye[0]).hypot(e.look[2] - e.eye[2]);
-        let before = f.behind(&v, &body, 0.0, &[]);
+        let before = f.behind(&v, &body, 0.0, &[], 0.6);
         for _ in 0..20 {
             f.step(&v, [0.0, -1.0], false, &body, 12.0);
         }
-        let after = f.behind(&v, &body, 0.0, &[]);
+        let after = f.behind(&v, &body, 0.0, &[], 0.6);
         assert!(
             slope(&after) > slope(&before) + 0.05,
             "pushed up it looks up: {} from {}",

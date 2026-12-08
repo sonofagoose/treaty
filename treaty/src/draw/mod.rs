@@ -5,6 +5,7 @@ mod book;
 mod cave;
 mod creatures;
 mod garden;
+mod hum;
 mod pages;
 mod terrain;
 mod words;
@@ -14,6 +15,7 @@ pub use book::{Sheet, alpha, leaf};
 use accord_draw::{Camera, DRIP, Draw, HUM, Round, colour_of};
 use accord_sound::Levels;
 use accord_world::RATE;
+use accord_world::figure::Pose;
 use sonido_theory::Cell;
 use treaty_play::Source;
 use treaty_play::{Phase, Play};
@@ -195,29 +197,15 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             q[2] + (q[1] - 0.25) * a.sin(),
         ]
     };
-    for (y, r) in [(0.02, 0.35), (0.5, 0.42), (1.0, 0.3)] {
-        d.round(&Round::level([bx, y + by, bz], r), 16, 0.05, hc, &lay);
-    }
-    for k in 0..4 {
-        let t = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
-        d.line3(
-            lay([bx + 0.35 * t.cos(), 0.02 + by, bz + 0.35 * t.sin()]),
-            lay([bx + 0.3 * t.cos(), 1.0 + by, bz + 0.3 * t.sin()]),
-            0.05,
-            hc,
-        );
-    }
-    let (fx, fz) = (o.body.face.sin(), -o.body.face.cos());
-    d.line3(
-        lay([bx, 0.5 + by, bz]),
-        lay([bx + 0.7 * fx, 0.5 + by, bz + 0.7 * fz]),
-        0.05,
-        hc,
-    );
+    let pose = Pose {
+        feet: [bx, by, bz],
+        face: o.body.face,
+    };
+    hum::figure(d, &o.figure, &pose, 0.05, hc, &lay);
     // his shadow ring on whatever is under him
     d.ground_ring(
         [bx, o.footing() + 0.02, bz],
-        1.3,
+        o.figure.shadow,
         0.05,
         with(HUM, 0.12 * awake),
     );

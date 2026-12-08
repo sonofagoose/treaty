@@ -16,8 +16,10 @@ pub struct Kind {
     pub recover_beats: u64,
     /// How much calming makes it listen.
     pub calm_max: f32,
-    /// How near Hum must be for it to come for him, and to wind up at him, in metres.
+    /// How near Hum must be for it to come for him, and to wind up at him, in metres; and how far
+    /// above or below its home he may be.
     pub aggro_range: f32,
+    pub aggro_height: f32,
     pub attack_range: f32,
     /// How fast it walks and lunges, metres a second; how far from home it strays.
     pub walk_speed: f32,

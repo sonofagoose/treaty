@@ -19,6 +19,8 @@ pub struct Strikes {
     pub calm: f32,
     pub in_chord: f32,
     pub on_tick: f32,
+    /// How far above or below Hum a creature may be and still be struck, in metres.
+    pub height: f32,
 }
 
 /// The round-up.
@@ -43,6 +45,9 @@ pub struct Hits {
     pub regain_bars: u32,
     /// Seconds he is down.
     pub knockdown: f32,
+    /// How far above or below a landing Hum may be and still be struck by it, or meet it with a
+    /// dodge, in metres.
+    pub height: f32,
 }
 
 /// The pocket.

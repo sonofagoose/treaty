@@ -165,6 +165,9 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         Some(p) => {
             game.log.line(&format!("hands: R1 and R2 read from the kernel on the sound's own thread (/dev/input/event{}), so a call or a hum starts on the buffer after the press", p.event));
             let _ = presses_tx.push(p);
+            if let Some(r) = game.record.as_mut() {
+                r.kernel();
+            }
             true
         }
         None => {
@@ -321,7 +324,7 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
                 game.kernel_edge(b, down, at);
             }
         }
-        game.frame(&due.input, now, false);
+        game.frame(&due.input, now, script.kernel());
         if step % 30 == 0 {
             game.reload();
         }

@@ -13,6 +13,9 @@
 //! 140 look -0.5000 0.0000   the right stick
 //! 0 set body.toml:run_speed 12.5   a number, as the content had it (the bench, hand.toml, a reload)
 //! 900 mark                  L3 pressed: a moment asked to be looked at
+//! 0 kernel                  R1 and R2 were read by the sound thread: their presses are the stamped
+//!                           lines, and the frame's own R1 and R2 only say what is held (the wheel,
+//!                           the hum), as on the handheld
 //! ```
 
 use accord_plat::{Buttons, Input};
@@ -35,6 +38,7 @@ pub enum Line {
     Look([f32; 2]),
     Set(String, f64),
     Mark,
+    Kernel,
 }
 
 /// The line that says `line` at `step`: the one way lines are written.
@@ -59,6 +63,7 @@ pub fn write(step: u64, line: &Line) -> String {
         Line::Look([x, y]) => format!("{step} look {x:.4} {y:.4}"),
         Line::Set(key, value) => format!("{step} set {key} {value}"),
         Line::Mark => format!("{step} mark"),
+        Line::Kernel => format!("{step} kernel"),
     }
 }
 
@@ -76,6 +81,7 @@ pub struct Due {
 
 pub struct Script {
     lines: Vec<(u64, Line)>,
+    kernel: bool,
     next: usize,
     held: Buttons,
     stick: [f32; 2],
@@ -114,6 +120,7 @@ impl Script {
                     Line::Set(parts[2].to_string(), value)
                 }
                 Some("mark") if parts.len() == 2 => Line::Mark,
+                Some("kernel") if parts.len() == 2 => Line::Kernel,
                 Some(b) if parts.len() == 3 || parts.len() == 5 => {
                     let button = Buttons::named(b).ok_or_else(bad)?;
                     match (parts[2], parts.len()) {
@@ -140,8 +147,10 @@ impl Script {
         }
         // in step order, each step's lines in the order they were written
         lines.sort_by_key(|l| l.0);
+        let kernel = lines.iter().any(|l| l.1 == Line::Kernel);
         Ok(Script {
             lines,
+            kernel,
             next: 0,
             held: Buttons::NONE,
             stick: [0.0; 2],
@@ -152,11 +161,19 @@ impl Script {
     pub fn empty() -> Script {
         Script {
             lines: Vec::new(),
+            kernel: false,
             next: 0,
             held: Buttons::NONE,
             stick: [0.0; 2],
             look: [0.0; 2],
         }
+    }
+
+    /// Whether R1 and R2 were read by the sound thread, as on the handheld: a frame's own R1 and R2
+    /// are then no presses, only what is held.
+    #[must_use]
+    pub fn kernel(&self) -> bool {
+        self.kernel
     }
 
     /// The step of the last line, or none.
@@ -200,6 +217,7 @@ impl Script {
                 Line::Look(xy) => self.look = *xy,
                 Line::Set(key, value) => due.sets.push((key.clone(), *value)),
                 Line::Mark => due.marks += 1,
+                Line::Kernel => {}
             }
             self.next += 1;
         }
@@ -249,6 +267,7 @@ mod tests {
             (6, Line::Stick([0.85, -0.12])),
             (7, Line::Look([-0.5, 0.0])),
             (8, Line::Mark),
+            (8, Line::Kernel),
         ];
         let text: String = said.iter().map(|(s, l)| write(*s, l) + "\n").collect();
         let script = Script::parse(&text, "test").unwrap();

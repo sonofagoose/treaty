@@ -65,6 +65,68 @@ pub struct Game {
 }
 
 impl Game {
+    /// A game from the content in `dir`: the opening, or the shell alone; and the sound engine's
+    /// voice for the loop to render. What does not read comes back with the log, to say so.
+    pub fn start(
+        dir: PathBuf,
+        shell: bool,
+        bot: bool,
+        mut log: Log,
+    ) -> Result<(Game, accord_sound::Voice), (Log, String)> {
+        let content = match Content::load(&dir) {
+            Ok(c) => c,
+            Err(e) => return Err((log, format!("content: {e}"))),
+        };
+        let palette = match Palette::from_content(&content) {
+            Ok(p) => p,
+            Err(e) => return Err((log, format!("the palette: {e}"))),
+        };
+        let numbers = match crate::shell::Numbers::from_content(&content) {
+            Ok(n) => n,
+            Err(e) => return Err((log, format!("the shell: {e}"))),
+        };
+        log.line(&format!(
+            "content: {} ({} numbers on the bench)",
+            dir.display(),
+            content.numbers().len()
+        ));
+        let opening = if shell {
+            None
+        } else {
+            match Play::from_content(&content, 0) {
+                Ok(p) => {
+                    log.line(&format!("the clock: {} a minute", p.clock.bpm()));
+                    Some(Box::new(p))
+                }
+                Err(e) => return Err((log, e)),
+            }
+        };
+        let (control, voice) = accord_sound::engine(RATE, palette.clone());
+        let game = Game {
+            opening,
+            step: 0,
+            pending: Hands::default(),
+            room: 0,
+            bot,
+            stamp: Content::stamp(&dir),
+            dir,
+            content,
+            palette,
+            shell: Shell::new(numbers),
+            bench: Bench::default(),
+            book: Book::default(),
+            names: false,
+            paused_total: 0,
+            paused_since: None,
+            control,
+            speaker: true,
+            both_seen: false,
+            log,
+            record: None,
+        };
+        Ok((game, voice))
+    }
+
     /// Plays from new content: a new palette for the sound, new numbers for the shell.
     pub fn play_from(&mut self, content: &Content, why: &str) {
         match Palette::from_content(content) {
@@ -294,7 +356,7 @@ impl Game {
             }
         } else if self.opening.is_some() {
             if let Some(r) = self.record.as_mut() {
-                r.input(self.step, input, kernel);
+                r.input(self.step, input);
             }
             if input.pressed.has(Buttons::L3) {
                 // a moment he asked to be looked at: in the log, and in the take

@@ -80,20 +80,18 @@ impl Recorder {
         self.send(write(step, line));
     }
 
-    /// A frame's hands that went to the world, taken at the world's step `step`. With `kernel`, R1
-    /// and R2 come from the sound thread with their samples ([`Recorder::stamped`]), so the frame's
-    /// own are left out.
-    pub fn input(&mut self, step: u64, input: &Input, kernel: bool) {
-        let skip = if kernel {
-            Buttons::R1 | Buttons::R2
-        } else {
-            Buttons::NONE
-        };
+    /// R1 and R2 are read by the sound thread, as on the handheld: their presses come stamped
+    /// ([`Recorder::stamped`]), and the frames' own say only what is held. Played back, the take
+    /// takes its presses the same way.
+    pub fn kernel(&mut self) {
+        self.line(0, &Line::Kernel);
+    }
+
+    /// A frame's hands that went to the world, taken at the world's step `step`: all of them, R1
+    /// and R2 too, which say what is held (the wheel, the hum) when their presses come stamped.
+    pub fn input(&mut self, step: u64, input: &Input) {
         for i in 0..16 {
             let button = Buttons(1 << i);
-            if skip.has(button) {
-                continue;
-            }
             let (pressed, released) = (input.pressed.has(button), input.released.has(button));
             let now = input.held.has(button);
             let edge = |down| Line::Edge {
@@ -210,7 +208,7 @@ mod tests {
         {
             let mut r = Recorder::create(&path, &["a test".to_string()]).unwrap();
             for (step, f) in frames.iter().enumerate() {
-                r.input(step as u64, f, false);
+                r.input(step as u64, f);
             }
             r.stamped(2, Buttons::R2, true, 1600);
             r.mark(2);
@@ -228,6 +226,73 @@ mod tests {
                 assert_eq!(due.marks, 1);
             }
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The hands the world takes, frame by frame: what is held (the wheel on R1, the hum on R2).
+    fn held(g: &crate::app::Game) -> (bool, bool) {
+        (g.pending.wheel, g.pending.hum_held)
+    }
+
+    #[test]
+    fn a_take_made_with_the_kernel_plays_back_the_held_wheel_and_hum() {
+        use crate::app::{Game, Log};
+        let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../content");
+        let dir = std::env::temp_dir().join(format!("treaty-kernel-take-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("take.txt");
+        let start = || {
+            Game::start(content.clone(), false, false, Log(None))
+                .map_err(|e| e.1)
+                .unwrap()
+        };
+        let step = u64::from(accord_world::STEP);
+        // the handheld: the sound thread stamps R1's and R2's presses, and the frames hold them as
+        // the pad does, R1 from frame 10 to 40 (the wheel) and R2 from 20 to 50 (the hum)
+        let (mut live, _voice) = start();
+        let mut r = Recorder::create(&path, &[]).unwrap();
+        r.kernel();
+        live.record = Some(r);
+        let mut seen = Vec::new();
+        for f in 0..60u64 {
+            let mut input = Input::default();
+            for (b, from, to) in [(Buttons::R1, 10, 40), (Buttons::R2, 20, 50)] {
+                if f == from {
+                    live.kernel_edge(b, true, f * step + 300);
+                    input.pressed |= b;
+                }
+                if f == to {
+                    live.kernel_edge(b, false, f * step + 300);
+                    input.released |= b;
+                }
+                if (from..to).contains(&f) {
+                    input.held |= b;
+                }
+            }
+            live.frame(&input, f * step, true);
+            seen.push(held(&live));
+        }
+        live.record = None;
+        // played back from the take alone
+        let (mut back, _voice) = start();
+        let mut s = Script::load(&path).unwrap();
+        assert!(s.kernel());
+        let mut again = Vec::new();
+        for f in 0..60u64 {
+            let due = s.due(f);
+            for (b, down, at) in due.stamped {
+                back.kernel_edge(b, down, at);
+            }
+            back.frame(&due.input, f * step, s.kernel());
+            again.push(held(&back));
+        }
+        assert_eq!(seen, again, "the take holds what the handheld held");
+        assert_eq!(
+            seen.iter().filter(|h| h.0).count(),
+            30,
+            "R1 held: the wheel"
+        );
+        assert_eq!(seen.iter().filter(|h| h.1).count(), 30, "R2 held: the hum");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

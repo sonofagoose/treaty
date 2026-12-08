@@ -20,14 +20,7 @@ mod voice;
 
 use std::path::PathBuf;
 
-use accord_sound::{Palette, engine};
-use accord_world::{Content, RATE};
-use treaty_play::{Hands, Play};
-
 use app::Game;
-use bench::Bench;
-use book::Book;
-use shell::{Numbers, Shell};
 
 pub struct Args {
     pub headless: bool,
@@ -126,68 +119,12 @@ fn main() {
     let mut log = app::Log(a.log.as_ref().and_then(|p| std::fs::File::create(p).ok()));
     log.line(&format!("Treaty {}, on Accord", env!("CARGO_PKG_VERSION")));
     let dir = content_dir(&a);
-    let content = match Content::load(&dir) {
-        Ok(c) => c,
-        Err(e) => {
-            log.line(&format!("content: {e}"));
+    let (mut game, voice) = match Game::start(dir, a.shell, a.bot, log) {
+        Ok(started) => started,
+        Err((mut log, e)) => {
+            log.line(&e);
             std::process::exit(1);
         }
-    };
-    let palette = match Palette::from_content(&content) {
-        Ok(p) => p,
-        Err(e) => {
-            log.line(&format!("the palette: {e}"));
-            std::process::exit(1);
-        }
-    };
-    let numbers = match Numbers::from_content(&content) {
-        Ok(n) => n,
-        Err(e) => {
-            log.line(&format!("the shell: {e}"));
-            std::process::exit(1);
-        }
-    };
-    log.line(&format!(
-        "content: {} ({} numbers on the bench)",
-        dir.display(),
-        content.numbers().len()
-    ));
-    let opening = if a.shell {
-        None
-    } else {
-        match Play::from_content(&content, 0) {
-            Ok(p) => {
-                log.line(&format!("the clock: {} a minute", p.clock.bpm()));
-                Some(Box::new(p))
-            }
-            Err(e) => {
-                log.line(&e);
-                std::process::exit(1);
-            }
-        }
-    };
-    let (control, voice) = engine(RATE, palette.clone());
-    let mut game = Game {
-        opening,
-        step: 0,
-        pending: Hands::default(),
-        room: 0,
-        bot: a.bot,
-        stamp: Content::stamp(&dir),
-        dir,
-        content,
-        palette,
-        shell: Shell::new(numbers),
-        bench: Bench::default(),
-        book: Book::default(),
-        names: false,
-        paused_total: 0,
-        paused_since: None,
-        control,
-        speaker: true,
-        both_seen: false,
-        log,
-        record: None,
     };
     if let Some(path) = &a.record {
         let build = std::fs::read_to_string("build.txt").unwrap_or_else(|_| "unknown".into());

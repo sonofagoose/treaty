@@ -34,6 +34,10 @@ words of 2026-12-07).
 - The run and skid as Sunshine's; the jumps as rows of data on his heights; the catch; Landmark 1
   at 12 m, and a test that it needs F.
 - The lantern turning over, leaning and squashing as the moves do; each move a note of the chord.
+- After his first take (2026-12-08): the spigot lights once every landmark's water is in the basin
+  and Hum walks to it for the third (C's climax, brought forward for the one landmark there is; the
+  strokes retired); Drip points the way on and R3 turns to it; takes keep the sticks exactly; the
+  band no longer plays the bars it missed under the Garden all at once.
 
 **C. The whole first Garden.** Built as data on the primitives slice B made (rule 12 of
 `docs/engine.md`): a kind's attack is a field (a lunge, a ring that grows to be jumped, a line on
@@ -42,8 +46,8 @@ lands are authored on the bench rather than coded.
 - The Broken Chasm (the cadence leap) and the Sunken Hollow (bridges under).
 - The charger and the heavy; the conductor, never two landings on one beat.
 - The wheel in the fight: time at a quarter, the creatures on their wedges.
-- The climax: three channels fill the basin, the spigot lights, the third is found; the spigot's
-  strokes retire.
+- The climax: three channels fill the basin, the spigot lights, the third is found (as built in
+  B2 for one landmark, with three).
 
 **D. The count-in, the book, the whole run, JJ.**
 - Tap tempo: four taps of R2 and Drip comes in on the five.

@@ -1,7 +1,7 @@
 //! The Garden's height in light: platforms as black solids with their rims in their chord's colour,
 //! brighter when their chord is under Hum; lifts glowing as they rise; bridges ghosts until under;
 //! gaps with a dark rim and faint ribs falling away; channels dim while dry and running once their
-//! landmark is won; the basin's rings, one lit for each.
+//! landmark is won; the basin's rings, one lit as each landmark's water comes into it.
 
 use accord_draw::{DRIP, Draw, HUM, Round, colour_of, solid};
 use accord_world::RATE;
@@ -120,11 +120,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             d.line3(lay([x, 0.0, z1]), lay([x, v.floor, z1]), 0.04, with(c, 0.5));
         }
     }
-    let flowing = t
-        .channels
-        .iter()
-        .filter(|c| c.flowing_since.is_some())
-        .count();
+    // a ring of the basin lights as each landmark's water comes into it
+    let filled = t.in_basin(now);
+    let fill_s = t.basin.map_or(1.0, |b| b.fill_s).max(0.01);
     for ch in &t.channels {
         let (a, b) = (ch.from, ch.to);
         match ch.flowing_since {
@@ -136,7 +134,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             ),
             Some(since) => {
                 // the water running down to the basin, in dashes
-                let rise = ((now.saturating_sub(since)) as f32 / RATE as f32 / 1.5).min(1.0);
+                let rise = ((now.saturating_sub(since)) as f32 / RATE as f32 / fill_s).min(1.0);
                 let n = 16;
                 for k in 0..n {
                     let f0 = ((k as f32 + secs * 1.5) % n as f32) / n as f32;
@@ -166,7 +164,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             .map_or(0, |g| g as usize + 1);
         for k in 0..groups.max(1) {
             let r = b.radius + 0.6 * k as f32;
-            let lit = k < flowing;
+            let lit = k < filled;
             d.ground_ring(
                 [b.at[0], 0.02, b.at[1]],
                 r,

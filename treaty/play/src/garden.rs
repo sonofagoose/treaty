@@ -1,16 +1,13 @@
 //! The Garden's play: the chords under Hum, the wheel, the spigot, and its beats.
 
-use accord_world::Family;
-use accord_world::harmony::Strike;
 use sonido_theory::{Degree, Key};
 
-use crate::spigot::Stroke;
-use crate::{Hands, Phase, Play, Sound, Source, samples, secs};
+use crate::spigot::Lights;
+use crate::{Hands, Phase, Play, Sound, samples, secs};
 
 impl Play {
     /// A step in the Garden: the chords, the wheel, dusk, the spigot, Drip, Hum's legs.
     pub(crate) fn garden_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        let tm = self.n.time;
         let before = self.harmony.cell;
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
         if hands.wheel && self.wheel_since.is_none() {
@@ -66,22 +63,12 @@ impl Play {
                 self.day_chords.push(self.harmony.cell);
             }
         }
-        // dusk falls once the pipe first sounds
-        if self.spigot.rung >= 1 && !self.spigot.flowing && self.dusk_since.is_none() {
+        // dusk falls once the spigot lights
+        if self.spigot.lit() && self.dusk_since.is_none() {
             self.dusk_since = Some(now);
         }
-        // at the last rung, humming through a bar off the beat, Drip comes in anyway; a hum that
-        // was already sounding when Hum came to the spot is counted from there
-        if self.humming && !self.drip_singing && self.at_last_stroke() && self.clock.started(now) {
-            let k0 = *self.hum_bar_from.get_or_insert(self.clock.next(now));
-            let k = k0 + u64::from(tm.hum_bar.max(1));
-            let on = self.clock.at(k);
-            if now >= on {
-                self.drip_joins(k, on, out);
-            }
-        }
-        // Drip sings only the cadence at the pipe, on the lean and at home: turned anywhere else
-        // his G would rub (under A minor, or F, the chord's A a whole tone above him)
+        // Drip sings with Hum only over home and the lean: turned anywhere else his G would rub
+        // (under A minor, or F, the chord's A a whole tone above him)
         if self.drip_singing
             && !matches!(
                 Key::C.chord_degree(self.harmony.cell),
@@ -90,21 +77,17 @@ impl Play {
         {
             self.drip_lets_go(now, out);
         }
-        // the spigot, worked with the chords
-        let near = self.near_spigot();
+        // the spigot: lit once every landmark's water is in the basin, the third found at it
         {
-            let (_, off) = self.clock.nearest(now);
             let mut said = Vec::new();
             self.spigot.step(
-                Stroke {
-                    near,
-                    was: Key::C.chord_degree(before),
-                    now_degree: Key::C.chord_degree(self.harmony.cell),
-                    joined: self.drip_singing,
+                Lights {
+                    filled: self.terrain.filled(now),
+                    near: self.near_spigot(),
+                    chord: self.harmony.chord(),
+                    changed: self.harmony.cell != before,
                     now,
-                    beat_off: off,
-                    window: self.window(),
-                    day: self.day,
+                    beat: self.clock.beat(),
                 },
                 &mut said,
             );
@@ -113,17 +96,10 @@ impl Play {
                     crate::spigot::Out::Pipe { at, note, gain } => {
                         out.push(Sound::Pipe { at, note, gain })
                     }
-                    crate::spigot::Out::Knock { at, note, gain } => {
-                        out.push(Sound::Strike(Strike {
-                            at,
-                            family: Family::Bar,
-                            note,
-                            gain,
-                            dull: 0.1,
-                            source: Source::Knock.id(),
-                            ring: 0.0,
-                        }))
-                    }
+                    crate::spigot::Out::Lit { at } => self.tell(format!(
+                        "the spigot lights: every landmark's water is in the basin, at {:.1} s",
+                        secs(at)
+                    )),
                     crate::spigot::Out::Third { at } => {
                         self.harmony.third = true;
                         out.push(Sound::Open { third: true });
@@ -147,14 +123,6 @@ impl Play {
         // Drip, the only metronome, awake or asleep as drip.rs says
         self.tick_drip(now, out);
         self.walk(hands, now, out);
-    }
-
-    /// Whether Hum is at the pipe's last stroke: near it, on its last rung, the water not yet come.
-    #[must_use]
-    pub fn at_last_stroke(&self) -> bool {
-        self.near_spigot()
-            && !self.spigot.flowing
-            && self.spigot.rung + 1 >= self.spigot.n.ladder.len()
     }
 
     /// Hum is near the spigot's foot.

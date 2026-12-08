@@ -238,7 +238,8 @@ impl Play {
             look: hands.look,
             stick: hands.stick,
             recentre: hands.recentre,
-            focus: threat.map(|t| t.at),
+            // R3 turns to what Drip points at: a danger, or the way on
+            focus: threat.map(|t| t.at).or_else(|| self.beckons()),
             fight: threat.is_some(),
             sprint: hands.sprint,
             body: &self.body,

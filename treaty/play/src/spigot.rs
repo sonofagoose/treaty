@@ -1,75 +1,65 @@
-//! The Garden's instrument: the spigot, worked with the chords (archive/design/the-pulse.md, "The Garden,
-//! told again").
+//! The Garden's instrument, the spigot, and how the first Garden ends (`DESIGN.md`, "The first
+//! Garden"): each landmark won runs its channel down to the basin round the spigot's foot and lights
+//! a ring there; once every landmark's water is in the basin, the spigot lights and calls, its root
+//! and then the twelfth over it, an open fifth. Hum walks to it, and there it sounds the third that
+//! open fifths lack: the chords turn warm, and the water comes. Nothing in it waits on a beat.
 //!
-//! - Near it, the lift raises the handle and home brings it down: an amen is one stroke.
-//! - Kept in time, each stroke holds what the last one raised, and the pipe's note climbs its own
-//!   ladder: the root, then the twelfth. Out of time, it sinks back. Nobody is told they missed.
-//! - Each stroke in time cuts the groove deeper: it is the bed the water will run in.
-//! - The last stroke: lean, come in humming on a drop so that Drip sings with Hum a fifth above,
-//!   and step home. Hum's C4 and Drip's G4 are an open fifth; the pipe sounds its fifth overtone,
-//!   E5, the third their fifth lacks (above them both, the chord's middle member), a note Hum has
-//!   never had, and the water comes. (It asked Hum to let
-//!   go on the one. Morgan, of Gameguy's: "I often find myself impatiently waiting to let go of R2
-//!   right on a slow-tempo downbeat"; and of Treaty's: "perhaps it would make more sense to be
-//!   tracking/rewarding when the player **pressess down** on a hum".)
-//! - Out of time, a stroke only knocks: nothing climbed is lost.
+//! A stopped pipe sounds its odd overtones, and this one is tuned to the chord under Hum, so that it
+//! answers in tune whatever he stands in: lit, the overtones `lit` of the chord's root (an octave
+//! down, `pipe`); found, the chord's own third two octaves over that, which at home is the pipe's
+//! fifth overtone, the pure third. A tone lets go when the chord leaves the one it rang in.
 //!
 //! Its numbers are `content/spigot.toml`.
 
 use serde::Deserialize;
-use sonido_theory::{Degree, Note};
+use sonido_theory::{Chord, Note, Quality};
 
 use accord_world::Content;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
+    /// Hum is at it this near its foot, in metres.
     pub near: f32,
-    pub climb: u32,
+    /// Its note against the chord's root: 1/2, an octave down.
     pub pipe: [u32; 2],
+    /// Lit, it calls these overtones of its note, a beat apart.
+    pub lit: Vec<u32>,
+    /// How loud it sounds, and how long a tone rings, in seconds.
     pub gain: f32,
-    pub ladder: Vec<u32>,
-    pub handle_ease: f32,
-    pub groove_strokes: u32,
-    pub knock: f32,
     pub ring: f32,
 }
 
 impl Numbers {
     pub fn from_content(c: &Content) -> Result<Numbers, String> {
         let n: Numbers = c.file("spigot.toml")?;
-        if n.ladder.len() < 2 {
-            return Err("spigot.toml: the ladder needs two rungs at least".into());
+        if n.lit.is_empty() {
+            return Err("spigot.toml: lit, it calls one overtone at least".into());
         }
         Ok(n)
     }
 }
 
-/// What a step of the spigot finds: whether Hum is near enough to work it; the chord's place in the
-/// day before and after the step; whether Drip sings with Hum (he came in on the beat); the step's
-/// first sample, how far it is from the nearest beat and how near is in time, in seconds; and the
-/// day's note.
+/// What a step of the spigot finds: when the basin filled, if it has; whether Hum is near; the
+/// chord under him and whether it changed this step; the step's first sample, and a beat's length.
 #[derive(Clone, Copy, Debug)]
-pub struct Stroke {
+pub struct Lights {
+    pub filled: Option<u64>,
     pub near: bool,
-    pub was: Option<Degree>,
-    pub now_degree: Option<Degree>,
-    pub joined: bool,
+    pub chord: Chord,
+    pub changed: bool,
     pub now: u64,
-    pub beat_off: f32,
-    /// How near a beat a stroke is in time, in seconds.
-    pub window: f32,
-    pub day: Note,
+    pub beat: u64,
 }
 
 /// What the spigot asks for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Out {
-    /// Its held tone: the pipe's note times an overtone of its ladder, or silent (`gain` 0).
+    /// A tone of the pipe, ringing out (`gain` 0: silent).
     Pipe { at: u64, note: Note, gain: f32 },
-    /// A stroke's knock, or the handle lifting.
-    Knock { at: u64, note: Note, gain: f32 },
-    /// The last stroke landed: the third is found, and the water comes.
+    /// Every landmark's water is in the basin: it lights.
+    Lit { at: u64 },
+    /// Hum came to it lit: the third is found, and the water comes.
     Third { at: u64 },
 }
 
@@ -77,20 +67,14 @@ pub enum Out {
 #[derive(Clone, Debug)]
 pub struct Spigot {
     pub n: Numbers,
-    /// The handle, shown: 0 down, 1 up.
-    pub handle: f32,
-    raised: bool,
-    /// Which rung it sounds: 0 shut, then 1 to the ladder's length.
-    pub rung: usize,
-    strokes: u32,
-    /// How deep the groove is cut, 0 to 1.
-    pub groove: f32,
+    /// Since when it is lit, if it is.
+    pub lit_since: Option<u64>,
     /// The water runs.
     pub flowing: bool,
     pub flowing_since: u64,
-    leaned: bool,
-
-    /// The pipe sounds until this sample, then rings out.
+    /// Its call is over from this sample: Hum at it from then finds the third.
+    called_by: u64,
+    /// A tone sounds until this sample, then rings out.
     sounding_until: Option<u64>,
 }
 
@@ -98,133 +82,88 @@ impl Spigot {
     pub fn new(n: Numbers) -> Spigot {
         Spigot {
             n,
-            handle: 0.0,
-            raised: false,
-            rung: 0,
-            strokes: 0,
-            groove: 0.0,
+            lit_since: None,
             flowing: false,
             flowing_since: 0,
-            leaned: false,
+            called_by: 0,
             sounding_until: None,
         }
     }
 
-    fn pipe_note(&self, day: Note, overtone: u32) -> Note {
-        let base = Note::from_ratio(self.n.pipe[0], self.n.pipe[1]).unwrap_or(Note::C);
-        let over = Note::from_ratio(overtone, 1).unwrap_or(Note::C);
-        day.checked_up(base)
-            .and_then(|n| n.checked_up(over))
-            .unwrap_or(day)
+    /// Whether it is lit, the water not yet come.
+    #[must_use]
+    pub fn lit(&self) -> bool {
+        self.lit_since.is_some() && !self.flowing
     }
 
-    /// One step, as `stroke` finds Hum and the chords.
-    pub fn step(&mut self, stroke: Stroke, out: &mut Vec<Out>) {
-        let Stroke {
-            near,
-            was,
-            now_degree,
-            joined,
-            now,
-            beat_off,
-            window,
-            day,
-        } = stroke;
-        self.handle += ((if self.raised { 1.0 } else { 0.0 }) - self.handle) * self.n.handle_ease;
-        // the pipe breathes with the strokes: it sounds as the handle comes down and rings out, and
-        // lets go when the chord leaves the one it rang in, whose overtone it is
-        let changed = was != now_degree;
-        if self.sounding_until.is_some_and(|t| now >= t)
-            || (changed && self.sounding_until.is_some())
+    /// Its note on `root`: the root against its `pipe`, then the overtone `over`.
+    fn note(&self, root: Note, over: u32) -> Note {
+        let base = Note::from_ratio(self.n.pipe[0], self.n.pipe[1]).unwrap_or(Note::OCTAVE);
+        let over = Note::from_ratio(over.max(1), 1).unwrap_or(Note::OCTAVE);
+        root.checked_up(base)
+            .and_then(|n| n.checked_up(over))
+            .unwrap_or(root)
+    }
+
+    /// The third it sounds over `chord`: the chord's own, two octaves over its note.
+    fn third(&self, chord: Chord) -> Note {
+        let third = match chord.quality {
+            Quality::Major => Note::MAJOR_THIRD,
+            _ => Note::MINOR_THIRD,
+        };
+        self.note(chord.root, 4)
+            .checked_up(third)
+            .unwrap_or(chord.root)
+    }
+
+    /// Sounds `note` from `at`, ringing until `until`.
+    fn sound(&mut self, at: u64, note: Note, gain: f32, until: u64, out: &mut Vec<Out>) {
+        out.push(Out::Pipe { at, note, gain });
+        self.sounding_until = Some(until);
+    }
+
+    /// One step, as `l` finds the basin, Hum and the chord.
+    pub fn step(&mut self, l: Lights, out: &mut Vec<Out>) {
+        let ring = (self.n.ring * crate::RATE as f32) as u64;
+        // a tone rings out, or lets go of a chord that is no longer under Hum
+        if self
+            .sounding_until
+            .is_some_and(|t| l.now >= t || (l.changed && self.lit_since.is_some()))
         {
             self.sounding_until = None;
             out.push(Out::Pipe {
-                at: now,
-                note: day,
+                at: l.now,
+                note: l.chord.root,
                 gain: 0.0,
             });
         }
-        if self.flowing || !near {
+        if self.flowing {
             return;
         }
-        let last_rung = self.n.ladder.len() - 1;
-        // the last stroke: leaned, and home with Drip singing with Hum
-        if self.rung == last_rung {
-            if changed && now_degree == Some(Degree::Dominant) {
-                self.leaned = true;
-            }
-            if changed && now_degree == Some(Degree::Tonic) && self.leaned {
-                self.leaned = false;
-                if joined {
-                    self.rung = last_rung + 1;
-                    self.flowing = true;
-                    self.flowing_since = now;
-                    let note = self.pipe_note(day, self.n.ladder[last_rung]);
-                    out.push(Out::Pipe {
-                        at: now,
-                        note,
-                        gain: self.n.gain * 1.3,
-                    });
-                    self.sounding_until =
-                        Some(now + (self.n.ring * 2.0 * crate::RATE as f32) as u64);
-                    out.push(Out::Third { at: now });
-                } else {
-                    out.push(Out::Knock {
-                        at: now,
-                        note: self.pipe_note(day, 1),
-                        gain: self.n.knock,
-                    });
-                }
+        if self.lit_since.is_none() {
+            if l.filled.is_none() {
                 return;
             }
-        }
-        if !changed {
+            // lit: it calls, its overtones a beat apart
+            self.lit_since = Some(l.now);
+            out.push(Out::Lit { at: l.now });
+            let lit = self.n.lit.clone();
+            let mut at = l.now;
+            for over in lit {
+                let note = self.note(l.chord.root, over);
+                self.sound(at, note, self.n.gain, at + ring, out);
+                at += l.beat;
+            }
+            self.called_by = at;
             return;
         }
-        if now_degree == Some(Degree::Subdominant) && !self.raised {
-            self.raised = true;
-            out.push(Out::Knock {
-                at: now,
-                note: self.pipe_note(day, 3),
-                gain: self.n.knock * 0.5,
-            });
-            if self.sounding_until.take().is_some() {
-                out.push(Out::Pipe {
-                    at: now,
-                    note: day,
-                    gain: 0.0,
-                });
-            }
-        } else if now_degree == Some(Degree::Tonic) && self.raised {
-            // an amen: one stroke
-            self.raised = false;
-            let in_time = beat_off <= window;
-            if in_time {
-                self.strokes += 1;
-                self.groove = (self.groove + 1.0 / self.n.groove_strokes.max(1) as f32).min(1.0);
-                if self.strokes >= self.n.climb && self.rung < last_rung {
-                    self.rung += 1;
-                    self.strokes = 0;
-                }
-            } else {
-                // out of time: a knock, and the strokes toward the next rung begin again; nothing
-                // climbed is lost
-                self.strokes = 0;
-            }
-            out.push(Out::Knock {
-                at: now,
-                note: self.pipe_note(day, 1),
-                gain: self.n.knock,
-            });
-            if self.rung > 0 {
-                let note = self.pipe_note(day, self.n.ladder[self.rung - 1]);
-                out.push(Out::Pipe {
-                    at: now,
-                    note,
-                    gain: self.n.gain,
-                });
-                self.sounding_until = Some(now + (self.n.ring * crate::RATE as f32) as u64);
-            }
+        if l.near && l.now >= self.called_by {
+            // Hum came to it: the third, and the water
+            self.flowing = true;
+            self.flowing_since = l.now;
+            let note = self.third(l.chord);
+            self.sound(l.now, note, self.n.gain * 1.3, l.now + 2 * ring, out);
+            out.push(Out::Third { at: l.now });
         }
     }
 }
@@ -232,155 +171,79 @@ impl Spigot {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sonido_theory::Key;
 
     fn spigot() -> Spigot {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
         Spigot::new(Numbers::from_content(&Content::load(dir).unwrap()).unwrap())
     }
 
-    /// One amen, lift then home, the home landing `off` seconds from a beat.
-    fn amen(s: &mut Spigot, off: f32, out: &mut Vec<Out>) {
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Tonic),
-                now_degree: Some(Degree::Subdominant),
-                joined: false,
-                now: 0,
-                window: 0.175,
-                beat_off: 0.5,
-                day: Note::C,
-            },
-            out,
-        );
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Subdominant),
-                now_degree: Some(Degree::Tonic),
-                joined: false,
-                now: 0,
-                window: 0.175,
-                beat_off: off,
-                day: Note::C,
-            },
-            out,
-        );
+    fn lights(filled: Option<u64>, near: bool, cell: sonido_theory::Cell, now: u64) -> Lights {
+        Lights {
+            filled,
+            near,
+            chord: Key::C.chord_on(cell),
+            changed: false,
+            now,
+            beat: 30_000,
+        }
+    }
+
+    fn sounded(out: &[Out]) -> Vec<Note> {
+        out.iter()
+            .filter_map(|o| match o {
+                Out::Pipe { note, gain, .. } if *gain > 0.0 => Some(*note),
+                _ => None,
+            })
+            .collect()
     }
 
     #[test]
-    fn strokes_in_time_climb_the_ladder_and_out_of_time_lose_nothing() {
-        let mut s = spigot();
-        let mut out = Vec::new();
-        amen(&mut s, 0.02, &mut out);
-        amen(&mut s, 0.03, &mut out);
-        assert_eq!(s.rung, 1, "two in time: the root sounds");
-        amen(&mut s, 0.45, &mut out);
+    fn it_lights_once_every_landmarks_water_is_in_and_calls_its_open_fifth() {
+        let (mut s, mut out) = (spigot(), Vec::new());
+        let home = sonido_theory::Cell::major(0);
+        s.step(lights(None, true, home, 0), &mut out);
+        assert!(!s.lit() && out.is_empty(), "dry: nothing, Hum by it or not");
+        s.step(lights(Some(100), false, home, 200), &mut out);
+        assert!(s.lit() && out.contains(&Out::Lit { at: 200 }));
+        // its root an octave down, then the twelfth over it: C3, then G4
+        let c4 = Key::C.chord_on(home).root;
+        let call = sounded(&out);
+        assert_eq!(call.first().copied(), c4.checked_down(Note::OCTAVE));
         assert_eq!(
-            s.rung, 1,
-            "out of time: a knock, and nothing climbed is lost"
+            call.last().copied(),
+            c4.checked_up(Note::FIFTH),
+            "the twelfth over C3 is G4"
         );
-        for _ in 0..2 {
-            amen(&mut s, 0.01, &mut out);
+        // away from it, it waits however long; nothing waits on a beat
+        for k in 1..50 {
+            s.step(lights(Some(100), false, home, 200 + k * 9_000), &mut out);
         }
-        assert_eq!(s.rung, 2, "the twelfth");
-        assert!(s.groove > 0.5);
-        // a stopped pipe's ladder: the root, the twelfth (3/1), and then the third (5/1)
-        let pipes: Vec<Note> = out
-            .iter()
-            .filter_map(|o| {
-                if let Out::Pipe { note, gain, .. } = o {
-                    (*gain > 0.0).then_some(*note)
-                } else {
-                    None
-                }
-            })
-            .collect();
-        assert_eq!(pipes.last().copied(), Note::from_ratio(3, 2));
+        assert!(s.lit() && !s.flowing);
     }
 
     #[test]
-    fn the_last_stroke_is_lean_come_in_with_drip_and_home() {
-        let mut s = spigot();
-        let mut out = Vec::new();
-        for _ in 0..4 {
-            amen(&mut s, 0.01, &mut out);
+    fn hum_come_to_it_finds_the_chords_own_third_and_the_water_comes() {
+        for (cell, third) in [
+            (sonido_theory::Cell::major(0), Note::MAJOR_THIRD),
+            (sonido_theory::Cell::minor(0), Note::MINOR_THIRD),
+        ] {
+            let (mut s, mut out) = (spigot(), Vec::new());
+            s.step(lights(Some(0), false, cell, 0), &mut out);
+            // at it while it still calls: the call first
+            s.step(lights(Some(0), true, cell, 30_000), &mut out);
+            assert!(!s.flowing, "the call goes on");
+            s.step(lights(Some(0), true, cell, 200_000), &mut out);
+            assert!(s.flowing && out.contains(&Out::Third { at: 200_000 }));
+            let root = Key::C.chord_on(cell).root;
+            let want = root
+                .checked_up(Note::OCTAVE)
+                .and_then(|n| n.checked_up(third));
+            assert_eq!(
+                sounded(&out).last().copied(),
+                want,
+                "{cell:?}: its own third, two octaves over the pipe's note"
+            );
         }
-        assert_eq!(s.rung, 2);
-        let d = Note::C;
-        // lean and come home without Drip singing: a knock, nothing more, nothing lost
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Tonic),
-                now_degree: Some(Degree::Dominant),
-                joined: false,
-                now: 0,
-                window: 0.175,
-                beat_off: 0.5,
-                day: d,
-            },
-            &mut out,
-        );
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Dominant),
-                now_degree: Some(Degree::Tonic),
-                joined: false,
-                now: 0,
-                window: 0.175,
-                beat_off: 0.02,
-                day: d,
-            },
-            &mut out,
-        );
-        assert!(!s.flowing);
-        assert_eq!(s.rung, 2);
-        // lean, with Drip come in, and home whenever: the water comes
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Tonic),
-                now_degree: Some(Degree::Dominant),
-                joined: true,
-                now: 0,
-                window: 0.175,
-                beat_off: 0.5,
-                day: d,
-            },
-            &mut out,
-        );
-        s.step(
-            Stroke {
-                near: true,
-                was: Some(Degree::Dominant),
-                now_degree: Some(Degree::Tonic),
-                joined: true,
-                now: 0,
-                window: 0.175,
-                beat_off: 0.4,
-                day: d,
-            },
-            &mut out,
-        );
-        assert!(s.flowing, "leaned, Drip singing, home: the water comes");
-        assert!(out.iter().any(|o| matches!(o, Out::Third { .. })));
-        let third = out
-            .iter()
-            .rev()
-            .find_map(|o| {
-                if let Out::Pipe { note, .. } = o {
-                    Some(*note)
-                } else {
-                    None
-                }
-            })
-            .unwrap();
-        assert_eq!(
-            Some(third),
-            Note::from_ratio(5, 2),
-            "the pipe sounds its fifth overtone: the pure third"
-        );
     }
 }

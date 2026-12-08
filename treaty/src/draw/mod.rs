@@ -105,13 +105,14 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             );
         }
         // facing a danger, Drip takes its colour and points at it, and on its last beat an arc
-        // opens at Hum's feet toward it
+        // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
+        // spigot, then the pool)
         let threat = (o.phase == Phase::Garden)
             .then(|| o.combat.threat(&o.clock))
             .flatten();
         let drip_colour = threat.map_or(DRIP, |t| chord_colour(t.cell));
-        if let Some(t) = threat {
-            let (dx, dz) = (t.at[0] - p[0], t.at[2] - p[2]);
+        if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
+            let (dx, dz) = (to[0] - p[0], to[2] - p[2]);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
             let (ux, uz) = (dx / l, dz / l);
             let tip = [p[0] + ux * 0.75, p[1], p[2] + uz * 0.75];
@@ -123,6 +124,11 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 ];
                 d.line3(lay(wing), lay(tip), 0.06, with(drip_colour, 0.95));
             }
+        }
+        if let Some(t) = threat {
+            let (dx, dz) = (t.at[0] - p[0], t.at[2] - p[2]);
+            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
+            let (ux, uz) = (dx / l, dz / l);
             if o.clock.index(now) + 1 >= t.land {
                 let face = ux.atan2(uz);
                 let feet = Round {

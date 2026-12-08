@@ -166,27 +166,30 @@ pub(super) fn aster(
     }
 }
 
-/// The pipe's ladder beside the spigot: a mark for each rung, lit as far as Hum has climbed it, the
-/// next one breathing.
-pub(super) fn ladder(d: &mut Draw, s: &Sheet, o: &Play, at: [f32; 2], t: f32, drawn: f32) {
-    let rungs = o.spigot.n.ladder.len();
-    for k in 0..rungs {
-        let y = at[1] - k as f32 * 22.0;
-        let done = k < o.spigot.rung || o.spigot.flowing;
-        let next = k == o.spigot.rung && !o.spigot.flowing;
-        let light = if done {
-            0.95
-        } else if next {
-            0.35 + 0.3 * (t * 4.0).sin().abs()
-        } else {
-            0.15
-        };
+/// The basin under a spigot on a page: a line for each landmark's ring, lit once its water is in.
+pub(super) fn basin(d: &mut Draw, s: &Sheet, o: &Play, foot: [f32; 2], drawn: f32) {
+    let channels = &o.terrain.channels;
+    let won = channels
+        .iter()
+        .filter(|c| c.flowing_since.is_some())
+        .count();
+    let rings = channels
+        .iter()
+        .map(|c| c.group)
+        .max()
+        .map_or(1, |g| g as usize + 1);
+    for k in 0..rings {
+        let (w, y) = (40.0 + 16.0 * k as f32, foot[1] + 8.0 + 7.0 * k as f32);
+        let lit = k < won;
         s.line(
             d,
-            [at[0] - 9.0, y],
-            [at[0] + 9.0, y],
-            if done { 3.0 } else { 2.0 },
-            alpha(colour_of(0), light * drawn),
+            [foot[0] - w, y],
+            [foot[0] + w, y],
+            if lit { 2.4 } else { 1.4 },
+            alpha(
+                if lit { DRIP } else { HUM },
+                if lit { 0.95 } else { 0.25 } * drawn,
+            ),
         );
     }
 }

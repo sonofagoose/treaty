@@ -90,7 +90,7 @@ results/  what the black measured
    passes each what it needs. `Play::from_content` and `Play::renew` are the only setup and reload,
    so a new part is one line in each.
 4. No `#[allow(clippy::too_many_arguments)]`: values that travel together become a struct (`Motion`,
-   `Blow`, `Stroke`).
+   `Blow`, `Fall`, `Lights`).
 5. Every number is in `content/`, read by a strict struct (`deny_unknown_fields`), and each file has
    a line in `content/README.md`. Sound sources come from `treaty_play::Source`; the rate is
    `accord_world::RATE`, once.

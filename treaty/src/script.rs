@@ -9,8 +9,9 @@
 //! 300 R2 down at 240512     pressed, read by the sound thread at that sample of the world's time
 //! 310 start held            held without a press the world took (it went to the bench), or
 //! 340 start free            let go without one: what is held stays as it was, and nothing fires
-//! 130 stick 0.8500 -0.1200  the left stick from this step on (x right, y down)
-//! 140 look -0.5000 0.0000   the right stick
+//! 130 stick 0.85 -0.1234567  the left stick from this step on (x right, y down), exactly: the
+//!                           shortest number that reads back as the same f32
+//! 140 look -0.5 0           the right stick
 //! 0 set body.toml:run_speed 12.5   a number, as the content had it (the bench, hand.toml, a reload)
 //! 900 mark                  L3 pressed: a moment asked to be looked at
 //! 0 kernel                  R1 and R2 were read by the sound thread: their presses are the stamped
@@ -59,8 +60,8 @@ pub fn write(step: u64, line: &Line) -> String {
                 if *on { "held" } else { "free" }
             )
         }
-        Line::Stick([x, y]) => format!("{step} stick {x:.4} {y:.4}"),
-        Line::Look([x, y]) => format!("{step} look {x:.4} {y:.4}"),
+        Line::Stick([x, y]) => format!("{step} stick {x} {y}"),
+        Line::Look([x, y]) => format!("{step} look {x} {y}"),
         Line::Set(key, value) => format!("{step} set {key} {value}"),
         Line::Mark => format!("{step} mark"),
         Line::Kernel => format!("{step} kernel"),
@@ -265,6 +266,7 @@ mod tests {
                 },
             ),
             (6, Line::Stick([0.85, -0.12])),
+            (6, Line::Stick([0.703_431_84, -1.0e-7])),
             (7, Line::Look([-0.5, 0.0])),
             (8, Line::Mark),
             (8, Line::Kernel),

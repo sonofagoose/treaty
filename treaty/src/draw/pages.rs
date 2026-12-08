@@ -5,7 +5,7 @@ use accord_draw::{DRIP, Draw, HUM, colour_of};
 use treaty_play::Play;
 use treaty_play::done::Page;
 
-use super::book::{Sheet, alpha, aster, drip, held, hum, ladder, spigot, through, ticks};
+use super::book::{Sheet, alpha, aster, basin, drip, held, hum, spigot, through, ticks};
 
 pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
@@ -170,122 +170,48 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             let lit: Vec<Control> = ctl.filter(|_| first).into_iter().collect();
             s.hands(d, &lit, 1.0, drawn);
         }
-        Page::Stroke => {
-            // near the spigot, L1 lifts the handle and the spout drips on the beat; L2 on a drop
-            // brings it home: in time, the pipe sounds and climbs
-            let at = (t % (2.0 * beat_s)) / beat_s;
-            let lift_on = at < 1.0;
-            let lift = if lift_on {
-                (at * 3.0).min(1.0)
-            } else {
-                1.0 - ((at - 1.0) * 4.0).min(1.0)
-            };
-            spigot(d, s, [200.0, 310.0], lift, 0.8, drawn);
-            if lift_on {
-                let fall = at * at;
-                s.line(
-                    d,
-                    [234.0, 268.0 + 40.0 * fall],
-                    [234.0, 272.0 + 40.0 * fall],
-                    2.2,
-                    alpha(DRIP, drawn),
-                );
-            } else if at < 1.5 {
-                let u = (at - 1.0) * 2.0;
-                s.ring(
-                    d,
-                    [234.0, 312.0],
-                    4.0 + 18.0 * u,
-                    1.6,
-                    alpha(DRIP, (1.0 - u) * drawn),
-                );
-            }
-            ladder(d, s, o, [290.0, 300.0], t, drawn);
-            hum(d, s, [120.0, 310.0], 10.0, 0.4, drawn);
-            if !lift_on {
-                let ring = (at - 1.0).min(1.0);
-                s.ring(
-                    d,
-                    [200.0, 240.0],
-                    10.0 + 60.0 * ring,
-                    1.8,
-                    alpha(colour_of(0), (1.0 - ring) * drawn),
-                );
-            }
-            ticks(d, s, 2.0, beat_s, t, drawn);
-            let near_beat = (at % 1.0) < 0.3;
-            let lit: &[Control] = if near_beat {
-                if lift_on {
-                    &[Control::L1]
-                } else {
-                    &[Control::L2]
-                }
-            } else {
-                &[]
-            };
-            s.hands(d, lit, 1.0, drawn);
-        }
         Page::Third => {
-            // the last stroke: lean (L2) and the spout drips; come in humming on a drop (R2) and
-            // Drip sings with Hum; come home (L1): the pipe sounds the third between them, the
+            // every landmark's water is in the basin and its rings are lit, so the spigot lights;
+            // the left stick walks Hum to it, and there the third rings out over him and the
             // water comes
-            let at = (t % (4.0 * beat_s)) / beat_s;
-            let leaning = (0.3..3.0).contains(&at);
-            let joined = (1.0..4.0).contains(&at);
-            let home = at >= 3.0;
-            spigot(
+            let along = (t % 4.0) / 4.0;
+            let walk = (along / 0.7).min(1.0);
+            let come = along >= 0.7;
+            spigot(d, s, [300.0, 300.0], 0.0, 1.0, drawn);
+            s.ring(d, [334.0, 252.0], 7.0, 1.8, alpha(DRIP, drawn));
+            basin(d, s, o, [300.0, 300.0], drawn);
+            let at = [80.0 + 186.0 * walk * (2.0 - walk), 300.0];
+            hum(d, s, at, 10.0, if come { 1.0 } else { 0.4 }, drawn);
+            drip(
                 d,
                 s,
-                [200.0, 310.0],
-                0.0,
-                if leaning { 1.0 } else { 0.8 },
+                [at[0], at[1] - 42.0],
+                if come { 1.0 } else { 0.5 },
                 drawn,
             );
-            ladder(d, s, o, [290.0, 300.0], t, drawn);
-            hum(
-                d,
-                s,
-                [120.0, 310.0],
-                10.0 + if joined { 3.0 } else { 0.0 },
-                if joined { 1.0 } else { 0.3 },
-                drawn,
-            );
-            drip(d, s, [120.0, 268.0], if joined { 1.0 } else { 0.3 }, drawn);
-            if leaning {
-                let fall = (at % 1.0) * (at % 1.0);
-                s.line(
+            if come {
+                let u = ((along - 0.7) / 0.3).min(1.0);
+                // the third, the chord's warmth, ringing out from the spigot
+                s.ring(
                     d,
-                    [234.0, 268.0 + 40.0 * fall],
-                    [234.0, 272.0 + 40.0 * fall],
-                    2.2,
-                    alpha(DRIP, drawn),
+                    [300.0, 220.0],
+                    12.0 + 80.0 * u,
+                    2.0,
+                    alpha(colour_of(4), (1.0 - u) * drawn),
                 );
-            }
-            if home {
-                let w = ((at - 3.0) / 0.8).min(1.0);
                 for k in 0..4 {
-                    let x = 234.0 + k as f32 * 12.0;
+                    let x = 334.0 + k as f32 * 10.0;
                     s.line(
                         d,
-                        [x, 270.0 + 40.0 * w],
-                        [x + 4.0, 280.0 + 40.0 * w],
+                        [x, 262.0 + 40.0 * u],
+                        [x + 3.0, 272.0 + 40.0 * u],
                         2.0,
-                        alpha(DRIP, (1.0 - w) * drawn),
+                        alpha(DRIP, (1.0 - u) * drawn),
                     );
                 }
             }
-            ticks(d, s, 4.0, beat_s, t, drawn);
-            let mut lit = Vec::new();
-            if (0.3..0.6).contains(&at) {
-                lit.push(Control::L2);
-            }
-            if joined {
-                lit.push(Control::R2);
-            }
-            if (3.0..3.3).contains(&at) {
-                lit.push(Control::L1);
-            }
-            s.hands(d, &lit, 1.0, drawn);
+            let lit: &[Control] = if come { &[] } else { &[Control::LeftStick] };
+            s.hands(d, lit, 1.0, drawn);
         }
         Page::Jump => {
             // the bottom face: up, and down again

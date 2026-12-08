@@ -298,9 +298,13 @@ impl Combat {
         if self.pocket.is_some_and(|(until, _)| t.now >= until) {
             self.pocket = None;
         }
-        // each beat decided half a beat before it comes
+        // each beat decided half a beat before it comes; beats the fight was not stepped through
+        // (Hum away under the Garden) are let go, never played late all at once
         let half = t.clock.beat() / 2;
         let mut k = *self.next_beat.get_or_insert(t.clock.next(t.now));
+        if t.clock.at(k) + t.clock.beat() < t.now {
+            k = t.clock.next(t.now);
+        }
         while t.clock.at(k) <= t.now + half {
             self.on_beat(k, t, out);
             k += 1;

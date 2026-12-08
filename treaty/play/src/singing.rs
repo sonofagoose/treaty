@@ -81,13 +81,6 @@ impl Play {
                 self.hum_bar_from = Some(after);
                 self.go(Phase::Humming, now);
             }
-        } else if self.phase == Phase::Garden && self.at_last_stroke() {
-            // at the pipe's last rung, coming in on a drop brings Drip in a fifth above
-            if self.clock.started(press) && off <= self.window() {
-                self.drip_joins(k, press, out);
-            } else {
-                self.hum_bar_from = Some(after);
-            }
         }
     }
 
@@ -159,90 +152,28 @@ mod tests {
     use accord_world::pulse::Clock;
 
     #[test]
-    fn a_hum_already_sounding_at_the_last_rung_brings_drip_in_after_a_bar() {
-        let mut o = at_the_last_stroke();
+    fn singing_into_the_garden_drip_lets_go_rather_than_rub() {
+        // humming still as the page stood, Drip with him: turned under to A minor, he lets go
+        let mut o = play();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        o.clock = Clock::new(o.clock.bpm(), 0);
         o.humming = true;
+        o.drip_singing = true;
         let mut out = Vec::new();
-        let mut now = 20 * o.clock.beat();
-        while !o.drip_singing {
-            now += 800;
-            o.step(
-                &Hands {
-                    hum_held: true,
-                    ..Hands::default()
-                },
-                now,
-                &mut out,
-            );
-            assert!(
-                now < 30 * o.clock.beat(),
-                "Drip never came to a hum held at the pipe"
-            );
-        }
-    }
-
-    #[test]
-    fn drip_sings_only_the_cadence_and_lets_go_with_the_water() {
-        // in on a drop at the last rung: Drip joins
-        let mut o = at_the_last_stroke();
-        let mut out = Vec::new();
-        let beat = 20 * o.clock.beat();
-        o.step(
-            &Hands {
-                hum_down: true,
-                hum_held: true,
-                ..Hands::default()
-            },
-            beat + 100,
-            &mut out,
-        );
-        assert!(o.drip_singing, "in on a drop, Drip joins");
-        // turned under to A minor while he sings: he lets go rather than rub
         o.step(
             &Hands {
                 under: true,
                 hum_held: true,
                 ..Hands::default()
             },
-            beat + 900,
+            20 * o.clock.beat() + 900,
             &mut out,
         );
         assert!(
             !o.drip_singing && drip_off(&out),
-            "off the cadence, Drip lets go"
+            "off home and the lean, Drip lets go"
         );
-        // the stroke done: lean, in on a drop, home; the water comes and Drip lets go a beat later
-        let mut o = at_the_last_stroke();
-        let mut out = Vec::new();
-        o.step(
-            &Hands {
-                sharp: true,
-                ..Hands::default()
-            },
-            beat + 100,
-            &mut out,
-        );
-        o.step(
-            &Hands {
-                hum_down: true,
-                hum_held: true,
-                ..Hands::default()
-            },
-            beat + o.clock.beat() + 100,
-            &mut out,
-        );
-        assert!(o.drip_singing);
-        o.step(
-            &Hands {
-                flat: true,
-                hum_held: true,
-                ..Hands::default()
-            },
-            beat + o.clock.beat() + 900,
-            &mut out,
-        );
-        assert!(o.spigot.flowing, "leaned, Drip in, home: the water");
-        assert!(!o.drip_singing && drip_off(&out), "and Drip lets go");
     }
 
     #[test]

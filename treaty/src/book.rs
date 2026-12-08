@@ -38,10 +38,7 @@ pub struct Book {
 
 /// A page that is a moment rather than a thing always to hand: in the book once met.
 fn moment(p: Page) -> bool {
-    matches!(
-        p,
-        Page::Stroke | Page::Third | Page::Pool | Page::Well | Page::Cave
-    )
+    matches!(p, Page::Third | Page::Pool | Page::Well | Page::Cave)
 }
 
 /// The leaves the book holds now, in order.

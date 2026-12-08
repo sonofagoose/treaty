@@ -153,12 +153,14 @@ struct ChannelFile {
     group: u8,
 }
 
-/// Where the channels run: a round about `at`.
+/// Where the channels run: a round about `at`, the water of a channel reaching it `fill_s` after
+/// its landmark is won.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Basin {
     pub at: [f32; 2],
     pub radius: f32,
+    pub fill_s: f32,
 }
 
 #[derive(Deserialize)]
@@ -390,6 +392,33 @@ impl Terrain {
             ));
         }
         ([to[0] - at[0], to[1] - at[1]], met)
+    }
+
+    /// When a channel's water, running since `since`, reaches the basin.
+    fn reaches(&self, since: u64) -> u64 {
+        let fill = self.basin.map_or(0.0, |b| b.fill_s.max(0.0));
+        since + (fill * crate::RATE as f32) as u64
+    }
+
+    /// How many channels' water is in the basin at `now`.
+    #[must_use]
+    pub fn in_basin(&self, now: u64) -> usize {
+        self.channels
+            .iter()
+            .filter(|c| c.flowing_since.is_some_and(|t| self.reaches(t) <= now))
+            .count()
+    }
+
+    /// When the basin filled: the moment the last channel's water reached it, once every channel
+    /// runs and its water is in at `now`. None while any is dry or on its way, or with no channel.
+    #[must_use]
+    pub fn filled(&self, now: u64) -> Option<u64> {
+        let mut last: Option<u64> = None;
+        for c in &self.channels {
+            let reached = self.reaches(c.flowing_since?);
+            last = Some(last.map_or(reached, |l| l.max(reached)));
+        }
+        last.filter(|&t| t <= now)
     }
 
     /// Sets the channels of landmark `group` running, from `now`.

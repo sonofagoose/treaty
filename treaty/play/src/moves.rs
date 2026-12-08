@@ -83,7 +83,7 @@ impl Play {
 
 #[cfg(test)]
 mod tests {
-    use crate::testing::at_the_last_stroke;
+    use crate::testing::in_the_garden;
     use crate::{Hands, Sound, Source};
     use accord_world::STEP;
     use accord_world::harmony::arpeggio;
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn running_makes_no_sound_of_its_own_and_a_jump_one_note_of_the_chord() {
-        let mut o = at_the_last_stroke();
+        let mut o = in_the_garden();
         let mut out = Vec::new();
         let run = Hands {
             stick: [0.6, -0.8],

@@ -277,3 +277,21 @@ fn a_calm_creature_drifts_toward_hum_and_stops_short() {
     assert!(after >= 2.99, "it stops short: {after}");
     assert_eq!(c.creatures[0].at[1], home[1], "on its own height");
 }
+
+#[test]
+fn a_fight_left_a_while_lets_its_missed_beats_go() {
+    // a healed voice in the band, the fight stepped, then left for twenty bars (Hum under the
+    // Garden): coming back, it sounds the next one, not the twenty it missed at once
+    let mut c = combat();
+    c.creatures[0].state = State::Healed { orbit: 0.0 };
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    for step in 0..60u64 {
+        c.step(&turn(&clock, step * 800, &c), &mut out);
+    }
+    out.clear();
+    let back = 60 * 800 + 80 * clock.beat();
+    c.step(&turn(&clock, back, &c), &mut out);
+    let band = out.iter().filter(|o| matches!(o, Out::Band { .. })).count();
+    assert!(band <= 1, "{band} voices at once");
+}

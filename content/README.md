@@ -12,7 +12,10 @@ this folder is all rights reserved (`NOTICE`).
 | `garden.toml` | the Garden's things, and what each chord makes of Hum's body (its faces) | `accord_world::harmony::Harmony` |
 | `kinds.toml` | the kinds of things, as data made of the shared reactions | `accord_world::harmony::Harmony` |
 | `opening.toml` | the opening: Drip's captions (his words), the asks, the page, its times, Drip's theme, the eye (`[view]`) | `treaty_play::Numbers`; `[view]` is `accord_world::eye::View` |
-| `spigot.toml` | the Garden's instrument: its handle, its pipe's ladder, its window | `treaty_play::spigot::Numbers` |
+| `spigot.toml` | the Garden's instrument: how near Hum comes to it, its pipe, the overtones it calls once every landmark's water is in, how loud and how long | `treaty_play::spigot::Numbers` |
+| `terrain.toml` | the Garden's height: its platforms (the High Terrace and the discs that rise on F), its gaps, the channels from each landmark, and the basin they run into (how long the water takes) | `accord_world::terrain::Terrain` |
+| `combat.toml` | the fight: the kinds of creature, their wind-ups and landings on Drip's beats, the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |
+| `pulse.toml` | the beat: the default tempo (96), its bounds, and how near a beat counts as on it | `accord_world::pulse` |
 | `evening.toml` | the evening's end: the pool, the river, the island, the day's song, dusk and night | `treaty_play::Evening` |
 | `cave.toml` | the second evening: the well, the cave's ground, its pools and pillars | `treaty_play::Cave` |
 | `shell.toml` | the shell, the wheel alone (`--shell`) | `treaty/src/shell.rs` |

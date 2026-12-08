@@ -238,8 +238,7 @@ impl Game {
         self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
         let before = o.phase;
-        let (rung_before, flowing_before, cell_before) =
-            (o.spigot.rung, o.spigot.flowing, o.harmony.cell);
+        let (flowing_before, cell_before) = (o.spigot.flowing, o.harmony.cell);
         let mut asked = Vec::new();
         while self.step < due {
             // the bot plays, and hands still count: a press of a person's or a script's is taken with its
@@ -267,13 +266,6 @@ impl Game {
             self.log.line(&format!(
                 "the chord: {}, at {:.1} s",
                 o.harmony.cell.name(),
-                now as f64 / f64::from(RATE)
-            ));
-        }
-        if o.spigot.rung != rung_before {
-            self.log.line(&format!(
-                "the spigot: rung {} of its ladder, at {:.1} s",
-                o.spigot.rung,
                 now as f64 / f64::from(RATE)
             ));
         }

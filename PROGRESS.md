@@ -3,7 +3,7 @@
 Where the build stands, so a new session can pick it up. "Now" is kept true in a few lines; the log
 under it is short and newest first. The log before 2026-12-07 is in `archive/PROGRESS.md`.
 
-## Now (2026-12-07)
+## Now (2026-12-08)
 
 **Slice B2 is on the black, at B's gate** (`ROADMAP.md`): Tears of the Kingdom's camera and hands,
 Super Mario Sunshine's legs, and a body ready to become a person, on his layout and his heights.
@@ -22,8 +22,18 @@ Super Mario Sunshine's legs, and a body ready to become a person, on his layout 
   caught. Landmark 1 is 12 m, and a test says it needs F (1.17 m to spare, under Dm).
 - **The body ready to be a person** (`content/figure.toml`): every size of Hum's in content; the
   lantern drawn through a pose that turns over, leans and squashes as the moves do.
-- **Takes:** each session on the black keeps his hands (`results/take-*.txt`); `./dev.sh take`
-  plays the newest back here with its frames; L3 marks a moment.
+- **His first take (2026-12-08)** won Landmark 1 at 189 s, then searched for four minutes: the
+  only way on was the spigot's old strokes, a bridge the road meant to retire in C, and nothing in
+  the world pointed to it (the songbook taught him two of its three rungs). Now the spigot lights
+  once every landmark's water is in the basin; Drip points to it and R3 turns the view to it;
+  walking there finds the third. The strokes and their two songbook pages are gone.
+- **Takes:** each session on the black keeps his hands (`results/take-*.txt`), the sticks now
+  exactly (his first take rounded them, and its replay parted from his path before the fight; a
+  test now holds a take made the handheld's way to the same places); `./dev.sh take` plays the
+  newest back here with its frames; L3 marks a moment. A headless run that draws nothing needs no
+  window, so a take replays on the black too.
+- **The band** no longer plays every bar it missed under the Garden at once on coming back up (a
+  strike of 0.68, from slice B).
 - **Measured on the black** (c803107, the whole slice): a frame every 16.74 ms; at most 2.33 ms of
   work a frame on average, 4.23 ms at most; the slowest sound buffer 974 µs of 2,667
   (`results/b2-black-whole-2026-12-07.txt`). The ears: 5.3% rough, none of it from the moves.

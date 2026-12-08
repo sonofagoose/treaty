@@ -56,7 +56,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
     };
     let pipe_level = levels.get(Source::Pipe.id());
-    // its knock, a stroke's or Hum's coming against it, lights it as it sounds
+    // its knock, Hum's coming against it, lights it as it sounds
     let knock_level = levels.get(Source::Knock.id());
     let lit = (0.08
         + 0.55 * near * awake
@@ -89,23 +89,24 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     ] {
         ring(d, at(h), r, brass);
     }
-    // the handle: a wheel on its stem, raised by the lift and brought down by home
-    let lift = 1.5 * o.spigot.handle;
-    let wheel = [f[0], tall + lift, f[2]];
+    // the handle: a wheel on its stem
+    let wheel = [f[0], tall, f[2]];
     ring(d, wheel, 1.6, brass);
     d.line3(lay(at(0.86)), lay(wheel), 0.1, brass);
-    // the groove the strokes cut, and the water once it runs
-    let landing = [m_ground(o)[0], 0.02, m_ground(o)[1]];
-    let groove = o.spigot.groove;
-    if groove > 0.0 {
-        let end = [landing[0], 0.02, landing[2] + 26.0];
-        d.line3(
-            lay(landing),
-            lay(end),
-            0.5 + 0.8 * groove,
-            with(DRIP, 0.12 + 0.35 * groove),
-        );
+    // lit, once every landmark's water is in the basin: it glows with the water's light, at its
+    // spout and round its foot, and holds it steady (it never ticks)
+    if o.spigot.lit() {
+        let water = with(DRIP, 0.95 * dusk.max(0.5));
+        for (h, r) in [(0.0, 0.9), (0.7, 1.7), (0.86, 1.7)] {
+            ring(d, at(h), r * 1.12, water);
+        }
+        ring(d, spout_end, 0.55, water);
+        d.ground_ring([f[0], 0.03, f[2]], 1.5, 0.12, water);
     }
+    // the dry bed down to the pool, which the water runs in once it comes
+    let landing = [m_ground(o)[0], 0.02, m_ground(o)[1]];
+    let end = [landing[0], 0.02, landing[2] + 26.0];
+    d.line3(lay(landing), lay(end), 0.5, with(DRIP, 0.12));
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
     let pool = o.pool();

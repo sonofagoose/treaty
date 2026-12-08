@@ -10,6 +10,7 @@ step_up = 0.45            # a body steps this high without a jump
 [basin]                   # where the channels run: round the spigot's foot
 at = [0.0, -9.0]
 radius = 6.0
+fill_s = 1.5              # a landmark won, its water runs down its channel into the basin in this long
 
 # Landmark 1, the High Terrace, up and to the left: three discs stepping to it, two of them lifts
 # that rise on F (the chord a fifth flatward, L1), and the terrace itself, a mesa 12 m tall. At home

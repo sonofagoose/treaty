@@ -28,7 +28,7 @@ beat, and on Drip's tick it blooms. A player stuck because a beat was missed is 
 **The hands.** The left stick moves; the right stick looks, and stays free while R2 sings: pushed
 left the view turns left, pushed up it looks up, either reversed on the bench as Tears of the
 Kingdom's two options. R3, the right stick pressed, brings the view in behind Hum, or round to face
-the danger Drip points at. B, the bottom face, jumps, and what Hum is doing picks the jump: landing
+what Drip points at. B, the bottom face, jumps, and what Hum is doing picks the jump: landing
 at speed chains a second and a triple, a skid makes a side somersault, the stick spun a spin,
 pulled round from standing a backflip, against a tall wall a kick; let go early, a short hop. A,
 the right face, sprints when held; pressed, it dodges (tried in his hands first; if it fights the
@@ -70,7 +70,8 @@ back, the second evening, the cave under the Garden.
   bar, on the one, with a ring you jump. Never two on one beat. They swell as they wind up; they
   never tick.
 - Drip stays on Hum's head, turns to face the danger landing soonest, takes its colour, and counts
-  its wind-up in its notes.
+  its wind-up in its notes. With no danger he points, in his own colour, at the way on once there
+  is one: the spigot once it lights, then the pool.
 - Dodge on the tick, or jump the ring on its beat, and the pocket opens: the world at 0.4 for a bar,
   the sound warm and muffled, your strikes bright on top. Off the beat a dodge still gets you clear.
 - Each strike plays the next note of the chord's arpeggio. In the creature's own chord it calms

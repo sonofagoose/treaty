@@ -4,9 +4,10 @@
 //! flushes once a second and at the end.
 //!
 //! What goes in: every press and let-go the world took, and what is held kept as the frame held it
-//! (a press that went to the bench comes back as `held`, never as a press); the sticks when they
-//! move; R1 and R2 with the sample the sound thread read them at; every number of the content at
-//! the start and each one changed since (the bench, a reload); and a mark for L3.
+//! (a press that went to the bench comes back as `held`, never as a press); the sticks whenever
+//! they move, exactly as the world took them, so that a replay walks the very same path; R1 and R2
+//! with the sample the sound thread read them at; every number of the content at the start and each
+//! one changed since (the bench, a reload); and a mark for L3.
 
 use std::collections::BTreeMap;
 use std::io::{BufWriter, Write};
@@ -19,9 +20,6 @@ use accord_plat::{Buttons, Input};
 use accord_world::Content;
 
 use crate::script::{Line, write};
-
-/// A stick that moves less than this is not written again.
-const STILL: f32 = 0.002;
 
 pub struct Recorder {
     to: Option<Sender<String>>,
@@ -124,7 +122,8 @@ impl Recorder {
                 self.held.without(button)
             };
         }
-        let moved = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) > STILL;
+        // every change, however small: a stick rounded or held still drifts a replay off his path
+        let moved = |a: [f32; 2], b: [f32; 2]| a != b;
         if moved(input.left, self.stick) {
             self.stick = input.left;
             self.line(step, &Line::Stick(input.left));
@@ -226,6 +225,55 @@ mod tests {
                 assert_eq!(due.marks, 1);
             }
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_take_made_as_the_handheld_makes_it_plays_back_to_the_very_same_places() {
+        use crate::app::{Game, Log};
+        let content = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../content");
+        let dir = std::env::temp_dir().join(format!("treaty-path-take-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("take.txt");
+        let start = || {
+            Game::start(content.clone(), false, false, Log(None))
+                .map_err(|e| e.1)
+                .unwrap()
+        };
+        let place = |g: &Game| g.opening.as_deref().map(|o| [o.body.x, o.body.y, o.body.z]);
+        // live, as on the handheld: its frames at 59.73 a second against the world's 60, so now
+        // and then a frame takes no step, or two; both sticks wander, never quite still
+        let (mut live, _voice) = start();
+        live.record = Some(Recorder::create(&path, &[]).unwrap());
+        let mut places = BTreeMap::new();
+        let frame = f64::from(accord_world::RATE) / 59.73;
+        for f in 0..1500u64 {
+            let w = f as f32 * 0.05;
+            let input = Input {
+                left: [0.55 + 0.013 * w.sin(), -0.75 + 0.0011 * (3.1 * w).cos()],
+                right: [0.3 * (0.7 * w).sin(), 0.0],
+                ..Input::default()
+            };
+            live.frame(&input, (f as f64 * frame) as u64, false);
+            if let Some(p) = place(&live) {
+                places.insert(live.step, p);
+            }
+        }
+        live.record = None;
+        // played back as --hands plays it: a step a frame
+        let (mut back, _voice) = start();
+        let mut s = Script::load(&path).unwrap();
+        let step = u64::from(accord_world::STEP);
+        let mut checked = 0;
+        for f in 0..1400u64 {
+            let due = s.due(f);
+            back.frame(&due.input, f * step, s.kernel());
+            if let (Some(p), Some(want)) = (place(&back), places.get(&back.step)) {
+                assert_eq!(p, *want, "parted at step {}", back.step);
+                checked += 1;
+            }
+        }
+        assert!(checked > 1300, "{checked}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

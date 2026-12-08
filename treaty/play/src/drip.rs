@@ -1,7 +1,7 @@
 //! Drip: when he sings with Hum, when he ticks, where he is. He is the only metronome there is:
 //! nothing else in the play ticks.
 
-use sonido_theory::{Degree, Key, Note, Role, Voicing};
+use sonido_theory::{Key, Note, Role, Voicing};
 
 use crate::{Phase, Play, Sound, secs};
 
@@ -21,18 +21,28 @@ impl Play {
         self.drip_singing = false;
     }
 
-    /// Whether Drip is awake to tick. He sleeps while things are simple: in the Garden he wakes at
-    /// the spigot while its handle is worked away from home, ticking the beat a stroke comes home
-    /// on, and while he sings with Hum. Everywhere else he sleeps.
+    /// Whether Drip is awake to tick. He sleeps while things are simple: in the Garden he wakes to
+    /// count a danger in, and while he sings with Hum. Everywhere else he sleeps.
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
-        if self.phase != Phase::Garden {
-            return false;
+        self.phase == Phase::Garden && (self.drip_singing || self.combat.engaged(self.hum_at()))
+    }
+
+    /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
+    /// spigot once it is lit; the pool once the water runs to it. None before, and none after.
+    #[must_use]
+    pub fn beckons(&self) -> Option<[f32; 3]> {
+        if self.phase != Phase::Garden || self.second {
+            return None;
         }
-        let away = Key::C.chord_degree(self.harmony.cell) != Some(Degree::Tonic);
-        (self.near_spigot() && away && !self.spigot.flowing)
-            || self.drip_singing
-            || self.combat.engaged(self.hum_at())
+        if self.spigot.flowing {
+            let p = self.pool();
+            Some([p[0], 0.0, p[1]])
+        } else if self.spigot.lit() {
+            Some(self.foot())
+        } else {
+            None
+        }
     }
 
     /// The note Drip ticks on beat `k` while he counts a danger in: its chord's root as it begins
@@ -167,7 +177,7 @@ mod tests {
     use accord_world::pulse::Clock;
 
     #[test]
-    fn at_the_spigot_away_from_home_drip_ticks_every_beat_and_sleeps_at_home() {
+    fn with_nothing_to_count_in_drip_sleeps_in_the_garden_whatever_the_chord() {
         let ticks = |cell: sonido_theory::Cell, metres_off: f32| {
             let mut o = play();
             o.phase = Phase::Garden;
@@ -183,33 +193,34 @@ mod tests {
                 o.step(&Hands::default(), now, &mut out);
                 now += 800;
             }
-            let (from, to) = (6 * o.clock.beat(), 18 * o.clock.beat());
-            let ticks: Vec<u64> = out
-                .iter()
-                .filter_map(|s| match s {
-                    Sound::DripTick { at, .. } if *at >= from && *at < to => Some(*at),
-                    _ => None,
-                })
-                .collect();
-            // never two on one beat, and every one on a beat
-            assert!(ticks.iter().all(|at| at % o.clock.beat() == 0), "{ticks:?}");
-            ticks.len()
+            out.iter()
+                .filter(|s| matches!(s, Sound::DripTick { .. }))
+                .count()
         };
-        assert_eq!(
-            ticks(sonido_theory::Cell::major(1), 2.0),
-            12,
-            "the lean at the spigot: every beat"
-        );
-        assert_eq!(
-            ticks(sonido_theory::Cell::major(11), 2.0),
-            12,
-            "the lift at the spigot: every beat"
-        );
-        assert_eq!(ticks(sonido_theory::Cell::major(0), 2.0), 0, "home: asleep");
+        for cell in [
+            sonido_theory::Cell::major(1),
+            sonido_theory::Cell::major(11),
+            sonido_theory::Cell::major(0),
+        ] {
+            assert_eq!(ticks(cell, 2.0), 0, "{cell:?} by the spigot: asleep");
+        }
         assert_eq!(
             ticks(sonido_theory::Cell::major(1), 40.0),
             0,
-            "away from the spigot: asleep"
+            "away: asleep"
         );
+    }
+
+    #[test]
+    fn drip_points_to_the_spigot_once_it_is_lit_and_then_to_the_pool() {
+        let mut o = play();
+        o.phase = Phase::Garden;
+        o.stand = 1.0;
+        assert_eq!(o.beckons(), None, "nothing to show yet");
+        o.spigot.lit_since = Some(0);
+        assert_eq!(o.beckons(), Some(o.foot()));
+        o.spigot.flowing = true;
+        let p = o.pool();
+        assert_eq!(o.beckons(), Some([p[0], 0.0, p[1]]));
     }
 }

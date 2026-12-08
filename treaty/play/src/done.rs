@@ -39,7 +39,6 @@ pub enum Page {
     Call,
     Hum,
     Chords,
-    Stroke,
     Third,
     Jump,
     Run,
@@ -51,12 +50,11 @@ pub enum Page {
 }
 
 /// Every page, in the book's order.
-pub const PAGES: [Page; 13] = [
+pub const PAGES: [Page; 12] = [
     Page::Walk,
     Page::Call,
     Page::Hum,
     Page::Chords,
-    Page::Stroke,
     Page::Third,
     Page::Jump,
     Page::Run,
@@ -76,8 +74,7 @@ impl Page {
             Page::Call => "the call, and a bar of them on Drip's beat",
             Page::Hum => "hum: hold R2, in on Drip's beat, and he sings with you",
             Page::Chords => "the lift and the lean",
-            Page::Stroke => "a stroke of the handle: lift, then home on the beat",
-            Page::Third => "the last stroke: lean, hum in on a drop, and come home",
+            Page::Third => "the spigot lit: every landmark's water is in, so go to it",
             Page::Jump => "the jump",
             Page::Run => "the run",
             Page::Under => "under, and back",
@@ -98,7 +95,6 @@ pub fn learned(o: &Play, p: Page) -> bool {
         Page::Call => o.done.calls > 0,
         Page::Hum => past(Phase::Humming),
         Page::Chords => o.done.chords > 0,
-        Page::Stroke => o.spigot.rung >= 1,
         Page::Third => o.spigot.flowing,
         Page::Jump => o.done.jumps > 0,
         Page::Run => o.done.runs > 0,
@@ -126,12 +122,11 @@ pub fn needed(o: &Play) -> Option<Page> {
         Phase::AskHum | Phase::Humming => Some(Page::Hum),
         Phase::Garden if !o.second => Some(if o.spigot.flowing {
             Page::Pool
-        } else if o.spigot.rung + 1 >= o.spigot.n.ladder.len() {
+        } else if o.spigot.lit() {
             Page::Third
-        } else if o.done.chords == 0 {
-            Page::Chords
         } else {
-            Page::Stroke
+            // the landmark first: its steps rise on the lift
+            Page::Chords
         }),
         Phase::Garden if o.cave_since == 0 => Some(Page::Well),
         Phase::Cave => Some(Page::Cave),

@@ -55,15 +55,9 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             h = landmark_one(o, now).unwrap_or_default();
         }
         Phase::Garden => {
-            // work the pipe on the beat: amens (lift, then home on a beat) up its ladder, then the
-            // last stroke: lean, hum, step home, let go on the one; then follow the water
-            let (k, _) = o.clock.nearest(now);
-            let on = beat_near(o);
+            // by the spigot again once the landmark is won: it lights when the water is in, and
+            // there the third is found; then follow the water
             let s = &o.spigot;
-            let cell = o.harmony.cell;
-            let c = sonido_theory::Cell::major(0);
-            let fsub = sonido_theory::Cell::major(11);
-            let g = sonido_theory::Cell::major(1);
             if s.flowing {
                 // let the hum go once the water comes; turn the view round to the water with the
                 // right stick, then walk to the pool
@@ -81,27 +75,6 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
                     h.stick = steer(o, o.pool(), 0.6);
                     h.call = step.is_multiple_of(180);
                 }
-            } else if s.rung + 1 < s.n.ladder.len() {
-                if on && cell == c && k % 2 == 0 {
-                    h.flat = true;
-                } else if on && cell == fsub && k % 2 == 1 {
-                    h.sharp = true;
-                }
-            } else if !o.humming {
-                if on && cell == c && k % 4 == 1 {
-                    h.sharp = true;
-                } else if cell == g && on {
-                    // come in on a drop, and Drip sings with him
-                    h.hum_down = true;
-                } else if cell == fsub && on {
-                    h.sharp = true;
-                }
-            } else if cell == g {
-                if on && k % 4 == 3 {
-                    h.flat = true;
-                }
-            } else if cell == c && on && k % 4 == 0 {
-                h.hum_up = true;
             }
         }
         Phase::Cave => {

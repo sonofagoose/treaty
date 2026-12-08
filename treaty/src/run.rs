@@ -257,28 +257,34 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
 }
 
 pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
-    let config = Config {
-        headless: true,
-        ..Config::default()
-    };
-    let plat = match Plat::open(&config, Box::new(|_, _| {})) {
-        Ok(p) => p,
-        Err(e) => {
-            game.log
-                .line(&format!("could not open the machine headless: {e}"));
-            return 1;
+    // the light only when something is drawn: a run for its log and its sound needs no window, so
+    // it runs anywhere, the handheld too (whose drivers open none offscreen)
+    let mut light = None;
+    if a.dump.is_some() || a.book.is_some() {
+        let config = Config {
+            headless: true,
+            ..Config::default()
+        };
+        let plat = match Plat::open(&config, Box::new(|_, _| {})) {
+            Ok(p) => p,
+            Err(e) => {
+                game.log
+                    .line(&format!("could not open the machine headless: {e}"));
+                return 1;
+            }
+        };
+        for line in plat.said.clone() {
+            game.log.line(&line);
         }
-    };
-    for line in plat.said.clone() {
-        game.log.line(&line);
+        let draw = match Draw::new(plat.gl(), plat.size()) {
+            Ok(d) => d,
+            Err(e) => {
+                game.log.line(&format!("the light: {e}"));
+                return 1;
+            }
+        };
+        light = Some((plat, draw));
     }
-    let mut draw = match Draw::new(plat.gl(), plat.size()) {
-        Ok(d) => d,
-        Err(e) => {
-            game.log.line(&format!("the light: {e}"));
-            return 1;
-        }
-    };
     let mut script = match &a.hands {
         Some(p) => match script::Script::load(p) {
             Ok(s) => s,
@@ -337,18 +343,20 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
             }
             done += n as u64;
         }
-        game.draw(&mut draw, now + u64::from(STEP), &levels);
+        if let Some((_, draw)) = light.as_mut() {
+            game.draw(draw, now + u64::from(STEP), &levels);
+        }
         game.control.tidy();
-        if let Some(dir) = &a.dump
+        if let (Some(dir), Some((_, draw))) = (&a.dump, light.as_ref())
             && step % a.dump_every.max(1) == 0
         {
             let path = dir.join(format!("frame-{step:05}.png"));
-            if let Err(e) = files::write_png(&path, &draw) {
+            if let Err(e) = files::write_png(&path, draw) {
                 game.log.line(&format!("{}: {e}", path.display()));
             }
         }
     }
-    if let Some(dir) = &a.book {
+    if let (Some(dir), Some((_, draw))) = (&a.book, light.as_mut()) {
         // every page of the songbook, learned, asked and named, over the world as the run left it
         let _ = std::fs::create_dir_all(dir);
         let Some(o) = game.opening.as_deref() else {
@@ -364,13 +372,13 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
                 draw.keep = 0.0;
                 draw.begin();
                 draw.dim = 0.06;
-                draw::scene(o, &mut draw, frames * u64::from(STEP), &levels, false);
+                draw::scene(o, draw, frames * u64::from(STEP), &levels, false);
                 draw.dim = 1.0;
                 draw.set_camera(None);
-                draw::leaf(&mut draw, o, l, 1.3, names, Some(whole));
+                draw::leaf(draw, o, l, 1.3, names, Some(whole));
                 draw.end();
                 let path = dir.join(format!("book-{k:02}-{}-{how}.png", book::file_name(l)));
-                if let Err(e) = files::write_png(&path, &draw) {
+                if let Err(e) = files::write_png(&path, draw) {
                     game.log.line(&format!("{}: {e}", path.display()));
                 }
             }
@@ -392,6 +400,11 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
             ));
         }
     }
-    game.log.line(&format!("ran {frames} steps headless"));
+    // where Hum ended, exactly: two runs of one take, here and on the handheld, agree or do not
+    let ended = game.opening.as_deref().map_or(String::new(), |o| {
+        format!("; Hum ended at {} {} {}", o.body.x, o.body.y, o.body.z)
+    });
+    game.log
+        .line(&format!("ran {frames} steps headless{ended}"));
     0
 }

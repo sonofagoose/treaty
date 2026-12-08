@@ -24,9 +24,9 @@ Super Mario Sunshine's legs, and a body ready to become a person, on his layout 
   lantern drawn through a pose that turns over, leans and squashes as the moves do.
 - **Takes:** each session on the black keeps his hands (`results/take-*.txt`); `./dev.sh take`
   plays the newest back here with its frames; L3 marks a moment.
-- **Measured on the black:** a frame every 16.74 ms; at most 2.31 ms of work a frame on average;
-  the slowest sound buffer 1,053 µs (`results/b2-black-jumps-2026-12-07.txt`). The ears: 5.3%
-  rough, none of it from the moves.
+- **Measured on the black** (c803107, the whole slice): a frame every 16.74 ms; at most 2.33 ms of
+  work a frame on average, 4.23 ms at most; the slowest sound buffer 974 µs of 2,667
+  (`results/b2-black-whole-2026-12-07.txt`). The ears: 5.3% rough, none of it from the moves.
 - **His, at the gate:** the camera (no swing, the trail, R3, the dial's top, 6.5 m back); the legs
   (the start, the turns, the skid, the chain's window, the catch); the terrace at 12 m; how the
   moves sound; and B's own (the dodge on A, F's lift, the pocket, the hum on the beat).

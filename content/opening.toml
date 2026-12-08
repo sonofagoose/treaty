@@ -46,6 +46,15 @@ gain = 0.035
 one_gain = 0.05
 ring = 0.18
 
+[moves]                   # Hum's moves sounded, each a note of the chord under him (treaty_play::moves)
+jump_gain = 0.022          # a jump: its row's note (the chain climbs the chord), this loud, under the
+jump_ring = 0.18           # music rather than on it, ringing this long (seconds)
+kick_gain = 0.04           # a wall kick: the fifth struck on a bar, the wall's voice
+skid_gain = 0.03           # a skid: the root two octaves down, brushed on a skin
+catch_gain = 0.025         # a catch (the fifth) and a climb (the octave), soft
+bloom_gain = 1.5           # on Drip's tick a move blooms: this much louder, ringing this much
+bloom_ring = 1.6           # longer, never higher
+
 [view]                    # the eye behind Hum, as Tears of the Kingdom's camera and Gameguy's (accord_world::eye)
 back = 6.5                 # the walking view, the dial's middle, Gameguy's at cam_zoom 1.0 (held): the eye
 up = 1.95                  # this far behind and this high over the ground Hum stands on,

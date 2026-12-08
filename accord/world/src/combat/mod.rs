@@ -20,7 +20,7 @@ mod round_up;
 #[cfg(test)]
 mod tests;
 
-pub use clash::arpeggio;
+pub use crate::harmony::arpeggio;
 pub use creature::{Creature, Kind, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 

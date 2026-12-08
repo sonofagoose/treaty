@@ -140,6 +140,8 @@ pub enum Source {
     Landing = 90,
     /// A knock: a stroke of the handle out of time, or Hum coming against a solid.
     Knock = 91,
+    /// Hum's moves: a jump, a kick, a skid, a catch, a climb.
+    Move = 92,
     /// The cave's ground.
     Ground = 94,
     /// A creature: its swell and its landing.

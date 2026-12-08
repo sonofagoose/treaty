@@ -1,7 +1,5 @@
 //! Where the fight touches Hum: a landing met by a dodge or a blow, and a strike.
 
-use sonido_theory::{Cell, Key, Note, Role, Voicing};
-
 use super::motion::{flat, near};
 use super::{Combat, Out, State, Turn};
 
@@ -142,7 +140,7 @@ impl Combat {
             s.cooldown
         };
         self.strike_ready = t.now + (gap * crate::RATE as f32) as u64;
-        let note = arpeggio(t.cell, t.third)[self.arp % 4];
+        let note = crate::harmony::arpeggio(t.cell, t.third)[self.arp % 4];
         self.arp += 1;
         let (_, off) = t.clock.nearest(t.now);
         let on_tick = off <= t.window;
@@ -183,26 +181,5 @@ impl Combat {
             in_chord,
             on_tick,
         });
-    }
-}
-
-/// The chord's arpeggio under `cell`: root, third, fifth, octave once the third is found; before,
-/// root, fifth, octave, and the fifth over it.
-#[must_use]
-pub fn arpeggio(cell: Cell, third: bool) -> [Note; 4] {
-    let chord = Key::C.chord_on(cell);
-    let root = chord.root;
-    let members = chord.plain(Voicing::TRIAD);
-    let of = |role: Role| {
-        members
-            .iter()
-            .find(|&(_, r)| r == role)
-            .map_or(root, |(n, _)| n)
-    };
-    let fifth = of(Role::Fifth);
-    if third {
-        [root, of(Role::Third), fifth, root.up(Note::OCTAVE)]
-    } else {
-        [root, fifth, root.up(Note::OCTAVE), fifth.up(Note::OCTAVE)]
     }
 }

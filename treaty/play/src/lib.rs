@@ -36,8 +36,10 @@ mod hands;
 mod hum;
 #[cfg(test)]
 mod landmarks;
+pub mod moves;
 pub mod numbers;
 pub mod opening;
+mod setup;
 mod singing;
 mod sound;
 pub mod spigot;
@@ -54,7 +56,7 @@ pub use sound::{ANSWERS, Sound, Source};
 use accord_world::body::{Body, Moved, Moves};
 use accord_world::combat::Combat;
 use accord_world::eye::Follow;
-use accord_world::figure::Figure;
+use accord_world::figure::{Figure, Pose, Poser};
 use accord_world::harmony::Harmony;
 use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
 use accord_world::steer::Steer;
@@ -119,8 +121,10 @@ pub struct Play {
     pub moves: Moves,
     /// What happened to his body this step, for the sounds and the light.
     pub moved: Vec<Moved>,
-    /// Hum's sizes and what he is made of for the light.
+    /// Hum's sizes and what he is made of for the light, and how he stands now as his moves show.
     pub figure: Figure,
+    poser: Poser,
+    pub pose: Pose,
     /// The left stick's frame: the view's bearing it is read in, held while it holds its way.
     pub steer: Steer,
     pub body: Body,
@@ -228,115 +232,6 @@ fn samples(s: f32) -> u64 {
 use accord_world::ease;
 
 impl Play {
-    /// The play from content, its first sample `now`: every part read, or the first that does not
-    /// read named.
-    pub fn from_content(c: &Content, now: u64) -> Result<Play, String> {
-        let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
-        let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
-        let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
-        let harmony = Harmony::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
-        let spigot =
-            Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
-        let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
-        let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
-        let terrain = Terrain::from_content(c).map_err(|e| format!("the terrain: {e}"))?;
-        let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
-        let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
-        let day = Note::C;
-        Ok(Play {
-            n,
-            moves,
-            moved: Vec::new(),
-            figure,
-            steer: Steer::default(),
-            body: Body::default(),
-            phase: Phase::Dark,
-            since: now,
-            clock: Clock::new(pulse.default_bpm, now),
-            pulse,
-            now,
-            drops: Vec::new(),
-            next_drop: 0,
-            next_theme: 0,
-            stand: 0.0,
-            count: 0,
-            last_beat: None,
-            hum_since: 0,
-            hum_bar_from: None,
-            drip_singing: false,
-            joined_at: 0,
-            said_inside: false,
-            close_from: [0.0; 2],
-            humming: false,
-            caption: None,
-            prompt: None,
-            rings: Vec::new(),
-            follow: Follow::default(),
-            drip_awake: false,
-            drip_next: 0,
-            drip_ticked: 0,
-            drip_fall: None,
-            day,
-            harmony,
-            spigot,
-            evening,
-            dusk_since: None,
-            cave,
-            yesterday: Yesterday::default(),
-            cave_since: 0,
-            second: false,
-            done: Done::default(),
-            touching: false,
-            descend_from: [0.0; 2],
-            wheel_since: None,
-            pointing: None,
-            day_chords: Vec::new(),
-            river_from: [0.0, 0.0],
-            song_from: 0,
-            terrain,
-            combat,
-            feel: TimeFeel::still(),
-            hit_at: 0,
-            dodged: None,
-            struck: None,
-            drip_wobble: false,
-            told: Vec::new(),
-        })
-    }
-
-    /// New content while the game runs: every part's numbers again, its state kept. A part whose
-    /// numbers do not read keeps its old ones.
-    pub fn renew(&mut self, c: &Content) {
-        if let Ok(p) = PulseNumbers::from_content(c) {
-            // the bench changed the tempo: the beat keeps its place and goes on at the new one
-            if p.default_bpm != self.pulse.default_bpm {
-                self.clock.retime(self.now, p.default_bpm);
-            }
-            self.pulse = p;
-        }
-        if let Ok(n) = Numbers::from_content(c) {
-            self.n = n;
-        }
-        if let Ok(m) = Moves::from_content(c) {
-            self.moves = m;
-        }
-        if let Ok(f) = Figure::from_content(c) {
-            self.figure = f;
-        }
-        self.harmony.renew(c);
-        if let Ok(sn) = spigot::Numbers::from_content(c) {
-            self.spigot.n = sn;
-        }
-        if let Ok(ev) = Evening::from_content(c) {
-            self.evening = ev;
-        }
-        if let Ok(cv) = Cave::from_content(c) {
-            self.cave = cv;
-        }
-        self.terrain.renew(c);
-        self.combat.renew(c);
-    }
-
     /// The note a call strikes: the chord's root in the Garden, the day's note before it.
     pub fn call_root(&self) -> Note {
         if matches!(self.phase, Phase::Garden) {
@@ -405,6 +300,7 @@ impl Play {
     /// One step, `now` being its first sample. Each part takes its turn in this order.
     pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         self.now = now;
+        self.moved.clear();
         let t = secs(now.saturating_sub(self.since));
         // the hands: a call rings whenever Hum is awake; a hum is his own
         self.take_hands(hands, now, out);
@@ -451,6 +347,16 @@ impl Play {
             }
             _ => self.opening_beats(t, now, out),
         }
+        // how he stands, as his moves show
+        let gravity = self.moves.air.gravity * self.harmony.feel().pull;
+        self.pose = self.poser.step(
+            &self.figure.pose,
+            &self.body,
+            &self.moves,
+            &self.moved,
+            gravity,
+            self.figure.middle,
+        );
     }
 
     /// The root of where Hum stands, in the octave under the day's note: the day's own note above

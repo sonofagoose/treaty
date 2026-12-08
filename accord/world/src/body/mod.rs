@@ -14,6 +14,12 @@ mod run;
 #[cfg(test)]
 mod tests;
 
+/// The moves the tests run on, for tests outside the body.
+#[cfg(test)]
+pub(crate) fn tests_moves() -> Moves {
+    tests::moves()
+}
+
 pub use fall::{Catch, Fall, Ledge};
 pub use jump::{Air, Context, Facing, Flip, Jump, When};
 pub use run::{Run, Skid};

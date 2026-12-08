@@ -197,9 +197,10 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             q[2] + (q[1] - 0.25) * a.sin(),
         ]
     };
+    // as his moves show, shaken by a blow
     let pose = Pose {
         feet: [bx, by, bz],
-        face: o.body.face,
+        ..o.pose
     };
     hum::figure(d, &o.figure, &pose, 0.05, hc, &lay);
     // his shadow ring on whatever is under him

@@ -73,6 +73,7 @@ pub struct Numbers {
     pub time: Time,
     pub theme: Theme,
     pub view: View,
+    pub moves: crate::moves::MoveSounds,
 }
 
 impl Numbers {

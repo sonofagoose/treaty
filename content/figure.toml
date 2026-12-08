@@ -26,3 +26,14 @@ turn = 0.4
 [nose]                    # the way he faces: a line out of him at this height, this long
 at = 0.5
 length = 0.7
+
+[pose]                    # how his moves show on him (accord_world::figure::Moving)
+land_squash = 0.85        # landing he squashes to this part of his height (Gameguy's 0.85),
+land_full = 15.0          # in full at this many metres a second of fall, less for less,
+land_spring_s = 0.25      # springing back over this long with no bounce (Gameguy's)
+rise_stretch = 1.07       # leaving the ground he stretches to this part
+turn_lean = 0.006         # he leans into a turn by this much of its pull (Gameguy's),
+lean_most = 0.2           # at most this (radians),
+lean_ease = 0.15          # eased this part each step;
+skid_lean = 0.35          # back this far in a skid,
+hang_tilt = 0.25          # in toward the wall this far hanging

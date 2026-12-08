@@ -23,7 +23,6 @@ impl Play {
             feel,
             jump_held: hands.jump_held && !down,
         };
-        self.moved.clear();
         // B: the jump what he is doing picks (accord_world::body, jump.rs)
         if hands.jump && !down && self.body.jump(&self.moves, &motion, &mut self.moved) {
             self.done.jumps += 1;
@@ -151,6 +150,8 @@ impl Play {
             }
             None => {}
         }
+        // what his body did, sounded: each move a note of the chord under him
+        self.sound_moves(now, out);
     }
 
     /// The height of what is under Hum's feet: the platform or the ground beneath him in the Garden,

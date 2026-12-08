@@ -5,7 +5,7 @@
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
 
 use serde::Deserialize;
-use sonido_theory::{Cell, Chord, Degree, Key, Note, Voicing};
+use sonido_theory::{Cell, Chord, Degree, Key, Note, Role, Voicing};
 
 use crate::body::Feel;
 use crate::content::Content;
@@ -298,6 +298,27 @@ impl Harmony {
                 ring: 0.0,
             });
         }
+    }
+}
+
+/// The chord's arpeggio under `cell`: root, third, fifth, octave once the third is found; before,
+/// root, fifth, octave, and the fifth over it.
+#[must_use]
+pub fn arpeggio(cell: Cell, third: bool) -> [Note; 4] {
+    let chord = Key::C.chord_on(cell);
+    let root = chord.root;
+    let members = chord.plain(Voicing::TRIAD);
+    let of = |role: Role| {
+        members
+            .iter()
+            .find(|&(_, r)| r == role)
+            .map_or(root, |(n, _)| n)
+    };
+    let fifth = of(Role::Fifth);
+    if third {
+        [root, of(Role::Third), fifth, root.up(Note::OCTAVE)]
+    } else {
+        [root, fifth, root.up(Note::OCTAVE), fifth.up(Note::OCTAVE)]
     }
 }
 

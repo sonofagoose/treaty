@@ -12,6 +12,7 @@ mod book;
 mod draw;
 mod files;
 mod input;
+mod record;
 mod run;
 mod script;
 mod shell;
@@ -38,13 +39,15 @@ pub struct Args {
     pub hands: Option<PathBuf>,
     pub content: Option<PathBuf>,
     pub log: Option<PathBuf>,
+    /// Keep a take of the hands in this file (`record.rs`), to play back with `--hands`.
+    pub record: Option<PathBuf>,
     pub shell: bool,
     pub bot: bool,
     /// Draw every page of the songbook into this folder, and stop.
     pub book: Option<PathBuf>,
 }
 
-const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE] [--book DIR]";
+const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE] [--record FILE] [--book DIR]";
 
 fn args() -> Result<Args, String> {
     let mut a = Args {
@@ -57,6 +60,7 @@ fn args() -> Result<Args, String> {
         hands: None,
         content: None,
         log: None,
+        record: None,
         shell: false,
         bot: false,
         book: None,
@@ -90,6 +94,7 @@ fn args() -> Result<Args, String> {
             "--hands" => a.hands = Some(value("--hands")?.into()),
             "--content" => a.content = Some(value("--content")?.into()),
             "--log" => a.log = Some(value("--log")?.into()),
+            "--record" => a.record = Some(value("--record")?.into()),
             _ => return Err(format!("not a flag: {arg}\n{USAGE}")),
         }
     }
@@ -162,7 +167,7 @@ fn main() {
         }
     };
     let (control, voice) = engine(RATE, palette.clone());
-    let game = Game {
+    let mut game = Game {
         opening,
         step: 0,
         pending: Hands::default(),
@@ -182,7 +187,24 @@ fn main() {
         speaker: true,
         both_seen: false,
         log,
+        record: None,
     };
+    if let Some(path) = &a.record {
+        let build = std::fs::read_to_string("build.txt").unwrap_or_else(|_| "unknown".into());
+        let bpm = game.opening.as_ref().map_or(0, |o| o.clock.bpm());
+        let header = [
+            "a take of Treaty's hands, by the world's step: play it back with --hands".to_string(),
+            format!("build {}, {bpm} a minute", build.trim()),
+        ];
+        match record::Recorder::create(path, &header) {
+            Ok(mut r) => {
+                r.content(0, &game.content);
+                game.record = Some(r);
+                game.log.line(&format!("the take: {}", path.display()));
+            }
+            Err(e) => game.log.line(&format!("no take kept: {e}")),
+        }
+    }
     let code = if a.headless {
         run::headless(&a, game, voice)
     } else {

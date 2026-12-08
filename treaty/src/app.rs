@@ -60,6 +60,8 @@ pub struct Game {
     /// Start and Select were held together: their letting go opens nothing.
     pub both_seen: bool,
     pub log: Log,
+    /// The take of this session's hands, if one is being kept.
+    pub record: Option<crate::record::Recorder>,
 }
 
 impl Game {
@@ -83,6 +85,31 @@ impl Game {
         if let Some(o) = self.opening.as_mut() {
             o.renew(content);
         }
+        if let Some(r) = self.record.as_mut() {
+            r.content(self.step, content);
+        }
+    }
+
+    /// R1 or R2 as the sound thread read it, `at` in the world's samples: the play judges it by that
+    /// sample, not by the step that takes it.
+    pub fn kernel_edge(&mut self, b: Buttons, down: bool, at: u64) {
+        if let Some(r) = self.record.as_mut() {
+            r.stamped(self.step, b, down, at);
+        }
+        let p = &mut self.pending;
+        if b == Buttons::R1 && down {
+            p.call = true;
+            p.call_at = p.call_at.or(Some(at));
+        }
+        if b == Buttons::R2 && down {
+            p.hum_down = true;
+            p.hum_at = p.hum_at.or(Some(at));
+        }
+        p.hum_up |= b == Buttons::R2 && !down;
+        if b == Buttons::R2 {
+            p.hum_held = down;
+        }
+        p.sounded = true;
     }
 
     /// The root and the day, for the hands' own sounds.
@@ -266,6 +293,20 @@ impl Game {
                 Turned::Nothing => {}
             }
         } else if self.opening.is_some() {
+            if let Some(r) = self.record.as_mut() {
+                r.input(self.step, input, kernel);
+            }
+            if input.pressed.has(Buttons::L3) {
+                // a moment he asked to be looked at: in the log, and in the take
+                if let Some(r) = self.record.as_mut() {
+                    r.mark(self.step);
+                }
+                self.log.line(&format!(
+                    "a mark, at step {} ({:.1} s)",
+                    self.step,
+                    self.step as f64 * f64::from(STEP) / f64::from(RATE)
+                ));
+            }
             let dodge_on = self
                 .opening
                 .as_deref()

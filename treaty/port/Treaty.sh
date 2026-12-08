@@ -1,7 +1,8 @@
 #!/bin/bash
 # Treaty: the game on Accord (EmulationStation "Ports" launcher), beside Gameguy, the Zig game.
-# Session logs go to treaty/results/ next to this script. Anything after the script's name is passed
-# to the game, e.g. --frames 600 to stop by itself for a measurement.
+# Session logs go to treaty/results/ next to this script, each with a take of the hands (take-*.txt,
+# the newest 20 kept) that ./dev.sh take brings home and plays back. Anything after the script's
+# name is passed to the game, e.g. --frames 600 to stop by itself for a measurement.
 
 if [ -r /opt/inttools/gamecontrollerdb.txt ]; then
   export SDL_GAMECONTROLLERCONFIG_FILE="${SDL_GAMECONTROLLERCONFIG_FILE:-/opt/inttools/gamecontrollerdb.txt}"
@@ -56,7 +57,9 @@ sudo -n prlimit --pid $$ --rtprio=40:40 > /dev/null 2>&1
   echo "priority: nice $(nice), real-time limit $(ulimit -r); storage interrupts on core(s) $(for i in $SDIRQS; do cat /proc/irq/$i/smp_affinity_list; done | sort -u | tr '\n' ' '); run with: ${PIN:-no pinning}"
   echo "build: $(cat build.txt 2>/dev/null)"
 } > "results/console-$STAMP.log"
-$PIN ./treaty-aarch64 --log "results/treaty-$STAMP.txt" "$@" >> "results/console-$STAMP.log" 2>&1
+# the newest 19 takes stay, and this session's makes 20
+ls -1t results/take-*.txt 2>/dev/null | tail -n +20 | xargs -r rm -f
+$PIN ./treaty-aarch64 --log "results/treaty-$STAMP.txt" --record "results/take-$STAMP.txt" "$@" >> "results/console-$STAMP.log" 2>&1
 echo "exit code $?" >> "results/console-$STAMP.log"
 
 for i in $SDIRQS; do echo 0-3 | sudo -n tee "/proc/irq/$i/smp_affinity_list" > /dev/null 2>&1; done

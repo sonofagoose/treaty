@@ -7,6 +7,8 @@
 #   ./dev.sh push   cross-build for the handheld and send it, with content/, to the unit (UNIT=134)
 #   ./dev.sh live   send content/ to the unit, where the running game takes it up without a restart
 #   ./dev.sh pull   bring home what he set by hand on the bench (content/hand.toml), and say what changed
+#   ./dev.sh take   bring home his newest take from the unit and play it back headless: log, frames and
+#                   WAV in target/take/ (EVERY=K frames apart; the take's marks, L3, are in the log)
 #   ./dev.sh test   the unit tests
 # push, live and pull touch the handheld: only the session that orchestrates runs them.
 set -euo pipefail
@@ -74,6 +76,21 @@ case "${1:-}" in
     else
       echo "   nothing set by hand on unit $UNIT yet"
     fi
+    ;;
+  take)
+    F=$("$HOST" ssh "$UNIT" "ls -1t $ON/results/take-*.txt 2>/dev/null | head -1" | tr -d '\r')
+    if [ -z "$F" ]; then echo "   no take on unit $UNIT yet"; exit 1; fi
+    "$HOST" pull "$UNIT" "$F" results/
+    T="results/$(basename "$F")"
+    chmod 644 "$T"
+    cargo build --release -q -p treaty
+    rm -rf target/take && mkdir -p target/take && cp -r content target/take/content
+    rm -f target/take/content/hand.toml
+    SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless --hands "$T" \
+      --content target/take/content --dump target/take/frames --dump-every "${EVERY:-6}" \
+      --wav target/take/take.wav --log target/take/log.txt > /dev/null 2>&1 || true
+    grep -E 'mark|the opening:|landmark|ran ' target/take/log.txt || true
+    echo "   $T played back: target/take/ (log.txt, frames/, take.wav)"
     ;;
   test)
     cargo test --workspace

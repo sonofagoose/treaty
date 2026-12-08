@@ -193,10 +193,13 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
             break;
         }
         if let Some(s) = script.as_mut() {
-            let scripted = s.input(frame);
-            input.held |= scripted.held;
-            input.pressed |= scripted.pressed;
-            input.released |= scripted.released;
+            let due = s.due(frame);
+            input.held |= due.input.held;
+            input.pressed |= due.input.pressed;
+            input.released |= due.input.released;
+            for (b, down, at) in due.stamped {
+                game.kernel_edge(b, down, at);
+            }
         }
         let now = plat.samples_played();
         while let Ok(s) = edges_rx.pop() {
@@ -204,23 +207,9 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
                 continue;
             }
             if game.opening.is_some() {
-                let b = Buttons(s.button);
                 // the sample the press was read at, in the world's time: it is judged by that
                 let at = s.sample.saturating_sub(game.paused_total);
-                let p = &mut game.pending;
-                if b == Buttons::R1 && s.down {
-                    p.call = true;
-                    p.call_at = p.call_at.or(Some(at));
-                }
-                if b == Buttons::R2 && s.down {
-                    p.hum_down = true;
-                    p.hum_at = p.hum_at.or(Some(at));
-                }
-                p.hum_up |= b == Buttons::R2 && !s.down;
-                if b == Buttons::R2 {
-                    p.hum_held = s.down;
-                }
-                p.sounded = true;
+                game.kernel_edge(Buttons(s.button), s.down, at);
             } else {
                 game.shell.edge(Buttons(s.button), s.down, s.sample);
             }
@@ -307,12 +296,32 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
         let first = game.shell.chord_message(&game.palette, 0);
         game.control.send(first);
     }
-    // with --book and no --frames, the songbook is drawn as the opening starts
-    let frames = a.frames.unwrap_or(if a.book.is_some() { 0 } else { 900 });
+    // with --book and no --frames, the songbook is drawn as the opening starts; a take plays to its
+    // end and two seconds on
+    let frames = a.frames.unwrap_or(if a.book.is_some() {
+        0
+    } else {
+        script.last_step().map_or(900, |s| s + 120)
+    });
     for step in 0..frames {
         let now = step * u64::from(STEP);
-        let input = script.input(step);
-        game.frame(&input, now, false);
+        let due = script.due(step);
+        if !due.sets.is_empty() {
+            let mut content = game.content.clone();
+            for (key, value) in &due.sets {
+                if let Err(e) = content.set_by_hand(key, *value) {
+                    game.log.line(&format!("the take, at step {step}: {e}"));
+                }
+            }
+            game.content = content.clone();
+            game.play_from(&content, "the take");
+        }
+        if game.opening.is_some() {
+            for (b, down, at) in due.stamped {
+                game.kernel_edge(b, down, at);
+            }
+        }
+        game.frame(&due.input, now, false);
         if step % 30 == 0 {
             game.reload();
         }

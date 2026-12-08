@@ -305,9 +305,8 @@ mod tests {
         for k in 0..300u64 {
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
-            let (c, sn) = (libm::cosf(o.follow.look[0]), libm::sinf(o.follow.look[0]));
             let walk = Hands {
-                stick: [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l],
+                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.follow.look[0]),
                 ..Hands::default()
             };
             o.step(&walk, 1_000_000 + k * 800, &mut out);

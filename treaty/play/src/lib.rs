@@ -214,11 +214,7 @@ fn samples(s: f32) -> u64 {
     (s.max(0.0) * RATE as f32) as u64
 }
 
-/// Eased 0 to 1.
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
+use accord_world::ease;
 
 impl Play {
     /// The play from content, its first sample `now`: every part read, or the first that does not

@@ -3,22 +3,18 @@
 //! ring when they listen; a tether to Hum when held, doubled once locked; a small light about him
 //! once home.
 
-use accord_draw::{Draw, HUM, colour_of};
+use accord_draw::{Draw, HUM, Round};
 use accord_world::RATE;
 use accord_world::combat::State;
-use sonido_theory::{Cell, Key};
+use sonido_theory::Cell;
 use treaty_play::Play;
 
-use super::with;
+use super::{chord_colour, with};
 
-fn chord_colour(cell: Cell) -> [f32; 4] {
-    colour_of(i32::from(Key::C.chord_on(cell).root.cell()))
-}
-
-/// How far apart two chords are round the wheel, 0 to 6.
+/// How far apart two chords are round the wheel, 0 to 6: a relative minor half a step from its
+/// major.
 fn apart(a: Cell, b: Cell) -> f32 {
-    let d = (i32::from(a.at) - i32::from(b.at)).rem_euclid(12);
-    let d = d.min(12 - d) as f32;
+    let d = f32::from(sonido_theory::wheel::apart(a.at, b.at));
     if a.ring == b.ring {
         d
     } else {
@@ -74,16 +70,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             State::Lunge { .. } => (0.7, 1.6),
             _ => (1.0, 1.0),
         };
-        let size = match kind.name.as_str() {
-            "charger" => 1.4,
-            "heavy" => 1.9,
-            _ => 1.2,
-        } * tight;
-        let points: usize = match kind.name.as_str() {
-            "charger" => 4,
-            "heavy" => 6,
-            _ => 3,
-        };
+        let size = kind.size * tight;
+        let points = kind.points.max(2) as usize;
         let face = c.face;
         let n = points * 4;
         let corner = |k: usize| {
@@ -120,23 +108,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     }
 }
 
-/// A ring about `p`, as two crossed upright rings, so that it reads from any side and is never
+/// A ring about `p`, as two crossed upright rounds, so that it reads from any side and is never
 /// edge-on.
 fn ring(d: &mut Draw, p: [f32; 3], r: f32, n: usize, c: [f32; 4]) {
-    for k in 0..n {
-        let a0 = k as f32 / n as f32 * std::f32::consts::TAU;
-        let a1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-        d.line3(
-            [p[0] + r * a0.cos(), p[1] + r * a0.sin(), p[2]],
-            [p[0] + r * a1.cos(), p[1] + r * a1.sin(), p[2]],
-            0.05,
-            c,
-        );
-        d.line3(
-            [p[0], p[1] + r * a0.sin(), p[2] + r * a0.cos()],
-            [p[0], p[1] + r * a1.sin(), p[2] + r * a1.cos()],
-            0.05,
-            c,
-        );
-    }
+    d.round(&Round::upright(p, r), n, 0.05, c, &|q| q);
+    d.round(&Round::upright_across(p, r), n, 0.05, c, &|q| q);
 }

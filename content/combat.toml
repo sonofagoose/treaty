@@ -34,7 +34,7 @@ knockdown = 1.2           # seconds down
 target_secs = 2.4         # about this long, made 2, 4, 6 or 8 beats so it ends on one (4 at 96)
 world_scale = 0.40        # the world this fast in it; the beat keeps its own
 exit_beats = 0.5          # coming back up to speed over the last half beat
-late_s = 0.10             # a dodge this long after a landing still meets it (never more than the beat's window)
+late_part = 0.6           # a dodge this part of the beat's window after a landing still meets it (0.105 s at 96)
 near = 3.0                # and only this near its mark, metres past its reach
 enter_slew_beats = 0.08   # the sound goes warm over this part of a beat,
 enter_slew_min_s = 0.025  # but no quicker than this
@@ -53,6 +53,8 @@ walk_speed = 3.5
 lunge_speed = 18.0
 leash = 5.0
 hit_radius = 1.0
+size = 1.2                # it looks: its points this far from its middle,
+points = 3                # and this many of them (a dart)
 
 [[creature]]              # Landmark 1, the High Terrace: one nipper in F
 kind = "nipper"

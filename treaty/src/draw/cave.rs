@@ -105,8 +105,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     }
     let extent = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1.0);
     let mid = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
-    let root_of =
-        |cell: sonido_theory::Cell| i32::from(sonido_theory::Key::C.chord_on(cell).root.cell());
+    let root_of = |cell: sonido_theory::Cell| i32::from(cell.root());
     let rate = u64::from(RATE);
     for (i, pool) in c.pools.iter().enumerate() {
         d.ground_ring(

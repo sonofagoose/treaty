@@ -10,7 +10,7 @@ mod shaders;
 pub mod solid;
 mod space;
 
-pub use space::Camera;
+pub use space::{Camera, Round};
 
 use std::sync::Arc;
 

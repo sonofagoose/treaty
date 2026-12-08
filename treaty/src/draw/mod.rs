@@ -11,11 +11,17 @@ mod words;
 
 pub use book::{Sheet, alpha, leaf};
 
-use accord_draw::{Camera, DRIP, Draw, HUM, colour_of};
+use accord_draw::{Camera, DRIP, Draw, HUM, Round, colour_of};
 use accord_sound::Levels;
 use accord_world::RATE;
+use sonido_theory::Cell;
 use treaty_play::Source;
 use treaty_play::{Phase, Play};
+
+/// A chord's colour: its root's place on the wheel of fifths.
+pub(crate) fn chord_colour(cell: Cell) -> [f32; 4] {
+    colour_of(i32::from(cell.root()))
+}
 
 pub(crate) fn with(c: [f32; 4], a: f32) -> [f32; 4] {
     [c[0], c[1], c[2], (c[3] * a).clamp(0.0, 1.0)]
@@ -101,11 +107,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let threat = (o.phase == Phase::Garden)
             .then(|| o.combat.threat(&o.clock))
             .flatten();
-        let drip_colour = threat.map_or(DRIP, |t| {
-            colour_of(i32::from(
-                sonido_theory::Key::C.chord_on(t.cell).root.cell(),
-            ))
-        });
+        let drip_colour = threat.map_or(DRIP, |t| chord_colour(t.cell));
         if let Some(t) = threat {
             let (dx, dz) = (t.at[0] - p[0], t.at[2] - p[2]);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
@@ -121,12 +123,18 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             }
             if o.clock.index(now) + 1 >= t.land {
                 let face = ux.atan2(uz);
-                for k in 0..8 {
-                    let a0 = face - 0.7 + 1.4 * k as f32 / 8.0;
-                    let a1 = face - 0.7 + 1.4 * (k + 1) as f32 / 8.0;
-                    let at = |a: f32| [bx + 1.2 * a.sin(), by + 0.03, bz + 1.2 * a.cos()];
-                    d.line3(at(a0), at(a1), 0.09, with(drip_colour, 0.9));
-                }
+                let feet = Round {
+                    u: [0.0, 0.0, 1.0],
+                    v: [1.0, 0.0, 0.0],
+                    ..Round::level([bx, by + 0.03, bz], 1.2)
+                };
+                d.round(
+                    &feet.arc(face - 0.7, face + 0.7),
+                    8,
+                    0.09,
+                    with(drip_colour, 0.9),
+                    &|p| p,
+                );
             }
         }
         let asleep = o.phase == Phase::Garden && !o.drip_awake;
@@ -136,16 +144,13 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             (0.6 + 6.0 * levels.get(Source::Drip.id()) + 4.0 * levels.get(Source::Theme.id()))
                 .min(1.0)
         };
-        for k in 0..12 {
-            let t0 = k as f32 / 12.0 * std::f32::consts::TAU;
-            let t1 = (k + 1) as f32 / 12.0 * std::f32::consts::TAU;
-            d.line3(
-                lay([p[0] + r * t0.cos(), p[1] + r * t0.sin(), p[2]]),
-                lay([p[0] + r * t1.cos(), p[1] + r * t1.sin(), p[2]]),
-                0.06,
-                with(drip_colour, glow),
-            );
-        }
+        d.round(
+            &Round::upright(p, r),
+            12,
+            0.06,
+            with(drip_colour, glow),
+            &lay,
+        );
         d.line3(
             lay([p[0], p[1] + r, p[2]]),
             lay([p[0], p[1] + r * 1.9, p[2]]),
@@ -191,17 +196,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         ]
     };
     for (y, r) in [(0.02, 0.35), (0.5, 0.42), (1.0, 0.3)] {
-        let n = 16;
-        for k in 0..n {
-            let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
-            let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-            d.line3(
-                lay([bx + r * t0.cos(), y + by, bz + r * t0.sin()]),
-                lay([bx + r * t1.cos(), y + by, bz + r * t1.sin()]),
-                0.05,
-                hc,
-            );
-        }
+        d.round(&Round::level([bx, y + by, bz], r), 16, 0.05, hc, &lay);
     }
     for k in 0..4 {
         let t = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
@@ -230,15 +225,14 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     if let Some((at, cell)) = o.struck {
         let t = now.saturating_sub(at) as f32 / RATE as f32;
         if now >= at && t < 0.18 {
-            let c = colour_of(i32::from(sonido_theory::Key::C.chord_on(cell).root.cell()));
             let fade = 1.0 - t / 0.18;
-            let r = 1.0 + 0.6 * t / 0.18;
-            for k in 0..10 {
-                let a0 = o.body.face - 1.1 + 2.2 * k as f32 / 10.0;
-                let a1 = o.body.face - 1.1 + 2.2 * (k + 1) as f32 / 10.0;
-                let at = |a: f32| [bx + r * a.sin(), by + 0.6, bz - r * a.cos()];
-                d.line3(lay(at(a0)), lay(at(a1)), 0.1, with(c, 0.95 * fade));
-            }
+            let before = Round {
+                u: [0.0, 0.0, -1.0],
+                v: [1.0, 0.0, 0.0],
+                ..Round::level([bx, by + 0.6, bz], 1.0 + 0.6 * t / 0.18)
+            };
+            let arc = before.arc(o.body.face - 1.1, o.body.face + 1.1);
+            d.round(&arc, 10, 0.1, with(chord_colour(cell), 0.95 * fade), &lay);
         }
     }
     // humming together: the shape of the fifth they sing, three by two, blooming on the page between
@@ -274,7 +268,11 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     } else {
         (RATE as f32 * 2.6) as u64
     };
-    let root = i32::from(g.chord().root.cell());
+    let colour = if garden {
+        chord_colour(g.cell)
+    } else {
+        colour_of(0)
+    };
     for &(at, p) in &o.rings {
         if now < at || now - at > span {
             continue;
@@ -289,22 +287,19 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             [p[0], p[1] + 0.02, p[2]],
             r,
             if garden { 0.25 } else { 0.12 },
-            with(
-                colour_of(if garden { root } else { 0 }),
-                (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t),
-            ),
+            with(colour, (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)),
         );
     }
     if let Some(b) = o.song_bar(now) {
         let chords = o.song_chords();
         let bar = (b as usize).min(chords.len() - 1);
         let into = (o.clock.position(now).rem_euclid(4.0) / 4.0) as f32;
-        let root = i32::from(sonido_theory::Key::C.chord_on(chords[bar]).root.cell());
+        let colour = chord_colour(chords[bar]);
         d.ground_ring(
             [island[0], 0.05, island[1]],
             ev.island_radius + 40.0 * into,
             0.6,
-            with(colour_of(root), 0.9 * (1.0 - into)),
+            with(colour, 0.9 * (1.0 - into)),
         );
     }
     if words {

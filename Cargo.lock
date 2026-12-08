@@ -9,6 +9,7 @@ dependencies = [
  "accord-plat",
  "glow",
  "png",
+ "sonido-theory",
 ]
 
 [[package]]

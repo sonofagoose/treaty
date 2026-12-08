@@ -31,13 +31,17 @@ accord/                the engine: systems and data; it knows nothing of Treaty'
   plat/   lib.rs (Plat: the screen, the frame clock), buttons.rs, audio.rs (the sound thread's
           callback), window.rs, presses.rs (R1 and R2 from the kernel), keys.rs, jack.rs, sdl.rs
   draw/   lib.rs (Draw: lines of light, the afterglow, the frame), space.rs (the camera, drawing in
-          3D), solid.rs (black solids), shaders.rs, font.rs, hud.rs (the wheel, the handheld)
+          3D, Round: every ring and arc of light), solid.rs (black solids), shaders.rs, font.rs,
+          hud.rs (the wheel, the handheld)
   sound/  engine/ (mod.rs: Control and Voice; voices.rs; play.rs: what each message plays; mix.rs),
           palette/ (mod.rs: Palette; file.rs: the file's form; shape.rs; build.rs), message.rs,
           partials.rs, struck.rs
-  world/  content.rs (strict TOML, the bench's numbers), event.rs, body.rs (legs, Motion, Feel),
-          solid.rs (upright rounds: against, sight), eye.rs (the eye that follows a body),
-          harmony.rs (the chord under Hum and the things that answer it)
+  world/  lib.rs (RATE, STEP, ease), content.rs (strict TOML, the bench's numbers), event.rs,
+          body.rs (legs, Motion, Feel, the stick's way in the world), solid.rs (upright rounds:
+          against, sight), eye.rs (the eye that follows a body), harmony.rs (the chord under Hum
+          and the things that answer it), pulse.rs (the beat, its window, the time feel),
+          terrain.rs (platforms, gaps, channels), combat/ (the fight: numbers, creatures, motion,
+          clash, round-up)
 treaty/                the game
   play/   crate treaty-play: the rules and the story. It depends on accord-world and
           sonido-theory only, so the compiler keeps drawing, sound and the platform out of it.
@@ -82,13 +86,32 @@ results/  what the black measured
 5. Every number is in `content/`, read by a strict struct (`deny_unknown_fields`), and each file has
    a line in `content/README.md`. Sound sources come from `treaty_play::Source`; the rate is
    `accord_world::RATE`, once.
-6. A file stays under about 500 lines. When one passes that, it is split by concern the same day.
-7. `./dev.sh check` (rustfmt at 100 columns, clippy with warnings as errors, every test) is clean at
-   every commit.
+6. No file passes 500 lines. When one would, it is split by concern the same day. `./dev.sh check`
+   fails on one that does.
+7. `./dev.sh check` (rustfmt at 100 columns, clippy with warnings as errors, every test, the length
+   of every file, no branching on a name) is clean at every commit. Nothing sits unused waiting for
+   a later slice: a field or a call arrives with the first thing that reads it.
 8. Tests where a mistake would be silent: the clock's arithmetic, terrain, the conductor's slots,
    tap tempo, music theory's tables; a playthrough of `Play`; and the headless bot run as the
    end-to-end look. Nothing is compared byte for byte as a kept check (Morgan, 2026-12-06). A pure
    move is looked at once against the build before it: the same log, the same WAV, the same frames.
+9. **The rule of two.** The second time a helper would be written (a chord's colour, an ease, a
+   round of light, the stick's way in the world), it is made once in the lowest place that owns it
+   and called everywhere: Sonido for music theory (a cell's name, index, root and distance round
+   the wheel), `accord-world` for the world's (`ease`, `body::stick_to_world`), `accord-draw` for
+   the light's (`Round`), `treaty/src/draw/mod.rs` for the program's (`chord_colour`). Never copied.
+10. **One concept, one owner.** A type that several systems use (a platform's shape, the time
+    feel, a creature's kind) carries all of its own geometry, data and questions, so that a new
+    variant (a box, a fourth kind of creature) works everywhere at once.
+11. **Data over names.** No code branches on a name ("nipper", "aster"). What differs between kinds
+    (size, points, wind-up, the beats they land on, slews) is a field in content, and new kinds are
+    authored, not coded. `./dev.sh check` fails on `name.as_str()` or `name == "`.
+12. **Name the primitives first.** Before any file changes, a slice, or a change of size, names in a
+    few lines the primitives it reuses and the reusable ones it adds; and asks of each feature
+    whether it can be data on an existing primitive (terrain, a kind, the time feel) rather than a
+    special case.
+13. **A short audit at each gate.** At each slice's gate its code is read once against these rules,
+    and what is found is fixed before his hands and before the next slice.
 
 ## Checking a change
 

@@ -25,7 +25,10 @@ player. A slice is done when it is on the black and he has played it, not before
 - The pocket's warm, muffled sound.
 - The gate, his hands: the dodge on A beside the sprint; F's lift; the pocket; the hum on the beat.
 
-**C. The whole first Garden.**
+**C. The whole first Garden.** Built as data on the primitives slice B made (rule 12 of
+`docs/engine.md`): a kind's attack is a field (a lunge, a ring that grows to be jumped, a line on
+the ground that telegraphs), a landmark is platforms, gaps and creatures in content, so that later
+lands are authored on the bench rather than coded.
 - The Broken Chasm (the cadence leap) and the Sunken Hollow (bridges under).
 - The charger and the heavy; the conductor, never two landings on one beat.
 - The wheel in the fight: time at a quarter, the creatures on their wedges.

@@ -97,7 +97,6 @@ pub struct Evening {
     pub night: f32,
     pub dusk: f32,
     pub river_height: f32,
-    pub song_gain: f32,
 }
 
 impl Evening {

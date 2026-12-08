@@ -25,7 +25,7 @@ impl Combat {
         let there = near(aim, t.hum, kind.hit_radius + 0.6) && (t.hum[1] - aim[1]).abs() < 1.5;
         out.push(Out::Landed { id, at: land_at });
         let early = (t.window * crate::RATE as f32) as u64;
-        let late = (self.n.pocket.late_s.min(t.window) * crate::RATE as f32) as u64;
+        let late = self.late(t);
         if self.met(id, aim, land_at.saturating_sub(early), land_at + late) {
             self.creatures[id].state = recover;
             self.open_pocket(land, t, out);
@@ -51,7 +51,7 @@ impl Combat {
             until: land + kind.recover_beats.max(1),
         };
         let land_at = t.clock.at(land);
-        let late = (self.n.pocket.late_s.min(t.window) * crate::RATE as f32) as u64;
+        let late = self.late(t);
         if self.met(id, aim, land_at, land_at + late) {
             self.creatures[id].state = recover;
             self.open_pocket(land, t, out);
@@ -61,6 +61,11 @@ impl Combat {
             self.creatures[id].state = recover;
             self.blow(t, [t.hum[0] - aim[0], t.hum[2] - aim[2]], out);
         }
+    }
+
+    /// The grace after a landing, in samples: a part of the beat's window.
+    pub(super) fn late(&self, t: &Turn) -> u64 {
+        (self.n.pocket.late_part.clamp(0.0, 1.0) * t.window * crate::RATE as f32) as u64
     }
 
     /// Whether a dodge between the samples `from` and `to` met creature `id`'s landing at `aim`:

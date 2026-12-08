@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 glow = "0.18"
+sonido-theory = { workspace = true }
 
 [dev-dependencies]
 accord-plat = { workspace = true }

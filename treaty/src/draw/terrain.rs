@@ -3,18 +3,12 @@
 //! gaps with a dark rim and faint ribs falling away; channels dim while dry and running once their
 //! landmark is won; the basin's rings, one lit for each.
 
-use accord_draw::{DRIP, Draw, HUM, colour_of, solid};
+use accord_draw::{DRIP, Draw, HUM, Round, colour_of, solid};
 use accord_world::RATE;
 use accord_world::terrain::Shape;
-use sonido_theory::{Cell, Key};
 use treaty_play::Play;
 
 use super::with;
-
-/// A chord's colour: its root's place on the wheel.
-fn chord_colour(cell: Cell) -> [f32; 4] {
-    colour_of(i32::from(Key::C.chord_on(cell).root.cell()))
-}
 
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     if o.stand <= 0.0 {
@@ -30,7 +24,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             (Some((cell, h)), _) => {
                 let risen = ((p.top - p.base_top) / h.max(0.1)).clamp(0.0, 1.0);
                 let under = if cell == o.harmony.cell { 0.35 } else { 0.0 };
-                (chord_colour(cell), 0.35 + under + 0.4 * risen)
+                (super::chord_colour(cell), 0.35 + under + 0.4 * risen)
             }
             (None, true) => (colour_of(3), 0.25 + 0.6 * p.solid),
             (None, false) => (HUM, 0.22),
@@ -43,17 +37,20 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 if !ghost {
                     solid::stalk(d, [x, y0, z], [x, p.top, z], r, 24, &lay);
                 }
-                let n = 32;
-                for k in 0..n {
-                    if ghost && k % 2 == 1 {
-                        continue;
+                let rim = Round::level([x, p.top, z], r);
+                let step = std::f32::consts::TAU / 32.0;
+                if ghost {
+                    // a ghost: every other stroke of its rim
+                    for k in (0..32).step_by(2) {
+                        let a = k as f32 * step;
+                        d.round(&rim.arc(a, a + step), 1, 0.08, c, &lay);
                     }
-                    let a0 = k as f32 / n as f32 * std::f32::consts::TAU;
-                    let a1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-                    let at = |a: f32, y: f32| lay([x + r * a.cos(), y, z + r * a.sin()]);
-                    d.line3(at(a0, p.top), at(a1, p.top), 0.08, c);
-                    if !ghost && k % 4 == 0 {
-                        d.line3(at(a0, p.top), at(a0, y0), 0.04, with(c, 0.5));
+                } else {
+                    d.round(&rim, 32, 0.08, c, &lay);
+                    // and its sides, a rib at every fourth stroke
+                    for k in (0..32).step_by(4) {
+                        let top = rim.at(k as f32 * step);
+                        d.line3(lay(top), lay([top[0], y0, top[2]]), 0.04, with(c, 0.5));
                     }
                 }
             }

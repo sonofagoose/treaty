@@ -1,6 +1,6 @@
 //! Above ground.
 
-use accord_draw::{DRIP, Draw, HUM, colour_of, solid};
+use accord_draw::{DRIP, Draw, HUM, Round, colour_of, solid};
 use accord_sound::Levels;
 use accord_world::RATE;
 use treaty_play::Play;
@@ -78,17 +78,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         solid::stalk(d, spout_low, spout_end, 0.35, 8, &lay);
     }
     let ring = |d: &mut Draw, c: [f32; 3], r: f32, colour: [f32; 4]| {
-        let n = 24;
-        for k in 0..n {
-            let t0 = k as f32 / n as f32 * std::f32::consts::TAU;
-            let t1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-            d.line3(
-                lay([c[0] + r * t0.cos(), c[1], c[2] + r * t0.sin()]),
-                lay([c[0] + r * t1.cos(), c[1], c[2] + r * t1.sin()]),
-                0.08,
-                colour,
-            );
-        }
+        d.round(&Round::level(c, r), 24, 0.08, colour, &lay);
     };
     for (h, r) in [
         (0.0, 0.9),

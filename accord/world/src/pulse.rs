@@ -1,7 +1,7 @@
 //! The beat: a tempo map on the count of samples. A beat's sample is worked out from one anchor (a
-//! sample where the beat's position is known), the samples a beat lasts and a scale, so that the
-//! tempo can change without a jolt: changing it moves the anchor to the moment it changes, and the
-//! beats go on from there. At 96 a minute a beat is exactly 30,000 samples.
+//! sample where the beat's position is known) and the samples a beat lasts, so that the tempo can
+//! change without a jolt: changing it moves the anchor to the moment it changes, and the beats go
+//! on from there. At 96 a minute a beat is exactly 30,000 samples.
 //!
 //! The tempo is free: it never comes from pitch. Its numbers are `content/pulse.toml`.
 
@@ -51,10 +51,8 @@ pub struct Clock {
     /// A sample where the beat's position is known exactly, and that position (beats since beat 0).
     anchor_sample: u64,
     anchor_beat: f64,
-    /// Samples a beat at scale 1.
+    /// Samples a beat.
     beat_samples: f64,
-    /// 1 normally; less than 1 thickens time.
-    scale: f64,
     bpm: u32,
     /// Which beat of every four is the one.
     bar_one: u64,
@@ -68,7 +66,6 @@ impl Clock {
             anchor_sample: zero,
             anchor_beat: 0.0,
             beat_samples: samples_a_beat(bpm),
-            scale: 1.0,
             bpm: bpm.max(1),
             bar_one: 0,
         }
@@ -83,26 +80,25 @@ impl Clock {
     /// Samples a beat lasts now.
     #[must_use]
     pub fn beat(&self) -> u64 {
-        (self.beat_samples / self.scale).round() as u64
+        self.beat_samples.round() as u64
     }
 
     /// Seconds a beat lasts now.
     #[must_use]
     pub fn beat_s(&self) -> f32 {
-        (self.beat_samples / self.scale / f64::from(RATE)) as f32
+        (self.beat_samples / f64::from(RATE)) as f32
     }
 
     /// Beats since beat 0 at the sample `t`: negative before it.
     #[must_use]
     pub fn position(&self, t: u64) -> f64 {
-        self.anchor_beat + (t as f64 - self.anchor_sample as f64) * self.scale / self.beat_samples
+        self.anchor_beat + (t as f64 - self.anchor_sample as f64) / self.beat_samples
     }
 
     /// The sample of beat `k`.
     #[must_use]
     pub fn at(&self, k: u64) -> u64 {
-        let s = self.anchor_sample as f64
-            + (k as f64 - self.anchor_beat) * self.beat_samples / self.scale;
+        let s = self.anchor_sample as f64 + (k as f64 - self.anchor_beat) * self.beat_samples;
         s.round().max(0.0) as u64
     }
 
@@ -185,12 +181,10 @@ pub struct AudioFeel {
     pub slew_s: f32,
 }
 
-/// How time moves now: the world's things, the beat, Hum himself, and the sound.
+/// How time moves now: the world's things against the beat, and the sound.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TimeFeel {
     pub world_scale: f32,
-    pub clock_scale: f32,
-    pub hum_scale: f32,
     pub audio: AudioFeel,
 }
 
@@ -200,8 +194,6 @@ impl TimeFeel {
     pub fn still() -> TimeFeel {
         TimeFeel {
             world_scale: 1.0,
-            clock_scale: 1.0,
-            hum_scale: 1.0,
             audio: AudioFeel {
                 depth: 0.0,
                 slew_s: 0.1,

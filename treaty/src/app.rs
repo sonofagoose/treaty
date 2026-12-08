@@ -13,7 +13,7 @@ use sonido_theory::Note;
 use treaty_play::{Hands, Play, Sound};
 
 use crate::bench::{self, Bench, Did};
-use crate::book::{self, Book, Turned};
+use crate::book::{Book, Turned};
 use crate::input::{self, KernelHands};
 use crate::shell::Shell;
 use crate::{draw, voice};
@@ -155,7 +155,7 @@ impl Game {
         if o.harmony.cell != cell_before {
             self.log.line(&format!(
                 "the chord: {}, at {:.1} s",
-                book::chord_name(o.harmony.cell),
+                o.harmony.cell.name(),
                 now as f64 / f64::from(RATE)
             ));
         }

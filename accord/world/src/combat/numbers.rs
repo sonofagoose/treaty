@@ -55,9 +55,9 @@ pub struct Pocket {
     pub world_scale: f32,
     /// Beats at its end over which the world comes back up to speed.
     pub exit_beats: f32,
-    /// A dodge this many seconds after a landing still meets it (at most the beat's own window):
-    /// the blow waits that long for it.
-    pub late_s: f32,
+    /// A dodge up to this part of the beat's window after a landing still meets it, so the grace
+    /// goes with the tempo as the window does: the blow waits that long for it.
+    pub late_part: f32,
     /// A dodge meets a landing only this near its mark, metres past the landing's reach.
     pub near: f32,
     /// The sound's warmth comes in over this part of a beat, but within these seconds; and goes

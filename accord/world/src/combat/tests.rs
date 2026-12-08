@@ -220,11 +220,37 @@ fn no_dodge_and_the_blow_lands_just_after_the_beat() {
             _ => None,
         })
         .expect("a blow");
-    // the late grace, 0.1 s, and no more than a step past it
+    // the late grace, a part of the beat's window (0.175 s at 96), and no more than a step past it
+    let late = (combat().n.pocket.late_part * 0.175 * 48_000.0) as u64;
     assert!(
-        hit >= landed + 4_800 && hit <= landed + 4_800 + 800,
-        "{landed} {hit}"
+        hit >= landed + late && hit <= landed + late + 800,
+        "{landed} {hit} {late}"
     );
+}
+
+#[test]
+fn the_grace_goes_with_the_tempo() {
+    // at 60 a minute the window is at its ceiling, at 160 at its floor, and the grace follows it
+    let c = combat();
+    let window = |bpm: u32| {
+        let n = crate::pulse::PulseNumbers {
+            default_bpm: 96,
+            min_bpm: 60,
+            max_bpm: 160,
+            window_beat_frac: 0.28,
+            window_floor_s: 0.11,
+            window_ceil_s: 0.20,
+        };
+        Clock::new(bpm, 0).window_s(&n)
+    };
+    let grace = |bpm: u32| {
+        let clock = Clock::new(bpm, 0);
+        let mut t = turn(&clock, 0, &c);
+        t.window = window(bpm);
+        c.late(&t)
+    };
+    assert!(grace(60) > grace(96) && grace(96) > grace(160));
+    assert_eq!(grace(96), (0.6 * 0.175 * 48_000.0f32) as u64);
 }
 
 #[test]

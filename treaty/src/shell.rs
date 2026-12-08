@@ -79,14 +79,6 @@ impl Numbers {
     }
 }
 
-/// The wheel's cell as `hud` counts it: the majors 0 to 11, the minors 12 to 23.
-pub fn hud_cell(cell: Cell) -> usize {
-    match cell.ring {
-        Ring::Major => usize::from(cell.at),
-        Ring::Minor => 12 + usize::from(cell.at),
-    }
-}
-
 /// The shell, as it is now.
 pub struct Shell {
     pub numbers: Numbers,
@@ -171,7 +163,7 @@ impl Shell {
     /// A press the sound has started, for the light.
     pub fn edge(&mut self, button: Buttons, down: bool, sample: u64) {
         if button == Buttons::R1 && down {
-            self.rings.push((sample, hud_cell(self.cell)));
+            self.rings.push((sample, usize::from(self.cell.index())));
         }
         if button == Buttons::R2 {
             self.humming = down;
@@ -183,8 +175,8 @@ impl Shell {
         let (w, h) = d.size();
         let centre = [w as f32 * 0.5, h as f32 * 0.5];
         let r = self.numbers.radius;
-        let here = hud_cell(self.cell);
-        let other = hud_cell(self.cell.relative());
+        let here = usize::from(self.cell.index());
+        let other = usize::from(self.cell.relative().index());
         hud::wheel(d, centre, r, &[(here, 1.0), (other, self.numbers.under)]);
         let span = (self.numbers.ring_s * accord_world::RATE as f32) as u64;
         self.rings.retain(|&(at, _)| now.saturating_sub(at) < span);

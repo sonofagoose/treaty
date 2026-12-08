@@ -3,7 +3,6 @@
 
 use accord_draw::hud::{self, Control};
 use accord_draw::{DRIP, Draw, HUM, colour_of};
-use sonido_theory::{Key, Ring};
 use treaty_play::Play;
 use treaty_play::done as book;
 
@@ -217,9 +216,8 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
     let now = (t / (4.0 * beat_s)) % n;
     for (b, &cell) in chords.iter().enumerate() {
         let cx = x0 + bar_w * (b as f32 + 0.5);
-        let root = i32::from(Key::C.chord_on(cell).root.cell());
         let here = (now as usize) == b;
-        let c = colour_of(root);
+        let c = super::chord_colour(cell);
         s.ring(
             d,
             [cx, y],
@@ -233,8 +231,7 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
         }
         if names {
             let size = 16.0 * s.k;
-            let letter =
-                hud::NAMES[usize::from(cell.ring == Ring::Minor)][usize::from(cell.at) % 12];
+            let letter = cell.name();
             let w = Draw::text_width(size, letter);
             let at = s.at(cx, y - 60.0);
             d.text([at[0] - w * 0.5, at[1]], size, c, letter);

@@ -82,7 +82,14 @@ case "${1:-}" in
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -q -- -D warnings
     cargo test --workspace -q
-    echo "   clean: formatted, no warnings, every test passes"
+    # no file past 500 lines (docs/engine.md, "How the code is kept", 6)
+    long=$(find accord treaty tools -name '*.rs' -not -path '*/target/*' -exec wc -l {} + | awk '$2 != "total" && $1 > 500')
+    if [ -n "$long" ]; then echo "   past 500 lines, split by concern:"; echo "$long"; exit 1; fi
+    # no branching on a name: what differs between kinds is data (rule 11)
+    if grep -rn --include='*.rs' -e 'name\.as_str()' -e 'name == "' accord treaty; then
+      echo "   branching on a name: make it a field in content"; exit 1
+    fi
+    echo "   clean: formatted, no warnings, every test passes, no file past 500 lines, no name matched"
     ;;
   bot)
     cargo build --release -p treaty

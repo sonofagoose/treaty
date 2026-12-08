@@ -21,5 +21,12 @@ pub use sonido_theory::Note;
 /// Samples a second.
 pub const RATE: u32 = 48_000;
 
+/// Eased 0 to 1: slow out of 0, slow into 1 (smoothstep). The world's one ease.
+#[must_use]
+pub fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 /// Samples in one step of the world: 800, so that it steps 60 times a second.
 pub const STEP: u32 = RATE / 60;

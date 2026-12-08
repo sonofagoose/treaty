@@ -6,6 +6,7 @@
 use serde::Deserialize;
 
 use crate::body::Body;
+use crate::ease;
 use crate::solid::{self, Solid};
 
 /// Where the eye is, for the light.
@@ -52,12 +53,6 @@ pub struct Follow {
     follow_in: f32,
     /// How much of a run the view is pulled back for, eased.
     pub view_run: f32,
-}
-
-/// Eased 0 to 1.
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 impl Follow {

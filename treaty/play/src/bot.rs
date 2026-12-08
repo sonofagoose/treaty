@@ -1,6 +1,7 @@
 //! The bot: a scripted player that plays both evenings through, for headless runs, for the tests,
 //! and for measuring on the handheld with no one at the buttons.
 
+use accord_world::body::world_to_stick;
 use accord_world::combat::State;
 use accord_world::{RATE, STEP};
 use sonido_theory::Cell;
@@ -38,18 +39,16 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             let p = o.pool();
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
-            let (c, sn) = (o.follow.look[0].cos(), o.follow.look[0].sin());
-            let toward = [(c * dx + sn * dz) / l, (-sn * dx + c * dz) / l];
             let since = now.saturating_sub(o.since) as f32 / RATE as f32;
             if o.cave_since == 0 {
                 if since < 2.5 {
                 } else if l > o.cave.well_radius * 0.5 {
-                    h.stick = [toward[0] * 0.45, toward[1] * 0.45];
+                    h.stick = steer(o, p, 0.45);
                 } else {
                     h.under = true;
                 }
             } else if l < o.evening.pool_radius + 4.0 && since > 1.5 {
-                h.stick = [-toward[0] * 0.5, -toward[1] * 0.5];
+                h.stick = steer(o, p, -0.5);
             }
         }
         Phase::Garden if !o.spigot.flowing && landmark_one(o, now).is_some() => {
@@ -79,11 +78,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
                 } else if (3.4..3.42).contains(&since) {
                     h.wheel_up = true;
                 } else if since >= 3.42 {
-                    let p = o.pool();
-                    let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
-                    let l = (dx * dx + dz * dz).sqrt().max(0.001);
-                    let (c, sn) = (o.follow.look[0].cos(), o.follow.look[0].sin());
-                    h.stick = [(c * dx + sn * dz) / l * 0.6, (-sn * dx + c * dz) / l * 0.6];
+                    h.stick = steer(o, o.pool(), 0.6);
                     h.call = step.is_multiple_of(180);
                 }
             } else if s.rung + 1 < s.n.ladder.len() {
@@ -115,11 +110,10 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
             let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
-            let (c, sn) = (o.follow.look[0].cos(), o.follow.look[0].sin());
             if since > 17.0 {
                 h.over = true;
             } else if since > 1.5 && l > o.cave.pool_radius + 1.0 {
-                h.stick = [(c * dx + sn * dz) / l * 0.4, (-sn * dx + c * dz) / l * 0.4];
+                h.stick = steer(o, p, 0.4);
             } else if !o.humming && (6.0..11.0).contains(&since) {
                 h.hum_down = true;
             } else if o.humming && since >= 11.0 {
@@ -137,11 +131,8 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
 fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
     let (dx, dz) = (to[0] - o.body.x, to[1] - o.body.z);
     let l = (dx * dx + dz * dz).sqrt().max(0.001);
-    let (c, sn) = (o.follow.look[0].cos(), o.follow.look[0].sin());
-    [
-        (c * dx + sn * dz) / l * push,
-        (-sn * dx + c * dz) / l * push,
-    ]
+    let s = world_to_stick([dx / l, dz / l], o.follow.look[0]);
+    [s[0] * push, s[1] * push]
 }
 
 /// Landmark 1 first, as a player might: lift on F and climb the discs to the terrace; there, meet

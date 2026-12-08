@@ -25,6 +25,9 @@ pub struct Kind {
     pub leash: f32,
     /// How near its landing must be to Hum to strike him, in metres.
     pub hit_radius: f32,
+    /// How it looks: how far its points reach from its middle, in metres, and how many it has.
+    pub size: f32,
+    pub points: u32,
 }
 
 /// What a creature is doing.

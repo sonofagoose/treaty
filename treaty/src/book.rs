@@ -7,9 +7,8 @@
 //! top face and one plain line names the page; on the song, the chords' letters stand above the
 //! line and their numbers below. The cross turns the pages; the bottom face or Start closes it.
 
-use accord_draw::{Draw, HUM, hud};
+use accord_draw::{Draw, HUM};
 use accord_plat::{Buttons, Input};
-use sonido_theory::{Cell, Ring};
 use treaty_play::Play;
 use treaty_play::done::{self as book, PAGES, Page};
 
@@ -136,10 +135,4 @@ pub fn file_name(l: Leaf) -> String {
         Leaf::Hands(p) => format!("{p:?}").to_lowercase(),
         Leaf::Song => "song".to_string(),
     }
-}
-
-/// A cell's name as the wheel writes it, for the log.
-#[must_use]
-pub fn chord_name(cell: Cell) -> &'static str {
-    hud::NAMES[usize::from(cell.ring == Ring::Minor)][usize::from(cell.at) % 12]
 }

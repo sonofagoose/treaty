@@ -117,6 +117,72 @@ pub(crate) fn lerp4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
     ]
 }
 
+/// A round of light in the world, whole or part: about `centre`, `radius` metres, in the plane of
+/// the directions `u` (where it starts, angle 0) and `v` (a quarter of the way round), from angle
+/// `from` to angle `to`. One shape for every ring and arc of light.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Round {
+    pub centre: [f32; 3],
+    pub radius: f32,
+    pub u: [f32; 3],
+    pub v: [f32; 3],
+    pub from: f32,
+    pub to: f32,
+}
+
+impl Round {
+    /// Whole, lying level: x, then z.
+    #[must_use]
+    pub fn level(centre: [f32; 3], radius: f32) -> Round {
+        Round {
+            centre,
+            radius,
+            u: [1.0, 0.0, 0.0],
+            v: [0.0, 0.0, 1.0],
+            from: 0.0,
+            to: std::f32::consts::TAU,
+        }
+    }
+
+    /// Whole, standing upright across the view along z: x, then up.
+    #[must_use]
+    pub fn upright(centre: [f32; 3], radius: f32) -> Round {
+        Round {
+            u: [1.0, 0.0, 0.0],
+            v: [0.0, 1.0, 0.0],
+            ..Round::level(centre, radius)
+        }
+    }
+
+    /// Whole, standing upright across the view along x: z, then up.
+    #[must_use]
+    pub fn upright_across(centre: [f32; 3], radius: f32) -> Round {
+        Round {
+            u: [0.0, 0.0, 1.0],
+            v: [0.0, 1.0, 0.0],
+            ..Round::level(centre, radius)
+        }
+    }
+
+    /// The same round, from angle `from` to angle `to`.
+    #[must_use]
+    pub fn arc(self, from: f32, to: f32) -> Round {
+        Round { from, to, ..self }
+    }
+
+    /// Its point at angle `a`.
+    #[must_use]
+    pub fn at(&self, a: f32) -> [f32; 3] {
+        let (c, s) = (a.cos(), a.sin());
+        let (u, v, r) = (self.u, self.v, self.radius);
+        [
+            self.centre[0] + r * (c * u[0] + s * v[0]),
+            self.centre[1] + r * (c * u[1] + s * v[1]),
+            self.centre[2] + r * (c * u[2] + s * v[2]),
+        ]
+    }
+}
+
 impl Draw {
     /// The camera the 3D calls of this frame see through; `None` for none.
     pub fn set_camera(&mut self, camera: Option<Camera>) {
@@ -195,17 +261,28 @@ impl Draw {
 
     /// A ring of light lying flat at `centre`, in the world.
     pub fn ground_ring(&mut self, centre: [f32; 3], radius: f32, width: f32, colour: [f32; 4]) {
-        let n = 40;
-        let point = |k: usize| {
-            let t = k as f32 / n as f32 * std::f32::consts::TAU;
-            [
-                centre[0] + radius * t.sin(),
-                centre[1],
-                centre[2] - radius * t.cos(),
-            ]
+        let flat = Round {
+            u: [0.0, 0.0, -1.0],
+            v: [1.0, 0.0, 0.0],
+            ..Round::level(centre, radius)
         };
+        self.round(&flat, 40, width, colour, &|p| p);
+    }
+
+    /// A round of light in `strokes` lines `width` wide, each point passing through `map` (so that
+    /// it can lie flat on the page and stand up with it).
+    pub fn round(
+        &mut self,
+        r: &Round,
+        strokes: usize,
+        width: f32,
+        colour: [f32; 4],
+        map: &dyn Fn([f32; 3]) -> [f32; 3],
+    ) {
+        let n = strokes.max(1);
+        let at = |k: usize| map(r.at(r.from + (r.to - r.from) * (k as f32 / n as f32)));
         for k in 0..n {
-            self.line3(point(k), point(k + 1), width, colour);
+            self.line3(at(k), at(k + 1), width, colour);
         }
     }
 

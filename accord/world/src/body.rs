@@ -40,6 +40,21 @@ impl Default for Feel {
     }
 }
 
+/// The left stick's way in the world, turned by the view's `yaw` (0 on the page): the stick's x
+/// right and y down, the world's x and z.
+#[must_use]
+pub fn stick_to_world(stick: [f32; 2], yaw: f32) -> [f32; 2] {
+    let (c, s) = (libm::cosf(yaw), libm::sinf(yaw));
+    [c * stick[0] - s * stick[1], s * stick[0] + c * stick[1]]
+}
+
+/// The stick that walks the way `way` in the world, as the view's `yaw` turns it: the turn back.
+#[must_use]
+pub fn world_to_stick(way: [f32; 2], yaw: f32) -> [f32; 2] {
+    let (c, s) = (libm::cosf(yaw), libm::sinf(yaw));
+    [c * way[0] + s * way[1], -s * way[0] + c * way[1]]
+}
+
 /// What moves a body in a step: the left stick (x right, y down) and the sprint; the yaw that turns
 /// the stick into the world (0 on the page, the view's yaw when standing); and what the chord under
 /// it makes of the body.
@@ -200,12 +215,6 @@ impl Body {
         true
     }
 
-    /// The dodge's dash speed now, while it lasts.
-    #[must_use]
-    pub fn dashing(&self) -> bool {
-        self.dash_left > 0.0
-    }
-
     /// A blow: knocked back along `way` at `speed` metres a second, and off its feet a little.
     pub fn knock(&mut self, way: [f32; 2], speed: f32) {
         let l = (way[0] * way[0] + way[1] * way[1]).sqrt().max(1e-3);
@@ -258,7 +267,7 @@ impl Body {
         if let Some((from, t)) = self.rescue {
             let t = t + DT / RESCUE_S;
             let k = t.min(1.0);
-            let e = k * k * (3.0 - 2.0 * k);
+            let e = crate::ease(k);
             self.x = from[0] + (self.safe[0] - from[0]) * e;
             self.z = from[2] + (self.safe[2] - from[2]) * e;
             self.y = from[1]
@@ -329,9 +338,7 @@ impl Body {
             };
             want = libm::powf(push, legs.stick_power) * top;
             // the stick's way in the world: up is up the page, turned by the view
-            let (c, s) = (libm::cosf(yaw), libm::sinf(yaw));
-            let wx = c * stick[0] - s * stick[1];
-            let wz = s * stick[0] + c * stick[1];
+            let [wx, wz] = stick_to_world(stick, yaw);
             let target = libm::atan2f(wx, -wz);
             let mut turn = target - self.face;
             while turn > core::f32::consts::PI {

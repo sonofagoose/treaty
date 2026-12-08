@@ -3,12 +3,13 @@
 
 use accord_world::Family;
 use accord_world::STEP;
+use accord_world::body::stick_to_world;
 use accord_world::combat::{Out, Turn};
 use accord_world::harmony::Strike;
 use accord_world::pulse::{AudioFeel, TimeFeel};
 use sonido_theory::{Key, Note};
 
-use crate::{Hands, Play, RATE, Sound, Source};
+use crate::{Hands, Play, RATE, Sound, Source, secs};
 
 /// The first held-tone slot a creature's swell sounds in: the cave's ground has 1 and 2.
 const SWELL_SLOT: u8 = 4;
@@ -17,7 +18,7 @@ impl Play {
     /// A step of the fight in the Garden.
     pub(crate) fn fight(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let dodge = self.combat.n.dodge;
-        let way = self.stick_way(hands.stick);
+        let way = stick_to_world(hands.stick, self.follow.look[0]);
         let dodged = hands.dodge && !self.combat.down(now) && self.body.dodge(way, &dodge);
         if dodged {
             self.done.dodges += 1;
@@ -217,8 +218,6 @@ impl Play {
                 };
                 TimeFeel {
                     world_scale: p.world_scale + (1.0 - p.world_scale) * k,
-                    clock_scale: 1.0,
-                    hum_scale: 1.0,
                     audio: AudioFeel {
                         depth: 1.0 - k,
                         slew_s: if k > 0.0 {
@@ -243,17 +242,6 @@ impl Play {
         }
         self.feel = feel;
     }
-
-    /// The left stick's way in the world, as the view turns it.
-    pub(crate) fn stick_way(&self, stick: [f32; 2]) -> [f32; 2] {
-        let yaw = self.follow.look[0];
-        let (c, s) = (libm::cosf(yaw), libm::sinf(yaw));
-        [c * stick[0] - s * stick[1], s * stick[0] + c * stick[1]]
-    }
-}
-
-fn secs(at: u64) -> f32 {
-    at as f32 / RATE as f32
 }
 
 #[cfg(test)]

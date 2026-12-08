@@ -3,16 +3,6 @@
 
 use crate::{Draw, HUM, colour_of};
 
-/// The wheel's 24 cells, clockwise from the top: the majors, then the minors under them.
-pub const NAMES: [[&str; 12]; 2] = [
-    [
-        "C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F",
-    ],
-    [
-        "Am", "Em", "Bm", "F#m", "C#m", "G#m", "D#m", "Bbm", "Fm", "Cm", "Gm", "Dm",
-    ],
-];
-
 /// A cell's centre: `cell` 0 to 11 on the outer ring (majors), 12 to 23 on the inner (minors).
 #[must_use]
 pub fn cell_centre(centre: [f32; 2], radius: f32, cell: usize) -> [f32; 2] {
@@ -49,7 +39,7 @@ pub fn wheel(d: &mut Draw, centre: [f32; 2], radius: f32, lit: &[(usize, f32)]) 
             radius * 0.11
         };
         d.ring(at, r, 1.5 + 2.5 * strength, c);
-        let name = NAMES[cell / 12][cell % 12];
+        let name = sonido_theory::Cell::from_index(cell as u8).map_or("", |c| c.name());
         let size = r * 0.75;
         let w = Draw::text_width(size, name);
         d.text([at[0] - w * 0.5, at[1] - size * 0.5], size, c, name);

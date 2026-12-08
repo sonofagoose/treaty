@@ -46,16 +46,12 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         let (w, h) = d.size();
         let centre = [w as f32 * 0.5, h as f32 * 0.5];
         let radius = h as f32 * 0.36;
-        let cell_of = |c: sonido_theory::Cell| match c.ring {
-            sonido_theory::Ring::Major => usize::from(c.at),
-            sonido_theory::Ring::Minor => 12 + usize::from(c.at),
-        };
         let mut lit: Vec<(usize, f32)> = [0u8, 1, 11].iter().map(|&a| (a as usize, 0.45)).collect();
         lit.extend([0u8, 1, 11].iter().map(|&a| (12 + a as usize, 0.3)));
-        lit.push((cell_of(g.cell), 1.0));
+        lit.push((usize::from(g.cell.index()), 1.0));
         accord_draw::hud::wheel(d, centre, radius, &lit);
         if let Some(p) = o.pointing {
-            let at = accord_draw::hud::cell_centre(centre, radius, cell_of(p));
+            let at = accord_draw::hud::cell_centre(centre, radius, usize::from(p.index()));
             d.ring(at, radius * 0.2, 2.5, HUM);
         }
     }

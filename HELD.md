@@ -27,6 +27,7 @@ just don't change that code without being asked to". So nothing here changes unl
 | 96 a minute, the default tempo | 2026-12-07: "96 is good default tempo." | Treaty: `default_bpm` = 96, `content/pulse.toml` |
 | the right stick free to look while R2 sings; pause confirms on A and cancels on B | after playing them: "#2 - All good." | Gameguy's input handling (`game/src/dark.zig`) |
 | B jumps, A sprints | 2026-12-04: the layout "is NOT to be changed to match any other game's defaults, and no dual-layout toggle is to be built" | Gameguy's input handling (`game/src/dark.zig`) |
+| the jump's heights: 3.0 m, and 1.55 m on a tap | 2026-11-23, after playing them: "heights are perfect... maybe the amount of time before button release that dictates the shortest hop could be extended just a TINY bit" | `jump_height` 3.0 and `jump_tap_height` 1.55, `game/src/world/world.zig`; in Treaty from slice B2, the single at a run, which the chain builds on |
 | Drip speaks in captions, and every word Drip says is his | "drip speaks with captions." | `material/the-opening.md` |
 
 Also his, and not a feel: the opening as he told it (`material/the-opening.md`), never retold

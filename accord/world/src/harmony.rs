@@ -37,8 +37,8 @@ pub struct Faces {
     pub runs_slide: f32,
     pub remembers_speed: f32,
     pub aches_speed: f32,
-    pub jump_height: f32,
-    pub jump_air: f32,
+    /// The supertonic's pull: the cave that runs makes jumps this much lighter.
+    pub runs_pull: f32,
     pub sound_speed: f32,
 }
 
@@ -196,8 +196,14 @@ impl Harmony {
 
     /// What the chord makes of Hum's body: Gameguy's six bodies, and outside the day, its axis.
     pub fn feel(&self) -> Feel {
+        self.feel_of(self.cell)
+    }
+
+    /// What the chord `cell` would make of Hum's body.
+    #[must_use]
+    pub fn feel_of(&self, cell: Cell) -> Feel {
         let f = self.faces;
-        match Key::C.chord_degree(self.cell) {
+        match Key::C.chord_degree(cell) {
             Some(Degree::Subdominant) => Feel {
                 pull: f.lift_pull,
                 ..Feel::default()
@@ -208,7 +214,7 @@ impl Harmony {
             },
             Some(Degree::Supertonic) => Feel {
                 speed: f.runs_speed,
-                pull: 0.85,
+                pull: f.runs_pull,
                 slide: f.runs_slide,
             },
             Some(Degree::Submediant) => Feel {

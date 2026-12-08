@@ -175,8 +175,17 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         h.flat = o.harmony.cell == home;
         return Some(h);
     }
-    if o.body.y < 7.5 {
-        // the next platform up of the landmark's, and a jump when near enough
+    // the landmark's top, as the terrain has it
+    let top = o
+        .terrain
+        .platforms
+        .iter()
+        .filter(|p| p.group == Some(0))
+        .map(|p| p.top)
+        .fold(0.0, f32::max);
+    if o.body.y < top - 0.5 {
+        // the next platform up of the landmark's, and a jump when near enough, B held for its
+        // whole height
         let next = o
             .terrain
             .platforms
@@ -191,6 +200,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
             accord_world::terrain::Shape::Box { hx, hz, .. } => hx.min(hz),
         };
         h.jump = o.body.grounded && (dx * dx + dz * dz).sqrt() < reach + 2.0;
+        h.jump_held = true;
         return Some(h);
     }
     // on the terrace: stand off the nipper, dodge its landing, and strike in the pocket

@@ -7,8 +7,7 @@
 
 use serde::Deserialize;
 
-use super::{Act, Body, DT, Motion, Moved, stick_to_world};
-use crate::content::Content;
+use super::{Act, Body, DT, Motion, Moved, stick_to_world, wrap};
 
 /// The ground's numbers, `[run]`.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
@@ -55,20 +54,6 @@ pub struct Skid {
     pub leave: f32,
 }
 
-/// The body's moves, as `content/body.toml` gives them.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Moves {
-    pub run: Run,
-    pub skid: Skid,
-}
-
-impl Moves {
-    pub fn from_content(c: &Content) -> Result<Moves, String> {
-        c.file("body.toml")
-    }
-}
-
 impl Run {
     /// How fast the body turns at `speed`, radians a second: one curve with no step in it.
     #[must_use]
@@ -81,17 +66,6 @@ impl Run {
         let sprint = speed / self.turn_radius_sprint.max(0.1);
         pivot.max(run * (1.0 - k) + sprint.min(run) * k)
     }
-}
-
-/// `a` brought round to within half a turn of nought.
-fn wrap(mut a: f32) -> f32 {
-    while a > core::f32::consts::PI {
-        a -= core::f32::consts::TAU;
-    }
-    while a < -core::f32::consts::PI {
-        a += core::f32::consts::TAU;
-    }
-    a
 }
 
 impl Body {
@@ -146,6 +120,7 @@ impl Body {
                 _ => return false,
             },
         };
+        self.since_skid = 0.0;
         self.speed = (self.speed - s.brake * DT).max(0.0);
         self.x += self.speed * libm::sinf(self.face) * DT;
         self.z -= self.speed * libm::cosf(self.face) * DT;

@@ -22,12 +22,13 @@ pub struct Body {
     pub tall: f32,
 }
 
-/// What a step met: the step Hum can take, and how hard he came against a solid (the speed into it,
-/// metres a second, 0 if none) and which.
+/// What a step met: the step Hum can take, and the solid he came against, if one, with the way out
+/// of it and how tall it stands.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Met {
     pub go: [f32; 2],
     pub against: Option<usize>,
+    pub out: Option<([f32; 2], f32)>,
 }
 
 /// Pushes the step `go` from `at` (Hum's feet at height `feet`) out of every solid it would end
@@ -37,6 +38,7 @@ pub struct Met {
 pub fn against(solids: &[Solid], at: [f32; 2], go: [f32; 2], feet: f32, body: Body) -> Met {
     let mut go = go;
     let mut met = None;
+    let mut out = None;
     for _ in 0..3 {
         let mut pushed = false;
         for (i, s) in solids.iter().enumerate() {
@@ -59,6 +61,7 @@ pub fn against(solids: &[Solid], at: [f32; 2], go: [f32; 2], feet: f32, body: Bo
             let by = skin - d;
             go = [go[0] + nx * by, go[1] + nz * by];
             met = Some(i);
+            out = Some(([nx, nz], s.y1 - s.y0));
             pushed = true;
         }
         if !pushed {
@@ -76,7 +79,11 @@ pub fn against(solids: &[Solid], at: [f32; 2], go: [f32; 2], feet: f32, body: Bo
     if inside([at[0] + go[0], at[1] + go[1]]) && !inside(at) {
         go = [0.0, 0.0];
     }
-    Met { go, against: met }
+    Met {
+        go,
+        against: met,
+        out,
+    }
 }
 
 /// The eye kept out of solids: on the line from `from` (Hum's middle) toward the eye's wish `to`,

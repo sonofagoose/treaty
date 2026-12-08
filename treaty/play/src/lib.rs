@@ -34,6 +34,8 @@ mod fight;
 mod garden;
 mod hands;
 mod hum;
+#[cfg(test)]
+mod landmarks;
 pub mod numbers;
 pub mod opening;
 mod singing;

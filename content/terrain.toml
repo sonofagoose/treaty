@@ -12,8 +12,11 @@ at = [0.0, -9.0]
 radius = 6.0
 
 # Landmark 1, the High Terrace, up and to the left: three discs stepping to it, two of them lifts
-# that rise on F (the chord a fifth flatward, L1), and the terrace itself, a mesa 8 m tall. At home
-# the discs rest at 1.2 m and the terrace is out of reach; on F they stand at 1.2, 4.2 and 6.4.
+# that rise on F (the chord a fifth flatward, L1), and the terrace itself, a mesa 12 m tall. At home
+# the discs rest at 1.2 m and the terrace is out of reach of every jump and catch, under every chord
+# but F (the best, a running triple from a disc under the supertonic's lighter pull, peaks near
+# 9.7 m and catches at 10.8); on F they stand at 1.2, 4.7 and 8.3, each a single's hop. The reach
+# test holds this (treaty-play, `the_terrace_needs_f`).
 [[platform]]
 at = [-10.0, -14.0]
 radius = 2.2
@@ -27,7 +30,7 @@ radius = 2.2
 top = 1.2
 thickness = 0.6
 lift = [11, 0]            # F
-lift_height = 3.0
+lift_height = 3.5
 group = 0
 
 [[platform]]
@@ -36,14 +39,14 @@ radius = 2.2
 top = 1.2
 thickness = 0.6
 lift = [11, 0]
-lift_height = 5.2
+lift_height = 7.1
 group = 0
 
 [[platform]]
 at = [-27.0, -25.0]
 radius = 6.0
-top = 8.0
-thickness = 8.0
+top = 12.0
+thickness = 12.0
 group = 0
 
 [[channel]]               # from the terrace's foot down to the basin

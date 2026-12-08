@@ -22,6 +22,7 @@ pub fn hands(input: &Input, sounded: bool, dodge_on: Face) -> Hands {
         under: input.pressed.has(Buttons::DPAD_DOWN),
         over: input.pressed.has(Buttons::DPAD_UP),
         jump: input.pressed.has(Buttons::BOTTOM),
+        jump_held: input.held.has(Buttons::BOTTOM),
         dodge: input.pressed.has(dodge),
         strike: input.pressed.has(Buttons::LEFT),
         recentre: input.pressed.has(Buttons::R3),

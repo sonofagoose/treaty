@@ -113,12 +113,46 @@ fn a_box_side_stops_a_body_below_its_top() {
     t.platforms[1].solid = 1.0;
     t.platforms[1].top = 2.0;
     t.platforms[1].thickness = 3.0;
-    // walking at the box's long side from the left
-    let go = t.walls([8.0, 0.0], [1.0, 0.0], 0.0, HUM);
+    // walking at the box's long side from the left: stopped at its skin, and the side says its
+    // way out (back to the left) and how tall it stands
+    let (go, side) = t.walls([8.0, 0.0], [1.0, 0.0], 0.0, HUM);
     assert!((8.0 + go[0] - (9.0 - HUM.reach)).abs() < 1e-4, "{go:?}");
+    let (out, tall) = side.unwrap();
+    assert!(
+        (out[0] + 1.0).abs() < 1e-4 && out[1].abs() < 1e-4,
+        "{out:?}"
+    );
+    assert_eq!(tall, 3.0);
     // from above its top it walks on
-    let go = t.walls([8.0, 0.0], [1.0, 0.0], 2.0, HUM);
-    assert_eq!(go, [1.0, 0.0]);
+    let (go, side) = t.walls([8.0, 0.0], [1.0, 0.0], 2.0, HUM);
+    assert_eq!((go, side), ([1.0, 0.0], None));
+}
+
+#[test]
+fn a_shapes_edge_is_its_nearest_rim_and_the_way_out_there() {
+    let disc = Shape::Disc {
+        x: 0.0,
+        z: 0.0,
+        r: 2.0,
+    };
+    let (rim, out, gap) = disc.edge(3.0, 0.0);
+    assert_eq!((rim, out), ([2.0, 0.0], [1.0, 0.0]));
+    assert!((gap - 1.0).abs() < 1e-5);
+    // a box turned a quarter: its long side faces up and down the page
+    let wall = Shape::Box {
+        x: 0.0,
+        z: 0.0,
+        hx: 3.0,
+        hz: 1.0,
+        yaw: core::f32::consts::FRAC_PI_2,
+    };
+    let (rim, out, gap) = wall.edge(0.0, 4.0);
+    assert!(
+        (rim[1] - 3.0).abs() < 1e-4 && rim[0].abs() < 1e-4,
+        "{rim:?}"
+    );
+    assert!((out[1] - 1.0).abs() < 1e-4, "{out:?}");
+    assert!((gap - 1.0).abs() < 1e-4, "{gap}");
 }
 
 #[test]

@@ -20,8 +20,9 @@ pub struct Hands {
     pub sharp: bool,
     pub under: bool,
     pub over: bool,
-    /// The bottom face went down: a jump.
+    /// The bottom face went down: a jump; and it is held (let go while rising, a short hop).
     pub jump: bool,
+    pub jump_held: bool,
     /// The dodge's face went down (the right, or the top, as content says): a dodge.
     pub dodge: bool,
     /// The left face went down: a strike.
@@ -53,6 +54,7 @@ impl Hands {
         Hands {
             stick: later.stick,
             look: later.look,
+            jump_held: later.jump_held,
             sprint: later.sprint,
             wheel: later.wheel,
             call: self.call | later.call,
@@ -80,6 +82,7 @@ impl Hands {
         Hands {
             stick: self.stick,
             look: self.look,
+            jump_held: self.jump_held,
             sprint: self.sprint,
             wheel: self.wheel,
             hum_held: self.hum_held,

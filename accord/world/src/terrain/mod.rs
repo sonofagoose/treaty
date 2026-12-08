@@ -9,6 +9,8 @@ use sonido_theory::{Cell, Ring};
 use crate::content::Content;
 use crate::solid::{self, Solid};
 
+mod edges;
+
 /// A platform's shape seen from above.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Shape {
@@ -350,8 +352,15 @@ impl Terrain {
     /// A step `go` from `at` for a body of `body`'s size whose feet are at `feet`, kept out of the
     /// boxes' sides it could not step onto: pushed back to the box's skin along the side it met.
     #[must_use]
-    pub fn walls(&self, at: [f32; 2], go: [f32; 2], feet: f32, body: solid::Body) -> [f32; 2] {
+    pub fn walls(
+        &self,
+        at: [f32; 2],
+        go: [f32; 2],
+        feet: f32,
+        body: solid::Body,
+    ) -> ([f32; 2], Option<([f32; 2], f32)>) {
         let mut to = [at[0] + go[0], at[1] + go[1]];
+        let mut met = None;
         for p in &self.platforms {
             let Shape::Box { x, z, hx, hz, yaw } = p.shape else {
                 continue;
@@ -368,15 +377,19 @@ impl Terrain {
                 continue;
             }
             // out by the nearer side
-            let out = if gx - l[0].abs() < gz - l[1].abs() {
-                [gx.copysign(l[0]), l[1]]
+            let (out, side) = if gx - l[0].abs() < gz - l[1].abs() {
+                ([gx.copysign(l[0]), l[1]], [1.0f32.copysign(l[0]), 0.0])
             } else {
-                [l[0], gz.copysign(l[1])]
+                ([l[0], gz.copysign(l[1])], [0.0, 1.0f32.copysign(l[1])])
             };
             let (s, c) = (libm::sinf(yaw), libm::cosf(yaw));
             to = [x + c * out[0] - s * out[1], z + s * out[0] + c * out[1]];
+            met = Some((
+                [c * side[0] - s * side[1], s * side[0] + c * side[1]],
+                p.thickness,
+            ));
         }
-        [to[0] - at[0], to[1] - at[1]]
+        ([to[0] - at[0], to[1] - at[1]], met)
     }
 
     /// Sets the channels of landmark `group` running, from `now`.

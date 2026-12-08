@@ -9,8 +9,7 @@ runs_speed = 1.12         # the cave that runs: faster, and sliding
 runs_slide = 0.45
 remembers_speed = 0.94    # the cave that remembers: small and close
 aches_speed = 1.06        # the cave that aches: it hits hard
-jump_height = 3.0         # a jump at home, in metres (Gameguy's)
-jump_air = 0.68           # and its time in the air, in seconds
+runs_pull = 0.85          # the cave that runs: its pull, so its jumps are lighter (was in the code)
 sound_speed = 60.0        # how fast a call travels, in metres a second: its ring of light too
 
 [[thing]]

@@ -1,7 +1,7 @@
 //! Hum's body among the solids, and the eye on him.
 
 use accord_world::Family;
-use accord_world::body::{Landing, Motion};
+use accord_world::body::{Context, Fall, Landing, Motion};
 use accord_world::eye::{Eye, Watch};
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
@@ -14,25 +14,26 @@ impl Play {
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let feel = self.harmony.feel();
-        let f = self.harmony.faces;
         let garden = self.phase == Phase::Garden;
         let down = self.combat.down(now);
-        if hands.jump && !down && self.body.jump(f.jump_height, f.jump_air) {
+        let motion = Motion {
+            stick: if down { [0.0; 2] } else { hands.stick },
+            sprint: hands.sprint && !down,
+            yaw: self.steer.yaw(),
+            feel,
+            jump_held: hands.jump_held && !down,
+        };
+        self.moved.clear();
+        // B: the jump what he is doing picks (accord_world::body, jump.rs)
+        if hands.jump && !down && self.body.jump(&self.moves, &motion, &mut self.moved) {
             self.done.jumps += 1;
         }
         if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25
         {
             self.done.runs += 1;
         }
-        let gravity = 8.0 * f.jump_height / (f.jump_air * f.jump_air).max(0.01) * feel.pull;
+        let gravity = self.moves.air.gravity * feel.pull;
         let (x0, z0) = (self.body.x, self.body.z);
-        let motion = Motion {
-            stick: if down { [0.0; 2] } else { hands.stick },
-            sprint: hands.sprint && !down,
-            yaw: self.steer.yaw(),
-            feel,
-        };
-        self.moved.clear();
         self.body.walk(
             &self.moves,
             &motion,
@@ -43,14 +44,18 @@ impl Play {
         // whatever it would end inside, and what it went in with is taken away; a touch sounds the
         // solid as it begins, as hard as he came
         let asked = [self.body.x - x0, self.body.z - z0];
-        let go = if garden {
+        let (go, side) = if garden {
             self.terrain
                 .walls([x0, z0], asked, self.body.y, self.figure.solid())
         } else {
-            asked
+            (asked, None)
         };
         let solids = self.solids();
         let met = solid::against(&solids, [x0, z0], go, self.body.y, self.figure.solid());
+        // a wall met in the air: a kick may follow, and a tall one slows a fall down it
+        if let Some((way, tall)) = met.out.or(side) {
+            self.body.touched(way, tall);
+        }
         self.body.x = x0 + met.go[0];
         self.body.z = z0 + met.go[1];
         let walled = met.against.is_some() || go != asked;
@@ -84,7 +89,30 @@ impl Play {
                 void: None,
             }
         };
-        match self.body.fall(&support, gravity) {
+        // a ledge just missed, or the one he holds
+        let ledge = if garden {
+            match self.body.hanging() {
+                Some(i) => self.terrain.ledge_of(i, self.body.x, self.body.z),
+                None => self.terrain.ledge(
+                    self.body.x,
+                    self.body.z,
+                    self.body.y,
+                    self.figure.hands,
+                    self.figure.reach + self.moves.catch.reach,
+                ),
+            }
+        } else {
+            None
+        };
+        let fall = Fall {
+            support,
+            gravity,
+            ledge,
+            moves: &self.moves,
+            motion: &motion,
+            hands: self.figure.hands,
+        };
+        match self.body.fall(&fall, &mut self.moved) {
             Some(Landing::Ground(speed)) => {
                 // landing: the chord's root under him, low and short, as hard as he came down
                 let root = self.harmony.chord().root;
@@ -99,8 +127,9 @@ impl Play {
                     source: Source::Landing.id(),
                     ring: 0.0,
                 }));
-                // a jump pressed just before the landing goes now
-                if self.body.jump_waiting() && self.body.jump(f.jump_height, f.jump_air) {
+                // a jump pressed just before the landing goes now, a chain if it lands at speed
+                if self.body.jump_waiting() && self.body.jump(&self.moves, &motion, &mut self.moved)
+                {
                     self.done.jumps += 1;
                 }
             }
@@ -203,7 +232,6 @@ impl Play {
         let threat = (self.phase == Phase::Garden)
             .then(|| self.combat.threat(&self.clock))
             .flatten();
-        let f = self.harmony.faces;
         let solids = self.solids();
         let watch = Watch {
             look: hands.look,
@@ -214,7 +242,7 @@ impl Play {
             sprint: hands.sprint,
             body: &self.body,
             run_speed: self.moves.run.run_speed,
-            launch: 4.0 * f.jump_height / f.jump_air.max(0.05),
+            launch: self.moves.launch_of(Context::Ground),
             solids: &solids,
             middle: self.figure.middle,
         };

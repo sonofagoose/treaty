@@ -63,4 +63,4 @@ points = 3                # and this many of them (a dart)
 kind = "nipper"
 cell = [11, 0]
 group = 0
-home = [-27.0, 8.0, -25.0]
+home = [-27.0, 12.0, -25.0]

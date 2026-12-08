@@ -1,19 +1,28 @@
-//! Hum's body. On the ground it runs as Super Mario Sunshine's does (`run.rs`), and skids when
-//! pulled round at speed. In the air it stands on whatever holds it up (`terrain::Support`); a jump
-//! forgives a moment late off an edge and a press a moment early before landing; a dodge dashes, a
-//! blow knocks it back, and a fall into a gap lifts it back to where it last stood. What it is doing
-//! (`Act`) and what happened to it (`Moved`) are for the light and the sounds. Its numbers are
+//! Hum's body, after Super Mario Sunshine (its decompiled source) and Gameguy. On the ground it runs
+//! and skids (`run.rs`); B jumps, the jump picked by what it is doing, each jump a row of data
+//! (`jump.rs`); in the air it falls exactly, a tap cuts the rise, a wall slows it and a ledge just
+//! missed is caught (`fall.rs`); how high each jump goes is a table (`reach.rs`). A jump forgives a
+//! moment late off an edge and a press a moment early before landing; a dodge dashes, a blow knocks
+//! it back, and a fall into a gap lifts it back to where it last stood. What it is doing (`Act`)
+//! and what happened to it (`Moved`) are for the light and the sounds. Its numbers are
 //! `content/body.toml`, every one for the bench.
 
+mod fall;
+mod jump;
+mod reach;
 mod run;
 #[cfg(test)]
 mod tests;
 
-pub use run::{Moves, Run, Skid};
+pub use fall::{Catch, Fall, Ledge};
+pub use jump::{Air, Context, Facing, Flip, Jump, When};
+pub use run::{Run, Skid};
+
+use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
-use crate::terrain::Support;
+use crate::content::Content;
 
 /// Steps after leaving an edge in which a jump still goes, and steps a jump pressed in the air is
 /// kept for the landing: a tenth of a second each.
@@ -23,6 +32,8 @@ const BUFFER_STEPS: u8 = 6;
 const STICK_DOWN: f32 = 0.3;
 /// Seconds a lift out of a gap takes.
 const RESCUE_S: f32 = 0.8;
+/// How many steps of the stick the body remembers, for a spin.
+const STICK_MEMORY: usize = 32;
 /// How fast a knock-back dies away, a second.
 const PUSH_FADE: f32 = 6.0;
 const DT: f32 = 1.0 / 60.0;
@@ -45,6 +56,17 @@ impl Default for Feel {
     }
 }
 
+/// `a` brought round to within half a turn of nought.
+pub(crate) fn wrap(mut a: f32) -> f32 {
+    while a > core::f32::consts::PI {
+        a -= core::f32::consts::TAU;
+    }
+    while a < -core::f32::consts::PI {
+        a += core::f32::consts::TAU;
+    }
+    a
+}
+
 /// The left stick's way in the world, turned by the view's `yaw` (0 on the page): the stick's x
 /// right and y down, the world's x and z.
 #[must_use]
@@ -61,14 +83,40 @@ pub fn world_to_stick(way: [f32; 2], yaw: f32) -> [f32; 2] {
 }
 
 /// What moves a body in a step: the left stick (x right, y down) and the sprint; the yaw that turns
-/// the stick into the world (0 on the page, the view's yaw when standing); and what the chord under
-/// it makes of the body.
+/// the stick into the world (0 on the page, the stick's frame when standing); what the chord under
+/// it makes of the body; and whether B is held (a jump let go early is a short hop).
 #[derive(Clone, Copy, Debug)]
 pub struct Motion {
     pub stick: [f32; 2],
     pub sprint: bool,
     pub yaw: f32,
     pub feel: Feel,
+    pub jump_held: bool,
+}
+
+/// The body's moves, as `content/body.toml` gives them: the run, the skid, the air, when each jump
+/// goes, the jumps themselves by name, and the catch.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Moves {
+    pub run: Run,
+    pub skid: Skid,
+    pub air: Air,
+    pub when: When,
+    pub jumps: BTreeMap<String, Jump>,
+    pub catch: Catch,
+}
+
+impl Moves {
+    pub fn from_content(c: &Content) -> Result<Moves, String> {
+        c.file("body.toml")
+    }
+
+    /// The jump at `i` among the rows, and its name.
+    #[must_use]
+    pub fn row(&self, i: usize) -> Option<(&str, &Jump)> {
+        self.jumps.iter().nth(i).map(|(k, j)| (k.as_ref(), j))
+    }
 }
 
 /// A dodge: a dash this fast for this long, untouchable for a little less, and not again for a
@@ -110,7 +158,17 @@ pub enum Act {
     Skid {
         t: f32,
     },
+    /// Up in a jump, the row at `row` among the jumps, this long so far.
+    Jump {
+        row: usize,
+        t: f32,
+    },
+    /// In the air with no jump: walked off an edge, or knocked.
     Air,
+    /// Hanging from a ledge just missed, this long so far.
+    Hang {
+        t: f32,
+    },
     Dash,
     Lifted,
 }
@@ -120,6 +178,28 @@ pub enum Act {
 pub enum Moved {
     /// Pulled round at speed: a skid began.
     Skidded,
+    /// A jump, the row at `row`.
+    Jumped {
+        row: usize,
+    },
+    /// Came down this fast, from the jump at `row` if one.
+    Landed {
+        speed: f32,
+        row: Option<usize>,
+    },
+    /// Kicked off a wall.
+    Kicked,
+    /// Caught a ledge, climbed onto it, or let it go.
+    Caught,
+    Climbed,
+    Dropped,
+}
+
+/// A ledge held: the platform, where on its rim, which way out, how high its top.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Hang {
+    ledge: Ledge,
+    t: f32,
 }
 
 /// Hum's body: where, how fast, and which way it faces (0 is up the page, -z); its height and how
@@ -149,6 +229,29 @@ pub struct Body {
     /// Where it last stood on firm ground, and a lift back to it: from where, how far along.
     pub safe: [f32; 3],
     rescue: Option<([f32; 3], f32)>,
+    /// The jump it is in (its row), B still held since it left, the height it left from, the
+    /// height over that a tap peaks at, the part of the pull it falls by, and whether the stick
+    /// may steer it yet.
+    row: Option<usize>,
+    held: bool,
+    from_y: f32,
+    tap_top: f32,
+    fall_part: f32,
+    locked: bool,
+    /// The jump it last landed from and how long ago, for a chain.
+    landed: Option<(usize, f32)>,
+    /// How long since a skid, for the side somersault.
+    since_skid: f32,
+    /// The stick's way, a step at a time, while pushed (nought when not), for a spin; and how long
+    /// it has been pulled round from standing, for a backflip.
+    ways: [f32; STICK_MEMORY],
+    way_at: usize,
+    pulled: Option<f32>,
+    /// A wall met in the air: which way out of it, how tall, how long ago.
+    wall: Option<([f32; 2], f32, f32)>,
+    /// A ledge held, and how long before another may be caught.
+    hang: Option<Hang>,
+    catch_rest: f32,
 }
 
 impl Default for Body {
@@ -171,28 +274,25 @@ impl Default for Body {
             push: [0.0; 2],
             safe: [0.0; 3],
             rescue: None,
+            row: None,
+            held: false,
+            from_y: 0.0,
+            tap_top: f32::MAX,
+            fall_part: 1.0,
+            locked: false,
+            landed: None,
+            since_skid: f32::MAX,
+            ways: [0.0; STICK_MEMORY],
+            way_at: 0,
+            pulled: None,
+            wall: None,
+            hang: None,
+            catch_rest: 0.0,
         }
     }
 }
 
 impl Body {
-    /// Leaves the ground for a jump `height` metres high and `air` seconds long at home, if it is
-    /// on something or has only just left it. Pressed in the air, it is kept for the landing.
-    pub fn jump(&mut self, height: f32, air: f32) -> bool {
-        if self.rescue.is_some() {
-            return false;
-        }
-        if !self.grounded && self.coyote == 0 {
-            self.buffered = BUFFER_STEPS;
-            return false;
-        }
-        self.vy = 4.0 * height / air.max(0.05);
-        self.grounded = false;
-        self.coyote = 0;
-        self.buffered = 0;
-        true
-    }
-
     /// Whether a jump pressed in the air is waiting for the landing: the caller jumps on landing.
     #[must_use]
     pub fn jump_waiting(&self) -> bool {
@@ -219,13 +319,29 @@ impl Body {
         true
     }
 
-    /// A blow: knocked back along `way` at `speed` metres a second, and off its feet a little.
+    /// A blow: knocked back along `way` at `speed` metres a second, and off its feet a little (off
+    /// a ledge it holds, too).
     pub fn knock(&mut self, way: [f32; 2], speed: f32) {
         let l = (way[0] * way[0] + way[1] * way[1]).sqrt().max(1e-3);
         self.push = [way[0] / l * speed, way[1] / l * speed];
+        self.hang = None;
+        self.row = None;
         if self.grounded {
             self.grounded = false;
             self.vy = 3.0;
+        }
+    }
+
+    /// The platform of the ledge it hangs from, if it hangs.
+    #[must_use]
+    pub fn hanging(&self) -> Option<usize> {
+        self.hang.map(|h| h.ledge.platform)
+    }
+
+    /// A wall met in the air, `out` the way out of it and `tall` its height: a wall kick may follow.
+    pub fn touched(&mut self, out: [f32; 2], tall: f32) {
+        if !self.grounded {
+            self.wall = Some((out, tall, 0.0));
         }
     }
 
@@ -249,16 +365,31 @@ impl Body {
         r.run_speed *= m.feel.speed;
         r.sprint_speed *= m.feel.speed;
         r.stop_ease *= m.feel.slide;
+        self.watch_stick(&moves.when, &r, m);
+        if self.hang.is_some() {
+            // hanging: the stick pulling away lets go (`fall` holds the rest)
+            return;
+        }
         if self.dash_left > 0.0 {
             self.dash_left -= DT;
             self.x += self.dash[0] * dodge_speed * DT;
             self.z += self.dash[1] * dodge_speed * DT;
             self.act = Act::Dash;
-        } else if !(self.grounded && self.skid(&moves.skid, &r, m, out)) {
+        } else if !self.grounded {
+            self.air(&moves.air, &r, m);
+            self.act = match self.row {
+                Some(row) => Act::Jump {
+                    row,
+                    t: match self.act {
+                        Act::Jump { t, .. } => t + DT,
+                        _ => 0.0,
+                    },
+                },
+                None => Act::Air,
+            };
+        } else if !self.skid(&moves.skid, &r, m, out) {
             self.step(&r, m.stick, m.sprint, m.yaw);
-            self.act = if !self.grounded {
-                Act::Air
-            } else if self.speed > 0.01 {
+            self.act = if self.speed > 0.01 {
                 Act::Run
             } else {
                 Act::Stand
@@ -273,66 +404,5 @@ impl Body {
                 self.push = [0.0; 2];
             }
         }
-    }
-
-    /// One step up or down, over what holds it up, under `gravity`. Returns how it landed, if it
-    /// did. On firm ground it keeps the place to be lifted back to.
-    pub fn fall(&mut self, s: &Support, gravity: f32) -> Option<Landing> {
-        if let Some((from, t)) = self.rescue {
-            let t = t + DT / RESCUE_S;
-            let k = t.min(1.0);
-            let e = crate::ease(k);
-            self.x = from[0] + (self.safe[0] - from[0]) * e;
-            self.z = from[2] + (self.safe[2] - from[2]) * e;
-            self.y = from[1]
-                + (self.safe[1] - from[1]) * e
-                + 2.0 * libm::sinf(k * core::f32::consts::PI);
-            if t >= 1.0 {
-                self.rescue = None;
-                self.grounded = true;
-                self.vy = 0.0;
-                self.speed = 0.0;
-            } else {
-                self.rescue = Some((from, t));
-            }
-            return None;
-        }
-        if self.grounded {
-            if s.y >= self.y - STICK_DOWN {
-                // stand on it, riding it as it rises or sinks
-                self.y = s.y;
-                self.vy = 0.0;
-                if s.void.is_none() {
-                    self.safe = [self.x, self.y, self.z];
-                }
-                return None;
-            }
-            // walked off an edge
-            self.grounded = false;
-            self.coyote = COYOTE_STEPS;
-            self.vy = 0.0;
-        }
-        self.coyote = self.coyote.saturating_sub(1);
-        self.buffered = self.buffered.saturating_sub(1);
-        self.vy -= gravity * DT;
-        self.y += self.vy * DT;
-        if s.void.is_some() && self.y <= s.y + 0.5 {
-            self.rescue = Some(([self.x, self.y, self.z], 0.0));
-            self.push = [0.0; 2];
-            self.dash_left = 0.0;
-            return Some(Landing::Lifted);
-        }
-        if self.y <= s.y && self.vy <= 0.0 {
-            let came = -self.vy;
-            self.y = s.y;
-            self.vy = 0.0;
-            self.grounded = true;
-            self.push = [0.0; 2];
-            if s.void.is_none() {
-                self.safe = [self.x, self.y, self.z];
-            }
-            return Some(Landing::Ground(came));
-        }
-        None
     }
 }

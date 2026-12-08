@@ -19,6 +19,14 @@ use crate::shell::Shell;
 use crate::{draw, voice};
 use treaty_play::Source;
 
+/// How high and how far each of Hum's jumps goes, at home and on the lift's chord, for the log.
+fn reach_lines(o: &Play) -> [String; 2] {
+    [
+        o.moves.reach_line(1.0),
+        o.moves.reach_line(o.harmony.faces.lift_pull),
+    ]
+}
+
 /// Lines to standard error and to the session's log.
 pub struct Log(pub Option<std::fs::File>);
 
@@ -101,6 +109,9 @@ impl Game {
             match Play::from_content(&content, 0) {
                 Ok(p) => {
                     log.line(&format!("the clock: {} a minute", p.clock.bpm()));
+                    for line in reach_lines(&p) {
+                        log.line(&line);
+                    }
                     Some(Box::new(p))
                 }
                 Err(e) => return Err((log, e)),
@@ -150,7 +161,13 @@ impl Game {
         }
         self.shell.numbers = bench::numbers_or(content, self.shell.numbers);
         if let Some(o) = self.opening.as_mut() {
+            let was = o.moves.clone();
             o.renew(content);
+            if o.moves != was {
+                for line in reach_lines(o) {
+                    self.log.line(&line);
+                }
+            }
         }
         if let Some(r) = self.record.as_mut() {
             r.content(self.step, content);

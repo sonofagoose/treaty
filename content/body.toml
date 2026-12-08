@@ -26,3 +26,143 @@ speed = 5.0               # faster than this: a skid
 brake = 40.0              # braking this hard,
 turn_below = 1.5          # and once slower than this he faces the stick's way,
 leave = 3.0               # leaving at this (a quarter of a run, as Sunshine's)
+
+[air]
+gravity = 51.9            # the pull at home: Gameguy's 3.0 m jump in 0.68 s (held); chords lighten it
+tap = 0.52                # a tap, B let go while rising, peaks at this part of the jump: 1.55 m of the
+                          # 3.0 (held), as Gameguy's clamp did
+keep = 0.998              # the speed kept each step in the air (Sunshine's 0.999 an update)
+push = 8.0                # the stick adds this along its way in the air (m/s each second),
+brake = 16.0              # takes this pulling against it,
+most = 1.0                # up to this part of a run, never slowing a faster leap,
+turn = 3.0                # and bends the way at most this fast (Sunshine's gentle air)
+fall_most = 25.0          # nothing falls faster than this
+
+[when]                    # what the body must be doing for each kind of jump, after Sunshine's code
+chain_s = 0.14            # B this soon after landing from a jump chains the next (16 updates, Sunshine's),
+chain_speed = 0.62        # at this part of a run or more (20 of 32)
+skid_s = 0.15             # B in a skid or this soon after: the side somersault
+spun_push = 0.55          # the stick pushed this far, swept one way through this much
+spun_sweep = 4.71         # (three quarters round, radians)
+spun_s = 0.4              # within this long: the spin
+turned_angle = 2.36       # slower than still, the stick pulled more than this round from his way
+turned_s = 0.15           # (135 degrees), B within this long of it: the backflip
+still = 1.0
+wall_s = 0.12             # B this soon after meeting a wall in the air: a kick off it,
+kick_wall = 1.5           # if the wall stands this tall (not a floating disc's rim);
+slide_fall = 4.0          # such a wall slows a fall down it to this
+
+# The jumps by name, each picked by what he is doing when B goes down, the highest priority first.
+# rise and run_rise: how high at home standing and at a run, metres (Sunshine's heights against its
+# single, on his 3.0 m). keep: the part of the speed kept; forward: the speed it leaves at instead, a
+# part of a run. face: keep, stick or away. fall: the pull's part once past the top. tone: the note
+# of the chord it sounds, from its root up.
+
+[jumps.single]
+when = "ground"
+priority = 0
+rise = 2.1
+run_rise = 3.0            # his 3.0 m at a run (held)
+keep = 0.8
+face = "keep"
+fall = 1.0
+steer_after_top = false
+cut = true
+flip = "none"
+spin = false
+tone = 0
+
+[jumps.second]            # Sunshine's second: 52 against 42
+when = "chain"
+after = "single"
+priority = 10
+rise = 3.2
+run_rise = 3.2
+keep = 0.8
+face = "keep"
+fall = 1.0
+steer_after_top = false
+cut = true
+flip = "none"
+spin = false
+tone = 1
+
+[jumps.triple]            # Sunshine's triple: 70 against 42, turning over forward
+when = "chain"
+after = "second"
+priority = 11
+rise = 5.8
+run_rise = 7.25
+keep = 0.8
+face = "keep"
+fall = 1.0
+steer_after_top = false
+cut = true
+flip = "forward"
+spin = false
+tone = 2
+
+[jumps.side]              # the side somersault out of a skid: high, little speed, the new way
+when = "skid"
+priority = 30
+rise = 4.6
+run_rise = 4.6
+keep = 0.8
+forward = 0.25
+face = "stick"
+fall = 1.0
+steer_after_top = false
+cut = false
+flip = "side"
+spin = false
+tone = 1
+
+[jumps.spin]              # the stick spun round: high, and falling slower
+when = "spun"
+priority = 35
+rise = 4.6
+run_rise = 5.8
+keep = 0.8
+face = "keep"
+fall = 0.75
+steer_after_top = false
+cut = true
+flip = "none"
+spin = true
+tone = 1
+
+[jumps.back]              # pulled round from standing: a backflip, back the way the stick points
+when = "turned"
+priority = 25
+rise = 4.6
+run_rise = 4.6
+keep = 0.8
+forward = -0.5
+face = "keep"
+fall = 1.0
+steer_after_top = true
+cut = false
+flip = "back"
+spin = false
+tone = 0
+
+[jumps.kick]              # off a tall wall met in the air: up, and away from it
+when = "wall"
+priority = 40
+rise = 4.6
+run_rise = 4.6
+keep = 0.8
+forward = 0.6
+face = "away"
+fall = 1.0
+steer_after_top = true
+cut = false
+flip = "none"
+spin = false
+tone = 1
+
+[catch]                   # a ledge just missed, caught (Sunshine's jump catch)
+reach = 0.5               # within this of his skin,
+hold_s = 0.15             # hung from this long, then climbed onto;
+rest_s = 0.3              # let go or leapt from, none caught again for this long;
+drop = 2.0                # letting go pushes him off the wall this fast

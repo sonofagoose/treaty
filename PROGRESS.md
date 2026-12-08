@@ -34,9 +34,11 @@ Super Mario Sunshine's legs, and a body ready to become a person, on his layout 
   window, so a take replays on the black too.
 - **The band** no longer plays every bar it missed under the Garden at once on coming back up (a
   strike of 0.68, from slice B).
-- **Measured on the black** (c803107, the whole slice): a frame every 16.74 ms; at most 2.33 ms of
-  work a frame on average, 4.23 ms at most; the slowest sound buffer 974 µs of 2,667
-  (`results/b2-black-whole-2026-12-07.txt`). The ears: 5.3% rough, none of it from the moves.
+- **Measured on the black** (bc2a3ab): a frame every 16.74 ms; at most 2.34 ms of work a frame on
+  average, 4.28 ms at most; the slowest sound buffer 865 µs of 2,667
+  (`results/b2-black-spigot-2026-12-08.txt`). The ears: 4.5% rough, none of it from the moves or
+  the spigot. The bot played headless here and on the black ends 42.5 s in at the same place to
+  the last digit, so a take replayed here walks his path.
 - **His, at the gate:** the camera (no swing, the trail, R3, the dial's top, 6.5 m back); the legs
   (the start, the turns, the skid, the chain's window, the catch); the terrace at 12 m; how the
   moves sound; and B's own (the dodge on A, F's lift, the pocket, the hum on the beat).

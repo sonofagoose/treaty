@@ -36,23 +36,31 @@ accord/                the engine: systems and data; it knows nothing of Treaty'
   sound/  engine/ (mod.rs: Control and Voice; voices.rs; play.rs: what each message plays; mix.rs),
           palette/ (mod.rs: Palette; file.rs: the file's form; shape.rs; build.rs), message.rs,
           partials.rs, struck.rs
-  world/  lib.rs (RATE, STEP, ease), content.rs (strict TOML, the bench's numbers), event.rs,
-          body.rs (legs, Motion, Feel, the stick's way in the world), solid.rs (upright rounds:
-          against, sight), eye.rs (the eye that follows a body), harmony.rs (the chord under Hum
-          and the things that answer it), pulse.rs (the beat, its window, the time feel),
-          terrain.rs (platforms, gaps, channels), combat/ (the fight: numbers, creatures, motion,
-          clash, round-up)
+  world/  lib.rs (RATE, STEP, ease), content.rs (strict TOML, the bench's numbers, true and false
+          too), event.rs, body/ (Hum's body after Super Mario Sunshine: mod.rs the body, its Act
+          and Moved, the stick's way in the world; run.rs the run and skid; jump.rs the jumps as
+          rows of data, picked by what the body does, and the air; fall.rs the exact fall, the
+          tap, the wall slide, the ledge caught; reach.rs how high each jump goes; tests/),
+          steer.rs (the stick's frame, held while it holds its way), figure.rs (Hum's sizes and
+          what he is made of for the light; Pose and Poser, the moves shown), solid.rs (upright
+          rounds: against, sight), eye/ (the eye as Tears of the Kingdom's and Gameguy's: mod.rs
+          the follow, hand.rs the right stick, dial.rs the dial, tests.rs), harmony.rs (the chord
+          under Hum, its arpeggio, and the things that answer it), pulse.rs (the beat, its window,
+          the time feel), terrain/ (platforms, gaps, channels; edges.rs the ledges), combat/ (the
+          fight: numbers, creatures, motion, clash, round-up)
 treaty/                the game
   play/   crate treaty-play: the rules and the story. It depends on accord-world and
           sonido-theory only, so the compiler keeps drawing, sound and the platform out of it.
-          lib.rs (Play, its step), numbers.rs, hands.rs, sound.rs (Sound, Source), drip.rs (Drip,
-          the only metronome), singing.rs (the call and the hum), opening.rs, garden.rs,
-          evening.rs, cave.rs, hum.rs (Hum's body and the eye), spigot.rs, done.rs (what Hum has
-          done, the songbook's pages), bot.rs (the scripted player)
+          lib.rs (Play, its step), setup.rs (from content, renewed), numbers.rs, hands.rs, sound.rs
+          (Sound, Source), drip.rs (Drip, the only metronome), singing.rs (the call and the hum),
+          opening.rs, garden.rs, evening.rs, cave.rs, hum.rs (Hum's body and the eye), moves.rs
+          (the moves sounded), spigot.rs, done.rs (what Hum has done, the songbook's pages),
+          bot.rs (the scripted player), landmarks.rs (the test that each landmark needs its chord)
   src/    crate treaty: the program. main.rs, app.rs (the Game a frame works on), run.rs (the live
-          and headless loops), files.rs, input.rs, script.rs, voice.rs (the play's sounds as
-          Sonido's messages), draw/ (the scene, the Garden, the cave, the words, the songbook's
-          leaves and pages), book.rs, bench.rs, shell.rs
+          and headless loops), files.rs, input.rs, script.rs (hands as lines, scripted or taken),
+          record.rs (a take of his hands on the handheld), voice.rs (the play's sounds as Sonido's
+          messages), draw/ (the scene, Hum's figure, the Garden, the cave, the words, the
+          songbook's leaves and pages), book.rs, bench.rs, shell.rs
 tools/    ears/ (roughness, loudness and balance of a sound), zig-cc-aarch64.sh (the handhelds'
           linker), wrapmd.py
 content/  every number (content/README.md)
@@ -120,6 +128,7 @@ results/  what the black measured
 ./dev.sh bot                      # both evenings headless: log, frames, WAV, roughness
 ./dev.sh ears FILE.wav            # roughness of a sound
 ./dev.sh push                     # onto the black (check first that the synth is not running)
+./dev.sh take                     # his newest take from the black, played back with its frames
 ../handy/tools/cradle-host run 134 /opt/cradle/apps/Treaty.sh --bot --frames N
 ```
 

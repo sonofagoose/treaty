@@ -25,6 +25,16 @@ player. A slice is done when it is on the black and he has played it, not before
 - The pocket's warm, muffled sound.
 - The gate, his hands: the dodge on A beside the sprint; F's lift; the pocket; the hum on the beat.
 
+**B2. TotK's camera and hands, Sunshine's legs, a body ready to be a person** (at B's gate, his
+words of 2026-12-07).
+- Takes: his hands on the handheld kept, played back here.
+- Hum's figure in content: every size of his, the lantern drawn from it.
+- The eye as Tears of the Kingdom's and Gameguy's: by the hand, R3, the trail; the dial; riding
+  the ground; walls in at once and out only with the hand; the stick's frame held.
+- The run and skid as Sunshine's; the jumps as rows of data on his heights; the catch; Landmark 1
+  at 12 m, and a test that it needs F.
+- The lantern turning over, leaning and squashing as the moves do; each move a note of the chord.
+
 **C. The whole first Garden.** Built as data on the primitives slice B made (rule 12 of
 `docs/engine.md`): a kind's attack is a field (a lunge, a ring that grows to be jumped, a line on
 the ground that telegraphs), a landmark is platforms, gaps and creatures in content, so that later
@@ -41,6 +51,10 @@ lands are authored on the bench rather than coded.
 - The whole run on the bot and on the black, measured at its worst moments.
 - JJ plays for three minutes with no instructions. It passes if within 30 seconds she sees a
   landmark, climbs or leaps toward it, brings a creature home, sees the water, and wants the next.
+
+**H. Hum as a person** (when he says). A skeleton of lines in `figure.toml`, a pose solver (a walk
+and run cycle from the distance gone, feet on the terrain, a pose per move) and its drawing. The
+legs, the camera and the play stay as they are.
 
 ## After the reset
 

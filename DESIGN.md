@@ -25,14 +25,28 @@ not the world, not the water, not a creature. The opening's drops, before Drip h
 spigot's lip, are his own kind. **Timing amplifies and never blocks:** every verb works off the
 beat, and on Drip's tick it blooms. A player stuck because a beat was missed is a bug.
 
-**The hands.** The left stick moves; the right stick looks, and stays free while R2 sings. B, the
-bottom face, jumps. A, the right face, sprints when held; pressed, it dodges (tried in his hands
-first; if it fights the sprint, the dodge moves to the top face). The left face strikes. The top
-face names things in the songbook. L1 steps the chord a fifth flatward and L2 a fifth sharpward;
-down and up on the D-pad go under, to the relative minor, and back. R1 tapped calls; held, it opens
-the wheel and time thickens to a quarter. R2 held hums, and in a fight it tethers. Start opens the
-songbook, Select the bench, both together quit. Nothing needs the right stick and a face button at
-once.
+**The hands.** The left stick moves; the right stick looks, and stays free while R2 sings: pushed
+left the view turns left, pushed up it looks up, either reversed on the bench as Tears of the
+Kingdom's two options. R3, the right stick pressed, brings the view in behind Hum, or round to face
+the danger Drip points at. B, the bottom face, jumps, and what Hum is doing picks the jump: landing
+at speed chains a second and a triple, a skid makes a side somersault, the stick spun a spin,
+pulled round from standing a backflip, against a tall wall a kick; let go early, a short hop. A,
+the right face, sprints when held; pressed, it dodges (tried in his hands first; if it fights the
+sprint, the dodge moves to the top face). The left face strikes. The top face names things in the
+songbook. L1 steps the chord a fifth flatward and L2 a fifth sharpward; down and up on the D-pad go
+under, to the relative minor, and back. R1 tapped calls; held, it opens the wheel and time thickens
+to a quarter. R2 held hums, and in a fight it tethers. Start opens the songbook, Select the bench,
+both together quit. L3 marks a moment in the take. Nothing needs the right stick and a face button
+at once.
+
+**Moving.** Moving feels and works as Super Mario Sunshine's (its decompiled numbers, scaled to
+Hum): a quick start that eases near the top, turns that stay tight at speed, a skid, and the jumps
+above, each a row of data on his own heights (3.0 m at a run, a 1.55 m tap, `HELD.md`). A ledge
+just missed is caught and climbed. The camera and the controls are Tears of the Kingdom's: the view
+moves by the hand, the trail and R3, never by itself; it rides the ground Hum stood on, so a jump
+never bobs it; a wall pulls it in and only the hand lets it back out; a held stick keeps its way.
+Gameguy's dial, from Hum's feet to high over the land, is on the right stick's vertical. Every move
+sounds a note of the chord under Hum and never ticks.
 
 **Chords move the world.** Lift (a fifth flatward, F from C) makes jumps float and raises the
 platforms that answer it; lean (a fifth sharpward, G) makes Hum run; home (C) lands, and a step from

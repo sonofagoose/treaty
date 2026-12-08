@@ -57,7 +57,12 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let island = o.island_at();
     // Drip, at the lip: pulsing with his theme while the bar is asked for
     if o.drip_shown() {
-        let p = o.drip(now);
+        let mut p = o.drip(now);
+        // the beat after a blow he wobbles on Hum's head
+        if o.hit_at > 0 && now >= o.hit_at && now < o.hit_at + o.clock.beat() {
+            let t = (now - o.hit_at) as f32 / RATE as f32;
+            p[0] += 0.12 * (t * 40.0).sin() * (1.0 - t / o.clock.beat_s());
+        }
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
             1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
         } else if o.phase == Phase::Garden {
@@ -214,12 +219,28 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         0.05,
         hc,
     );
+    // his shadow ring on whatever is under him
     d.ground_ring(
-        [bx, 0.01 + by.min(0.0), bz],
+        [bx, o.footing() + 0.02, bz],
         1.3,
         0.05,
         with(HUM, 0.12 * awake),
     );
+    // a strike: a brief arc of the chord's colour before him
+    if let Some((at, cell)) = o.struck {
+        let t = now.saturating_sub(at) as f32 / RATE as f32;
+        if now >= at && t < 0.18 {
+            let c = colour_of(i32::from(sonido_theory::Key::C.chord_on(cell).root.cell()));
+            let fade = 1.0 - t / 0.18;
+            let r = 1.0 + 0.6 * t / 0.18;
+            for k in 0..10 {
+                let a0 = o.body.face - 1.1 + 2.2 * k as f32 / 10.0;
+                let a1 = o.body.face - 1.1 + 2.2 * (k + 1) as f32 / 10.0;
+                let at = |a: f32| [bx + r * a.sin(), by + 0.6, bz - r * a.cos()];
+                d.line3(lay(at(a0)), lay(at(a1)), 0.1, with(c, 0.95 * fade));
+            }
+        }
+    }
     // humming together: the shape of the fifth they sing, three by two, blooming on the page between
     // them over half a beat from the moment Drip comes in
     let through = o.hum_through(now);
@@ -265,7 +286,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             0.6 + 14.0 * t
         };
         d.ground_ring(
-            [p[0], 0.02, p[1]],
+            [p[0], p[1] + 0.02, p[2]],
             r,
             if garden { 0.25 } else { 0.12 },
             with(

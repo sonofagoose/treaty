@@ -120,6 +120,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     }
 }
 
+/// A ring about `p`, as two crossed upright rings, so that it reads from any side and is never
+/// edge-on.
 fn ring(d: &mut Draw, p: [f32; 3], r: f32, n: usize, c: [f32; 4]) {
     for k in 0..n {
         let a0 = k as f32 / n as f32 * std::f32::consts::TAU;
@@ -127,6 +129,12 @@ fn ring(d: &mut Draw, p: [f32; 3], r: f32, n: usize, c: [f32; 4]) {
         d.line3(
             [p[0] + r * a0.cos(), p[1] + r * a0.sin(), p[2]],
             [p[0] + r * a1.cos(), p[1] + r * a1.sin(), p[2]],
+            0.05,
+            c,
+        );
+        d.line3(
+            [p[0], p[1] + r * a0.sin(), p[2] + r * a0.cos()],
+            [p[0], p[1] + r * a1.sin(), p[2] + r * a1.cos()],
             0.05,
             c,
         );

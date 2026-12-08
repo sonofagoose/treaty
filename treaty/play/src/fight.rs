@@ -86,18 +86,16 @@ impl Play {
                     secs(at)
                 ));
             }
-            Out::Landed { id, at, on_hum } => {
+            Out::Landed { id, at } => {
                 let low = root_of(self, id)
                     .checked_down(Note::OCTAVE)
                     .unwrap_or(root_of(self, id));
                 out.push(strike(at, Family::Skin, low, 0.05, 0.3, Source::Creature));
-                self.tell(format!(
-                    "the fight: it lands{}, at {:.1} s",
-                    if on_hum { " on Hum" } else { "" },
-                    secs(at)
-                ));
+                self.tell(format!("the fight: it lands, at {:.1} s", secs(at)));
             }
             Out::Hit { at, way } => {
+                self.tell(format!("the fight: Hum takes a blow, at {:.1} s", secs(at)));
+                self.drip_wobble = true;
                 self.body.knock(way, self.combat.n.hit.knockback);
                 self.hit_at = at.max(1);
                 let low = self
@@ -127,6 +125,7 @@ impl Play {
                 ..
             } => {
                 self.done.strikes += 1;
+                self.struck = Some((at, self.harmony.cell));
                 let (family, dull) = if in_chord {
                     (Family::Bell, 0.0)
                 } else {
@@ -223,9 +222,10 @@ impl Play {
                     audio: AudioFeel {
                         depth: 1.0 - k,
                         slew_s: if k > 0.0 {
-                            beat_s * 0.25
+                            beat_s * p.exit_slew_beats
                         } else {
-                            (beat_s * 0.08).clamp(0.025, 0.06)
+                            (beat_s * p.enter_slew_beats)
+                                .clamp(p.enter_slew_min_s, p.enter_slew_max_s)
                         },
                     },
                 }
@@ -233,7 +233,7 @@ impl Play {
             _ => TimeFeel {
                 audio: AudioFeel {
                     depth: 0.0,
-                    slew_s: beat_s * 0.25,
+                    slew_s: beat_s * p.exit_slew_beats,
                 },
                 ..TimeFeel::still()
             },

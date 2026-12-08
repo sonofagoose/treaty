@@ -40,6 +40,8 @@ pub enum State {
         start: [f32; 3],
         aim: [f32; 3],
     },
+    /// Landed on beat `land` at `aim`, Hum there: the blow waits a moment for a dodge just late.
+    Landing { land: u64, aim: [f32; 3] },
     /// Resting after a landing until beat `until`.
     Recover { until: u64 },
     /// Calm: it listens for so many more bars before it is wild again.
@@ -75,7 +77,11 @@ impl Creature {
     pub fn wild(&self) -> bool {
         matches!(
             self.state,
-            State::Wild | State::WindUp { .. } | State::Lunge { .. } | State::Recover { .. }
+            State::Wild
+                | State::WindUp { .. }
+                | State::Lunge { .. }
+                | State::Landing { .. }
+                | State::Recover { .. }
         )
     }
 

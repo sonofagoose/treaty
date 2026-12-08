@@ -124,6 +124,19 @@ impl Play {
         }
     }
 
+    /// The height of what is under Hum's feet: the platform or the ground beneath him in the Garden,
+    /// where his shadow ring lies.
+    #[must_use]
+    pub fn footing(&self) -> f32 {
+        if self.phase == Phase::Garden {
+            self.terrain
+                .support(self.body.x, self.body.z, self.body.y, HUM_BODY.reach)
+                .y
+        } else {
+            self.body.y.min(0.0)
+        }
+    }
+
     /// The solids where Hum is: the spigot once the page has stood, the pillars under the Garden.
     #[must_use]
     pub fn solids(&self) -> Vec<Solid> {

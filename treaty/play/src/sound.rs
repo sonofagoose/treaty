@@ -49,11 +49,12 @@ pub enum Sound {
     /// The sound's warmth: the pocket muffles the world and keeps Hum's strikes bright.
     Feel(AudioFeel),
     /// Drip, awake on Hum's head, ticking the beat: his theme, or `pitch` while he counts a danger
-    /// in.
+    /// in; `wobble`, soft and off-kilter, the beat after a blow.
     DripTick {
         at: u64,
         one: bool,
         pitch: Option<Note>,
+        wobble: bool,
     },
     /// A held tone in a slot (`gain` 0: quiet): the cave's ground, a creature winding up.
     Held {
@@ -88,10 +89,16 @@ impl Sound {
             },
             Sound::Open { third } => Sound::Open { third },
             Sound::Feel(f) => Sound::Feel(f),
-            Sound::DripTick { at, one, pitch } => Sound::DripTick {
+            Sound::DripTick {
+                at,
+                one,
+                pitch,
+                wobble,
+            } => Sound::DripTick {
                 at: at + by,
                 one,
                 pitch,
+                wobble,
             },
             Sound::Held {
                 at,

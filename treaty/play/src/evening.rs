@@ -99,12 +99,14 @@ impl Play {
                         at,
                         one: true,
                         pitch: None,
+                        wobble: false,
                     });
                     for beat in 1..4 {
                         out.push(Sound::DripTick {
                             at: at + beat * self.clock.beat(),
                             one: false,
                             pitch: None,
+                            wobble: false,
                         });
                     }
                 }

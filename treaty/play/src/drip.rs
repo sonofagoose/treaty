@@ -86,6 +86,7 @@ impl Play {
                     at,
                     one: self.clock.is_one(self.drip_next),
                     pitch: self.count_note(self.drip_next),
+                    wobble: std::mem::take(&mut self.drip_wobble),
                 });
                 self.drip_ticked = at;
             }

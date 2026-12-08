@@ -17,7 +17,8 @@ impl Play {
                     root: self.call_root(),
                 });
             }
-            self.rings.push((now, [self.body.x, self.body.z]));
+            self.rings
+                .push((now, [self.body.x, self.body.y, self.body.z]));
             if self.phase == Phase::Garden {
                 if !self.second {
                     self.yesterday.calls.push((now, [self.body.x, self.body.z]));

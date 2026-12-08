@@ -39,7 +39,12 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
             Sound::Chord { at, chord } => {
                 out.push(palette.chord(at, chord, day, Source::Chord.id()).into())
             }
-            Sound::DripTick { at, one, pitch } => {
+            Sound::DripTick {
+                at,
+                one,
+                pitch,
+                wobble,
+            } => {
                 // Drip ticks his theme over the ground he is on: the day's note above, the cave's A
                 // under the Garden, where everything stands a minor third lower, his fifth too;
                 // counting a danger in, he ticks its chord
@@ -57,9 +62,10 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                     voice: Stream::Beat as u8,
                     source: Source::Theme.id(),
                     note,
-                    gain: if one { t.one_gain } else { t.gain },
-                    ring: t.ring,
-                    dull: 0.0,
+                    // the beat after a blow his tick wobbles: softer, duller, shorter
+                    gain: if one { t.one_gain } else { t.gain } * if wobble { 0.55 } else { 1.0 },
+                    ring: t.ring * if wobble { 0.5 } else { 1.0 },
+                    dull: if wobble { 0.5 } else { 0.0 },
                 }));
             }
             Sound::Strike(st) => out.push(Message::Event(Event {

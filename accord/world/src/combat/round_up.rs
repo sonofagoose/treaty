@@ -3,7 +3,8 @@
 
 use sonido_theory::{Cell, Key};
 
-use super::{Combat, Out, State, Turn, near};
+use super::motion::near;
+use super::{Combat, Out, State, Turn};
 
 impl Combat {
     pub(super) fn round_up(&mut self, t: &Turn, out: &mut Vec<Out>) {

@@ -39,6 +39,8 @@ pub mod opening;
 mod singing;
 mod sound;
 pub mod spigot;
+#[cfg(test)]
+pub(crate) mod testing;
 
 pub use accord_world::eye::Eye;
 pub use cave::Yesterday;
@@ -144,7 +146,7 @@ pub struct Play {
     /// The soft line asking for a button.
     pub prompt: Option<String>,
     /// Calls, for their rings of light: when, and where Hum stood.
-    pub rings: Vec<(u64, [f32; 2])>,
+    pub rings: Vec<(u64, [f32; 3])>,
     /// The eye following Hum: the view's turn and tilt, standing.
     pub follow: Follow,
     /// Drip ticking the beat, the next beat he ticks, and when he last ticked.
@@ -197,6 +199,9 @@ pub struct Play {
     /// When Hum last took a blow (0: never), and where and when he last dodged.
     pub hit_at: u64,
     pub dodged: Option<([f32; 3], u64)>,
+    /// When Hum last struck, and the chord he struck in; and Drip's next tick wobbling after a blow.
+    pub struck: Option<(u64, sonido_theory::Cell)>,
+    drip_wobble: bool,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
 }
@@ -282,6 +287,8 @@ impl Play {
             feel: TimeFeel::still(),
             hit_at: 0,
             dodged: None,
+            struck: None,
+            drip_wobble: false,
             told: Vec::new(),
         })
     }
@@ -463,34 +470,5 @@ impl Play {
             Phase::Wake => ease(secs(now - self.since) / self.n.time.wake.max(0.1)),
             _ => 1.0,
         }
-    }
-}
-
-#[cfg(test)]
-pub(crate) mod testing {
-    use super::*;
-
-    /// The play from the repository's own content, from sample 0.
-    pub fn play() -> Play {
-        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-        Play::from_content(&Content::load(dir).unwrap(), 0).unwrap()
-    }
-
-    /// An opening in the Garden at the pipe's last rung, Hum at its foot, the drops' beat at 0.
-    pub fn at_the_last_stroke() -> Play {
-        let mut o = play();
-        o.phase = Phase::Garden;
-        o.stand = 1.0;
-        o.clock = Clock::new(o.clock.bpm(), 0);
-        o.spigot.rung = o.spigot.n.ladder.len() - 1;
-        let f = o.foot();
-        o.body.x = f[0] + 3.0;
-        o.body.z = f[2] + 3.0;
-        o
-    }
-
-    pub fn drip_off(out: &[Sound]) -> bool {
-        out.iter()
-            .any(|s| matches!(s, Sound::Drip { on: false, .. }))
     }
 }

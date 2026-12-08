@@ -1,0 +1,253 @@
+use super::*;
+
+fn combat() -> Combat {
+    let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
+    Combat::from_content(&Content::load(dir).unwrap()).unwrap()
+}
+
+/// Hum a few metres off the nipper, on its level.
+fn turn<'a>(clock: &'a Clock, now: u64, c: &Combat) -> Turn<'a> {
+    let home = c.creatures[0].home;
+    Turn {
+        now,
+        dt: 1.0 / 60.0,
+        clock,
+        window: 0.175,
+        hum: [home[0] + 3.0, home[1], home[2]],
+        untouchable: true,
+        cell: Cell::major(0),
+        third: false,
+        strike: false,
+        dodged: false,
+        hum_held: false,
+    }
+}
+
+#[test]
+fn a_nipper_lands_only_on_beats_two_and_four() {
+    let mut c = combat();
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    for step in 0..3_600u64 {
+        c.step(&turn(&clock, step * 800, &c), &mut out);
+    }
+    let lands: Vec<u64> = out
+        .iter()
+        .filter_map(|o| match o {
+            Out::Landed { at, .. } => Some(*at),
+            _ => None,
+        })
+        .collect();
+    assert!(lands.len() >= 8, "{lands:?}");
+    for at in lands {
+        let (k, off) = clock.nearest(at);
+        assert!(off < 1e-6, "on the beat");
+        assert!(
+            [2, 4].contains(&clock.in_bar(k)),
+            "beat {k} is {}",
+            clock.in_bar(k)
+        );
+    }
+}
+
+#[test]
+fn a_dodge_on_the_landing_tick_opens_a_four_beat_pocket_at_96() {
+    let mut c = combat();
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    let mut land_at = None;
+    for step in 0..1_200u64 {
+        let now = step * 800;
+        let mut t = turn(&clock, now, &c);
+        t.untouchable = false;
+        if let Some(l) = land_at
+            && now <= l
+            && l < now + 800
+        {
+            t.dodged = true;
+            t.untouchable = true;
+        }
+        c.step(&t, &mut out);
+        if land_at.is_none() {
+            land_at = c.threat(&clock).map(|th| th.land_at);
+        }
+        if out.iter().any(|o| matches!(o, Out::Pocket { .. })) {
+            break;
+        }
+    }
+    let (at, until) = out
+        .iter()
+        .find_map(|o| match o {
+            Out::Pocket { at, until } => Some((*at, *until)),
+            _ => None,
+        })
+        .expect("no pocket");
+    let land = land_at.unwrap();
+    assert!(at >= land);
+    assert_eq!(
+        until,
+        land + 4 * 30_000,
+        "four beats at 96, ending on a beat"
+    );
+    assert!(c.in_pocket(at) && !out.iter().any(|o| matches!(o, Out::Hit { .. })));
+}
+
+#[test]
+fn strikes_calm_twice_as_fast_in_its_chord() {
+    let calm_after = |cell: Cell| {
+        let mut c = combat();
+        let clock = Clock::new(96, 0);
+        let mut t = turn(&clock, 15_000, &c);
+        t.strike = true;
+        t.cell = cell;
+        c.step(&t, &mut Vec::new());
+        c.creatures[0].calm
+    };
+    let own = calm_after(Cell::major(11));
+    let other = calm_after(Cell::major(1));
+    assert!(other > 0.0);
+    assert!((own / other - 2.0).abs() < 1e-4, "{own} {other}");
+}
+
+#[test]
+fn three_blows_knock_hum_down_and_lose_nothing_healed() {
+    let mut c = combat();
+    let mut home = c.creatures[0];
+    home.state = State::Healed { orbit: 0.0 };
+    c.creatures.push(home);
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    for step in 0..6_000u64 {
+        let mut t = turn(&clock, step * 800, &c);
+        t.untouchable = false;
+        c.step(&t, &mut out);
+        if out.iter().any(|o| matches!(o, Out::Down { .. })) {
+            break;
+        }
+    }
+    let hits = out.iter().filter(|o| matches!(o, Out::Hit { .. })).count();
+    assert_eq!(hits, 3, "down on the third");
+    assert!(out.iter().any(|o| matches!(o, Out::Down { .. })));
+    assert!(c.creatures[1].healed(), "nothing healed is lost");
+    assert_eq!(c.composure, c.n.hit.composure, "and he gets up whole");
+}
+
+/// Steps the fight with Hum by the nipper until its first landing is due, then calls `at_landing`
+/// on each step's turn from `from_before` samples before that landing on.
+fn around_the_first_landing(
+    from_before: i64,
+    adjust: impl Fn(&mut Turn, u64, u64),
+) -> (Combat, Vec<Out>) {
+    let mut c = combat();
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    let mut land_at = None;
+    for step in 0..1_500u64 {
+        let now = step * 800;
+        let mut t = turn(&clock, now, &c);
+        t.untouchable = false;
+        if let Some(l) = land_at
+            && now as i64 >= l as i64 - from_before
+        {
+            adjust(&mut t, now, l);
+        }
+        c.step(&t, &mut out);
+        if land_at.is_none() {
+            land_at = c.threat(&clock).map(|th| th.land_at);
+        }
+        if land_at.is_some_and(|l| now > l + 48_000) {
+            break;
+        }
+    }
+    (c, out)
+}
+
+#[test]
+fn a_dodge_just_after_the_landing_still_meets_it() {
+    // dodging on the first step past the landing, within the late grace
+    let (_, out) = around_the_first_landing(0, |t, now, land| {
+        if now > land && now <= land + 800 {
+            t.dodged = true;
+            t.untouchable = true;
+        }
+    });
+    assert!(
+        out.iter().any(|o| matches!(o, Out::Pocket { .. })),
+        "a late dodge opens the pocket"
+    );
+    assert!(
+        !out.iter().any(|o| matches!(o, Out::Hit { .. })),
+        "and no blow"
+    );
+    // and three steps late, 50 ms or so: the blow waited for it
+    let (_, out) = around_the_first_landing(0, |t, now, land| {
+        if now > land + 1_600 && now <= land + 2_400 {
+            t.dodged = true;
+            t.untouchable = true;
+        }
+    });
+    assert!(out.iter().any(|o| matches!(o, Out::Pocket { .. })));
+    assert!(!out.iter().any(|o| matches!(o, Out::Hit { .. })));
+}
+
+#[test]
+fn a_dodge_far_from_the_landing_opens_nothing() {
+    // on the landing tick, but from across the terrace's edge: it saves him, it opens no pocket
+    let (_, out) = around_the_first_landing(0, |t, now, land| {
+        if now <= land && land < now + 800 {
+            t.dodged = true;
+            t.hum[0] += 30.0;
+        }
+        t.untouchable = true;
+    });
+    assert!(!out.iter().any(|o| matches!(o, Out::Pocket { .. })));
+}
+
+#[test]
+fn no_dodge_and_the_blow_lands_just_after_the_beat() {
+    let (_, out) = around_the_first_landing(0, |_, _, _| {});
+    let landed = out
+        .iter()
+        .find_map(|o| match o {
+            Out::Landed { at, .. } => Some(*at),
+            _ => None,
+        })
+        .unwrap();
+    let hit = out
+        .iter()
+        .find_map(|o| match o {
+            Out::Hit { at, .. } => Some(*at),
+            _ => None,
+        })
+        .expect("a blow");
+    // the late grace, 0.1 s, and no more than a step past it
+    assert!(
+        hit >= landed + 4_800 && hit <= landed + 4_800 + 800,
+        "{landed} {hit}"
+    );
+}
+
+#[test]
+fn a_calm_creature_drifts_toward_hum_and_stops_short() {
+    let mut c = combat();
+    c.creatures[0].state = State::Listening { bars_left: 4 };
+    let clock = Clock::new(96, 0);
+    let home = c.creatures[0].home;
+    let mut out = Vec::new();
+    let far = |c: &Combat, hum: [f32; 3]| {
+        let a = c.creatures[0].at;
+        ((a[0] - hum[0]).powi(2) + (a[2] - hum[2]).powi(2)).sqrt()
+    };
+    let mut t = turn(&clock, 0, &c);
+    t.hum = [home[0] + 4.5, home[1], home[2]];
+    let before = far(&c, t.hum);
+    for step in 0..240u64 {
+        let mut t = turn(&clock, step * 800, &c);
+        t.hum = [home[0] + 4.5, home[1], home[2]];
+        c.step(&t, &mut out);
+    }
+    let after = far(&c, [home[0] + 4.5, home[1], home[2]]);
+    assert!(after < before, "{before} {after}");
+    assert!(after >= 2.99, "it stops short: {after}");
+    assert_eq!(c.creatures[0].at[1], home[1], "on its own height");
+}

@@ -25,7 +25,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
     match o.phase {
         Phase::Walk => {
             let m = o.mouth();
-            let dz = m[2] - o.body.z;
+            let dz = m[2] - o.hum.body.z;
             if dz.abs() > 3.0 {
                 h.stick = [0.0, dz.signum() * 0.55];
             }
@@ -37,7 +37,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         Phase::Garden if o.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
             let p = o.pool();
-            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
             let since = now.saturating_sub(o.since) as f32 / RATE as f32;
             if o.cave_since == 0 {
@@ -81,7 +81,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             // walk to the first pool and watch yesterday in it, hum the third, call, then go back up
             let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
             let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
-            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
             if since > 17.0 {
                 h.over = true;
@@ -102,9 +102,9 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
 
 /// The stick that walks Hum toward `to` (x, z), `push` of the way, as the view turns it.
 fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
-    let (dx, dz) = (to[0] - o.body.x, to[1] - o.body.z);
+    let (dx, dz) = (to[0] - o.hum.body.x, to[1] - o.hum.body.z);
     let l = (dx * dx + dz * dz).sqrt().max(0.001);
-    let s = world_to_stick([dx / l, dz / l], o.steer.yaw());
+    let s = world_to_stick([dx / l, dz / l], o.hum.steer.yaw());
     [s[0] * push, s[1] * push]
 }
 
@@ -122,7 +122,10 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     let (f, home) = (Cell::major(11), Cell::major(0));
     if won {
         // the tether let go, and back to where the page stood him; there, the spigot's turn
-        let (dx, dz) = (BY_THE_SPIGOT[0] - o.body.x, BY_THE_SPIGOT[1] - o.body.z);
+        let (dx, dz) = (
+            BY_THE_SPIGOT[0] - o.hum.body.x,
+            BY_THE_SPIGOT[1] - o.hum.body.z,
+        );
         if dx * dx + dz * dz <= 1.5 * 1.5 {
             return None;
         }
@@ -156,29 +159,29 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         .filter(|p| p.group == Some(0))
         .map(|p| p.top)
         .fold(0.0, f32::max);
-    if o.body.y < top - 0.5 {
+    if o.hum.body.y < top - 0.5 {
         // the next platform up of the landmark's, and a jump when near enough, B held for its
         // whole height
         let next = o
             .terrain
             .platforms
             .iter()
-            .filter(|p| p.group == Some(0) && p.top > o.body.y + 0.3)
+            .filter(|p| p.group == Some(0) && p.top > o.hum.body.y + 0.3)
             .min_by(|a, b| a.top.total_cmp(&b.top))?;
         let m = next.shape.middle();
         h.stick = steer(o, m, 0.9);
-        let (dx, dz) = (m[0] - o.body.x, m[1] - o.body.z);
+        let (dx, dz) = (m[0] - o.hum.body.x, m[1] - o.hum.body.z);
         let reach = match next.shape {
             accord_world::terrain::Shape::Disc { r, .. } => r,
             accord_world::terrain::Shape::Box { hx, hz, .. } => hx.min(hz),
         };
-        h.jump = o.body.grounded && (dx * dx + dz * dz).sqrt() < reach + 2.0;
+        h.jump = o.hum.body.grounded && (dx * dx + dz * dz).sqrt() < reach + 2.0;
         h.jump_held = true;
         return Some(h);
     }
     // on the terrace: stand off the nipper, dodge its landing, and strike in the pocket
     let c = [creature.at[0], creature.at[2]];
-    let (dx, dz) = (o.body.x - c[0], o.body.z - c[1]);
+    let (dx, dz) = (o.hum.body.x - c[0], o.hum.body.z - c[1]);
     let d = (dx * dx + dz * dz).sqrt().max(0.001);
     if let Some(t) = o.combat.threat(&o.clock)
         && t.land_at >= now
@@ -187,9 +190,13 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         // sideways to it, toward the terrace's middle
         let side = [-dz / d, dx / d];
         let middle = creature.home;
-        let toward = (middle[0] - o.body.x) * side[0] + (middle[2] - o.body.z) * side[1];
+        let toward = (middle[0] - o.hum.body.x) * side[0] + (middle[2] - o.hum.body.z) * side[1];
         let s = if toward >= 0.0 { 1.0 } else { -1.0 };
-        h.stick = steer(o, [o.body.x + side[0] * s, o.body.z + side[1] * s], 1.0);
+        h.stick = steer(
+            o,
+            [o.hum.body.x + side[0] * s, o.hum.body.z + side[1] * s],
+            1.0,
+        );
         h.dodge = true;
         return Some(h);
     }

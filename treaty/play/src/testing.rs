@@ -15,8 +15,8 @@ pub fn in_the_garden() -> Play {
     o.stand = 1.0;
     o.clock = Clock::new(o.clock.bpm(), 0);
     let f = o.foot();
-    o.body.x = f[0] + 3.0;
-    o.body.z = f[2] + 3.0;
+    o.hum.body.x = f[0] + 3.0;
+    o.hum.body.z = f[2] + 3.0;
     o
 }
 

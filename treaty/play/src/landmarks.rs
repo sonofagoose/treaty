@@ -52,7 +52,7 @@ fn the_terrace_needs_f_under_every_other_chord_and_on_f_plain_jumps_climb_it() {
         .filter_map(|p| p.lift.map(|l| l.0))
         .collect();
     assert!(!lifts.is_empty(), "the landmark has lifts");
-    let hands = o.figure.hands;
+    let hands = o.hum.figure.hands;
     let mut closest = (f32::MAX, home);
     for at in 0..12u8 {
         for cell in [Cell::major(at), Cell::minor(at)] {
@@ -61,6 +61,7 @@ fn the_terrace_needs_f_under_every_other_chord_and_on_f_plain_jumps_climb_it() {
             if lifts.contains(&cell) {
                 // on its chord, plain jumps from standing climb it, hop by hop
                 let plain = o
+                    .hum
                     .moves
                     .jumps
                     .values()
@@ -76,13 +77,13 @@ fn the_terrace_needs_f_under_every_other_chord_and_on_f_plain_jumps_climb_it() {
                 );
             } else {
                 // every jump, caught at the hands, from the ground and every top
-                let most = reached(&tops, o.moves.highest(pull) + hands);
+                let most = reached(&tops, o.hum.moves.highest(pull) + hands);
                 let best = tops
                     .iter()
                     .copied()
                     .filter(|t| *t <= most)
                     .fold(0.0, f32::max)
-                    + o.moves.highest(pull)
+                    + o.hum.moves.highest(pull)
                     + hands;
                 assert!(
                     most < terrace,

@@ -46,21 +46,21 @@ mod sound;
 pub mod spigot;
 #[cfg(test)]
 pub(crate) mod testing;
+mod view;
 
 pub use accord_world::eye::Eye;
 pub use cave::Yesterday;
 pub use done::Done;
 pub use hands::Hands;
+pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
 pub use sound::{ANSWERS, Sound, Source};
 
-use accord_world::body::{Body, Moved, Moves};
+use accord_world::body::Moves;
 use accord_world::combat::Combat;
-use accord_world::eye::Follow;
-use accord_world::figure::{Figure, Pose, Poser};
+use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
 use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
-use accord_world::steer::Steer;
 use accord_world::terrain::Terrain;
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
@@ -118,17 +118,8 @@ pub struct Drop {
 /// The opening, as it is now.
 pub struct Play {
     pub n: Numbers,
-    /// Hum's moves: the run, the skid.
-    pub moves: Moves,
-    /// What happened to his body this step, for the sounds and the light.
-    pub moved: Vec<Moved>,
-    /// Hum's sizes and what he is made of for the light, and how he stands now as his moves show.
-    pub figure: Figure,
-    poser: Poser,
-    pub pose: Pose,
-    /// The left stick's frame: the view's bearing it is read in, held while it holds its way.
-    pub steer: Steer,
-    pub body: Body,
+    /// Hum: his body, his moves, his figure, and the eye on him.
+    pub hum: Hum,
     pub phase: Phase,
     /// The sample the phase began on.
     pub since: u64,
@@ -163,8 +154,6 @@ pub struct Play {
     pub prompt: Option<String>,
     /// Calls, for their rings of light: when, and where Hum stood.
     pub rings: Vec<(u64, [f32; 3])>,
-    /// The eye following Hum: the view's turn and tilt, standing.
-    pub follow: Follow,
     /// Drip ticking the beat, the next beat he ticks, and when he last ticked.
     pub drip_awake: bool,
     drip_next: u64,
@@ -192,8 +181,6 @@ pub struct Play {
     pub second: bool,
     /// What Hum has done, for the songbook.
     pub done: Done,
-    /// Hum was against a solid last step: a touch sounds as it begins.
-    touching: bool,
     /// Where Hum stood when he went under.
     descend_from: [f32; 2],
     /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
@@ -249,7 +236,7 @@ impl Play {
         self.phase = phase;
         self.since = now;
         if phase == Phase::Close {
-            self.close_from = [self.body.x, self.body.z];
+            self.close_from = [self.hum.body.x, self.hum.body.z];
         }
         let say = |s: &str| {
             if s.is_empty() {
@@ -304,7 +291,7 @@ impl Play {
     /// One step, `now` being its first sample. Each part takes its turn in this order.
     pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         self.now = now;
-        self.moved.clear();
+        self.hum.moved.clear();
         if std::mem::take(&mut self.begun_late) {
             out.push(Sound::Room { which: 1 });
             out.push(Sound::Chord {
@@ -317,8 +304,9 @@ impl Play {
         self.take_hands(hands, now, out);
         // the body: free on the page and in the Garden, held while Drip speaks
         if self.phase == Phase::Walk {
-            self.body
-                .step(&self.moves.run, hands.stick, hands.sprint, 0.0);
+            self.hum
+                .body
+                .step(&self.hum.moves.run, hands.stick, hands.sprint, 0.0);
         }
         if matches!(self.phase, Phase::Rise | Phase::Garden) {
             self.harmony.react();
@@ -328,7 +316,7 @@ impl Play {
         if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
             self.follow(hands);
         } else {
-            self.follow.let_go();
+            self.hum.follow.let_go();
         }
         if self.phase == Phase::Cave {
             self.cave_walk(hands, now, out);
@@ -359,14 +347,14 @@ impl Play {
             _ => self.opening_beats(t, now, out),
         }
         // how he stands, as his moves show
-        let gravity = self.moves.air.gravity * self.harmony.feel().pull;
-        self.pose = self.poser.step(
-            &self.figure.pose,
-            &self.body,
-            &self.moves,
-            &self.moved,
+        let gravity = self.hum.moves.air.gravity * self.harmony.feel().pull;
+        self.hum.pose = self.hum.poser.step(
+            &self.hum.figure.pose,
+            &self.hum.body,
+            &self.hum.moves,
+            &self.hum.moved,
             gravity,
-            self.figure.middle,
+            self.hum.figure.middle,
         );
     }
 
@@ -390,7 +378,7 @@ impl Play {
     /// Where Hum's feet are.
     #[must_use]
     pub fn hum_at(&self) -> [f32; 3] {
-        [self.body.x, self.body.y, self.body.z]
+        [self.hum.body.x, self.hum.body.y, self.hum.body.z]
     }
 
     /// A line for the log.

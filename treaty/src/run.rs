@@ -402,7 +402,10 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
     }
     // where Hum ended, exactly: two runs of one take, here and on the handheld, agree or do not
     let ended = game.opening.as_deref().map_or(String::new(), |o| {
-        format!("; Hum ended at {} {} {}", o.body.x, o.body.y, o.body.z)
+        format!(
+            "; Hum ended at {} {} {}",
+            o.hum.body.x, o.hum.body.y, o.hum.body.z
+        )
     });
     game.log
         .line(&format!("ran {frames} steps headless{ended}"));

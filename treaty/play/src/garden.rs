@@ -134,7 +134,7 @@ impl Play {
     #[must_use]
     pub fn near_spigot(&self) -> bool {
         let foot = self.foot();
-        let (dx, dz) = (self.body.x - foot[0], self.body.z - foot[2]);
+        let (dx, dz) = (self.hum.body.x - foot[0], self.hum.body.z - foot[2]);
         (dx * dx + dz * dz).sqrt() < self.spigot.n.near
     }
 
@@ -160,7 +160,7 @@ impl Play {
             Phase::Garden if self.goes_down(hands) => {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
-                self.descend_from = [self.body.x, self.body.z];
+                self.descend_from = [self.hum.body.x, self.hum.body.z];
                 out.push(Sound::Chord {
                     at: now,
                     chord: None,
@@ -184,8 +184,8 @@ impl Play {
             Phase::Garden if self.spigot.flowing && !self.second => {
                 // the water reached the pool: lying down in it
                 let p = self.pool();
-                let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
-                if (dx * dx + dz * dz).sqrt() < self.evening.pool_radius && self.body.y <= 0.0 {
+                let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
+                if (dx * dx + dz * dz).sqrt() < self.evening.pool_radius && self.hum.body.y <= 0.0 {
                     if self.humming {
                         out.push(Sound::Hum { at: now, on: false });
                         self.humming = false;
@@ -193,7 +193,7 @@ impl Play {
                     if self.drip_singing {
                         self.drip_lets_go(now, out);
                     }
-                    self.river_from = [self.body.x, self.body.z];
+                    self.river_from = [self.hum.body.x, self.hum.body.z];
                     self.done.lay = true;
                     self.go(Phase::Lie, now);
                 }

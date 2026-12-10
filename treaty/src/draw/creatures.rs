@@ -27,7 +27,11 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         return;
     }
     let secs = now as f32 / RATE as f32;
-    let hum = [o.body.x, o.body.y + o.figure.middle, o.body.z];
+    let hum = [
+        o.hum.body.x,
+        o.hum.body.y + o.hum.figure.middle,
+        o.hum.body.z,
+    ];
     for (id, c) in o.combat.creatures.iter().enumerate() {
         let kind = &o.combat.n.kinds[c.kind];
         let colour = chord_colour(c.cell);

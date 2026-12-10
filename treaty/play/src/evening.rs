@@ -70,9 +70,9 @@ impl Play {
             Phase::River => {
                 let k = ease(t / self.evening.river.max(0.1));
                 let to = self.island_at();
-                self.body.x = self.river_from[0] + (to[0] - self.river_from[0]) * k;
-                self.body.z = self.river_from[1] + (to[1] - self.river_from[1]) * k;
-                self.body.face = 0.0;
+                self.hum.body.x = self.river_from[0] + (to[0] - self.river_from[0]) * k;
+                self.hum.body.z = self.river_from[1] + (to[1] - self.river_from[1]) * k;
+                self.hum.body.face = 0.0;
                 if t >= self.evening.river {
                     self.go(Phase::Island, now);
                 }
@@ -146,8 +146,8 @@ mod tests {
         o.humming = true;
         o.drip_singing = true;
         let p = o.pool();
-        o.body.x = p[0];
-        o.body.z = p[1];
+        o.hum.body.x = p[0];
+        o.hum.body.z = p[1];
         let mut out = Vec::new();
         o.step(
             &Hands {

@@ -22,13 +22,7 @@ impl Play {
         let late = n.time.begin_in_garden;
         let mut play = Play {
             n,
-            moves,
-            moved: Vec::new(),
-            figure,
-            poser: Poser::default(),
-            pose: Pose::default(),
-            steer: Steer::default(),
-            body: Body::default(),
+            hum: Hum::new(moves, figure),
             phase: Phase::Dark,
             since: now,
             clock: Clock::new(pulse.default_bpm, now),
@@ -50,7 +44,6 @@ impl Play {
             caption: None,
             prompt: None,
             rings: Vec::new(),
-            follow: Follow::default(),
             drip_awake: false,
             drip_next: 0,
             drip_ticked: 0,
@@ -65,7 +58,6 @@ impl Play {
             cave_since: 0,
             second: false,
             done: Done::default(),
-            touching: false,
             descend_from: [0.0; 2],
             wheel_since: None,
             pointing: None,
@@ -93,9 +85,9 @@ impl Play {
     /// bench without the opening each time (`begin_in_garden` in `opening.toml`).
     fn begin_in_garden(&mut self, now: u64) {
         let m = self.mouth();
-        self.body.x = m[0];
-        self.body.z = m[2] + self.n.page.before_drip;
-        self.body.face = 0.0;
+        self.hum.body.x = m[0];
+        self.hum.body.z = m[2] + self.n.page.before_drip;
+        self.hum.body.face = 0.0;
         self.stand = 1.0;
         self.done.walked = true;
         self.done.sung_in = true;
@@ -120,10 +112,10 @@ impl Play {
             self.n = n;
         }
         if let Ok(m) = Moves::from_content(c) {
-            self.moves = m;
+            self.hum.moves = m;
         }
         if let Ok(f) = Figure::from_content(c) {
-            self.figure = f;
+            self.hum.figure = f;
         }
         self.harmony.renew(c);
         if let Ok(sn) = spigot::Numbers::from_content(c) {

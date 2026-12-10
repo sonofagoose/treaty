@@ -153,7 +153,7 @@ impl Play {
     /// Where Drip is: at the lip until the page stands, then falling to Hum's head, then riding it.
     pub fn drip(&self, now: u64) -> [f32; 3] {
         let lip = self.mouth();
-        let head = self.pose.place([0.0, self.figure.perch, 0.0]);
+        let head = self.hum.pose.place([0.0, self.hum.figure.perch, 0.0]);
         match self.drip_fall {
             Some(from) if now >= from => {
                 let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);
@@ -189,8 +189,8 @@ mod tests {
             o.stand = 1.0;
             o.clock = Clock::new(o.clock.bpm(), 0);
             let f = o.foot();
-            o.body.x = f[0] + metres_off;
-            o.body.z = f[2];
+            o.hum.body.x = f[0] + metres_off;
+            o.hum.body.z = f[2];
             o.harmony.cell = cell;
             let mut out = Vec::new();
             let mut now = 0;

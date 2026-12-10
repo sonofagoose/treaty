@@ -18,11 +18,11 @@ impl Play {
     /// A step of the fight in the Garden.
     pub(crate) fn fight(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let dodge = self.combat.n.dodge;
-        let way = stick_to_world(hands.stick, self.steer.yaw());
-        let dodged = hands.dodge && !self.combat.down(now) && self.body.dodge(way, &dodge);
+        let way = stick_to_world(hands.stick, self.hum.steer.yaw());
+        let dodged = hands.dodge && !self.combat.down(now) && self.hum.body.dodge(way, &dodge);
         if dodged {
             self.done.dodges += 1;
-            self.dodged = Some(([self.body.x, self.body.y, self.body.z], now));
+            self.dodged = Some(([self.hum.body.x, self.hum.body.y, self.hum.body.z], now));
             // a dodge is a move like any other: a note of the chord under him, breathed
             let n = self.n.fight;
             let root = self.harmony.chord().root;
@@ -42,8 +42,8 @@ impl Play {
             dt: STEP as f32 / RATE as f32 * self.feel.world_scale,
             clock: &self.clock,
             window,
-            hum: [self.body.x, self.body.y, self.body.z],
-            untouchable: self.body.iframes > 0.0,
+            hum: [self.hum.body.x, self.hum.body.y, self.hum.body.z],
+            untouchable: self.hum.body.iframes > 0.0,
             cell: self.harmony.cell,
             third: self.harmony.third,
             strike: hands.strike,
@@ -109,7 +109,7 @@ impl Play {
             Out::Hit { at, way } => {
                 self.tell(format!("the fight: Hum takes a blow, at {:.1} s", secs(at)));
                 self.drip_wobble = true;
-                self.body.knock(way, self.combat.n.hit.knockback);
+                self.hum.body.knock(way, self.combat.n.hit.knockback);
                 self.hit_at = at.max(1);
                 let low = self
                     .place_root()
@@ -285,9 +285,9 @@ mod tests {
         o.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         let home = o.combat.creatures[0].home;
-        o.body.x = home[0] + 3.0;
-        o.body.y = home[1];
-        o.body.z = home[2];
+        o.hum.body.x = home[0] + 3.0;
+        o.hum.body.y = home[1];
+        o.hum.body.z = home[2];
         o
     }
 
@@ -297,7 +297,7 @@ mod tests {
         o.harmony.cell = Cell::major(11);
         let mut out = Vec::new();
         for step in 0..600u64 {
-            o.body.iframes = 1.0;
+            o.hum.body.iframes = 1.0;
             o.step(&Hands::default(), step * 800, &mut out);
         }
         let ticks: Vec<(u64, Option<sonido_theory::Note>)> = out

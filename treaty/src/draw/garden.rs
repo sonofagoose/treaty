@@ -16,7 +16,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let night = o.night(now);
     let dusk = 1.0 - night;
     let call_level = levels.get(Source::Call.id());
-    let (bx, bz) = (o.body.x, o.body.z);
+    let (bx, bz) = (o.hum.body.x, o.hum.body.z);
     // the asters: dark on the page, as tall as cathedrals once it stands, awake when their note
     // is in the chord, flashing when a call reaches them
     let g = &o.harmony;

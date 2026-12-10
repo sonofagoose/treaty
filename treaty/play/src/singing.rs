@@ -18,14 +18,22 @@ impl Play {
                 });
             }
             self.rings
-                .push((now, [self.body.x, self.body.y, self.body.z]));
+                .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
             if self.phase == Phase::Garden {
                 if !self.second {
-                    self.yesterday.calls.push((now, [self.body.x, self.body.z]));
+                    self.yesterday
+                        .calls
+                        .push((now, [self.hum.body.x, self.hum.body.z]));
                 }
                 let mut answers = Vec::new();
-                self.harmony
-                    .answer(now, self.body.x, self.body.z, RATE, ANSWERS, &mut answers);
+                self.harmony.answer(
+                    now,
+                    self.hum.body.x,
+                    self.hum.body.z,
+                    RATE,
+                    ANSWERS,
+                    &mut answers,
+                );
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.phase {

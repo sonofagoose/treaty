@@ -51,8 +51,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let awake = o.awake(now);
     let hum_level = levels.get(Source::Hum.id());
     let call_level = levels.get(Source::Call.id());
-    let (bx, bz) = (o.body.x, o.body.z);
-    let by = o.body.y;
+    let (bx, bz) = (o.hum.body.x, o.hum.body.z);
+    let by = o.hum.body.y;
     if o.phase == Phase::Cave {
         cave::draw(o, d, now, levels);
     } else {
@@ -211,13 +211,13 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     // as his moves show, shaken by a blow
     let pose = Pose {
         feet: [bx, by, bz],
-        ..o.pose
+        ..o.hum.pose
     };
-    hum::figure(d, &o.figure, &pose, 0.05, hc, &lay);
+    hum::figure(d, &o.hum.figure, &pose, 0.05, hc, &lay);
     // his shadow ring on whatever is under him
     d.ground_ring(
         [bx, o.footing() + 0.02, bz],
-        o.figure.shadow,
+        o.hum.figure.shadow,
         0.05,
         with(HUM, 0.12 * awake),
     );
@@ -231,7 +231,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 v: [1.0, 0.0, 0.0],
                 ..Round::level([bx, by + 0.6, bz], 1.0 + 0.6 * t / 0.18)
             };
-            let arc = before.arc(o.body.face - 1.1, o.body.face + 1.1);
+            let arc = before.arc(o.hum.body.face - 1.1, o.hum.body.face + 1.1);
             d.round(&arc, 10, 0.1, with(chord_colour(cell), 0.95 * fade), &lay);
         }
     }

@@ -52,11 +52,11 @@ impl Play {
                 ring: m.jump_ring * ring,
             })
         };
-        let moved = std::mem::take(&mut self.moved);
+        let moved = std::mem::take(&mut self.hum.moved);
         for &moved in &moved {
             let sound = match moved {
                 Moved::Jumped { row } => {
-                    let tone = self.moves.row(row).map_or(0, |(_, j)| j.tone);
+                    let tone = self.hum.moves.row(row).map_or(0, |(_, j)| j.tone);
                     let note = notes[usize::from(tone).min(notes.len() - 1)];
                     Some(strike(Family::String, note, m.jump_gain, 0.0))
                 }
@@ -77,7 +77,7 @@ impl Play {
             }
         }
         // kept for the pose, which reads them at the step's end
-        self.moved = moved;
+        self.hum.moved = moved;
     }
 }
 

@@ -31,11 +31,11 @@ impl Play {
             let k = ease(t / tm.close.max(0.1));
             let m = self.mouth();
             let mark = [m[0], m[2] + self.n.page.before_drip];
-            self.body.x = self.close_from[0] + (mark[0] - self.close_from[0]) * k;
-            self.body.z = self.close_from[1] + (mark[1] - self.close_from[1]) * k;
-            let (dx, dz) = (m[0] - self.body.x, m[2] - self.body.z);
+            self.hum.body.x = self.close_from[0] + (mark[0] - self.close_from[0]) * k;
+            self.hum.body.z = self.close_from[1] + (mark[1] - self.close_from[1]) * k;
+            let (dx, dz) = (m[0] - self.hum.body.x, m[2] - self.hum.body.z);
             if dx * dx + dz * dz > 1e-4 {
-                self.body.face = libm::atan2f(dx, -dz);
+                self.hum.body.face = libm::atan2f(dx, -dz);
             }
         }
     }
@@ -52,9 +52,9 @@ impl Play {
             }
             Phase::Walk => {
                 let m = self.mouth();
-                let (dx, dz) = (self.body.x - m[0], self.body.z - m[2]);
+                let (dx, dz) = (self.hum.body.x - m[0], self.hum.body.z - m[2]);
                 if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within
-                    && self.body.speed < 0.5
+                    && self.hum.body.speed < 0.5
                     && now > self.clock.at(0)
                 {
                     self.done.walked = true;
@@ -140,7 +140,7 @@ mod tests {
         // walk up the page to the spigot and stop
         for _ in 0..600 {
             let m = o.mouth();
-            let dz = m[2] - o.body.z;
+            let dz = m[2] - o.hum.body.z;
             let stick = if dz.abs() > 2.0 {
                 [0.0, dz.signum() * 0.6]
             } else {

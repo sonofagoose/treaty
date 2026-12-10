@@ -45,7 +45,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let ground = levels.get(Source::Ground.id());
     let hum = levels.get(Source::Hum.id());
     let call = levels.get(Source::Call.id());
-    let (bx, bz) = (o.body.x, o.body.z);
+    let (bx, bz) = (o.hum.body.x, o.hum.body.z);
     let ring_of = |n: Option<sonido_theory::Note>| n.map_or(0, |n| i32::from(n.cell()));
     let (a_colour, e_colour) = (
         colour_of(ring_of(o.cave_note(0))),

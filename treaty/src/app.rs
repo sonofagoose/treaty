@@ -22,8 +22,8 @@ use treaty_play::Source;
 /// How high and how far each of Hum's jumps goes, at home and on the lift's chord, for the log.
 fn reach_lines(o: &Play) -> [String; 2] {
     [
-        o.moves.reach_line(1.0),
-        o.moves.reach_line(o.harmony.faces.lift_pull),
+        o.hum.moves.reach_line(1.0),
+        o.hum.moves.reach_line(o.harmony.faces.lift_pull),
     ]
 }
 
@@ -161,9 +161,9 @@ impl Game {
         }
         self.shell.numbers = bench::numbers_or(content, self.shell.numbers);
         if let Some(o) = self.opening.as_mut() {
-            let was = o.moves.clone();
+            let was = o.hum.moves.clone();
             o.renew(content);
-            if o.moves != was {
+            if o.hum.moves != was {
                 for line in reach_lines(o) {
                     self.log.line(&line);
                 }

@@ -1,13 +1,53 @@
-//! Hum's body among the solids, and the eye on him.
+//! Hum: his body among the solids. The eye on him is in `view.rs`.
 
 use accord_world::Family;
-use accord_world::body::{Context, Fall, Landing, Motion};
-use accord_world::eye::{Eye, Watch};
+use accord_world::body::{Body, Fall, Landing, Motion, Moved, Moves};
+use accord_world::eye::Follow;
+use accord_world::figure::{Figure, Pose, Poser};
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
+use accord_world::steer::Steer;
 use accord_world::terrain::Support;
 
-use crate::{Hands, Phase, Play, Sound, Source, ease, secs};
+use crate::{Hands, Phase, Play, Sound, Source};
+
+/// Hum: his moves and what his body did this step, his figure and how he stands now, the left
+/// stick's frame, his body, and the eye on him.
+pub struct Hum {
+    /// His moves: the run, the skid, the jumps.
+    pub moves: Moves,
+    /// What happened to his body this step, for the sounds and the light.
+    pub moved: Vec<Moved>,
+    /// His sizes and what he is made of for the light, and how he stands now as his moves show.
+    pub figure: Figure,
+    pub(crate) poser: Poser,
+    pub pose: Pose,
+    /// The left stick's frame: the view's bearing it is read in, held while it holds its way.
+    pub steer: Steer,
+    pub body: Body,
+    /// The eye following him: the view's turn and tilt, standing.
+    pub follow: Follow,
+    /// He was against a solid last step: a touch sounds as it begins.
+    pub(crate) touching: bool,
+}
+
+impl Hum {
+    /// Hum at rest, with these moves and this figure.
+    #[must_use]
+    pub fn new(moves: Moves, figure: Figure) -> Hum {
+        Hum {
+            moves,
+            moved: Vec::new(),
+            figure,
+            poser: Poser::default(),
+            pose: Pose::default(),
+            steer: Steer::default(),
+            body: Body::default(),
+            follow: Follow::default(),
+            touching: false,
+        }
+    }
+}
 
 impl Play {
     /// Hum on his legs, as the chord under him lets him: a jump, a step, the walls and solids that
@@ -19,52 +59,64 @@ impl Play {
         let motion = Motion {
             stick: if down { [0.0; 2] } else { hands.stick },
             sprint: hands.sprint && !down,
-            yaw: self.steer.yaw(),
+            yaw: self.hum.steer.yaw(),
             feel,
             jump_held: hands.jump_held && !down,
         };
         // B: the jump what he is doing picks (accord_world::body, jump.rs)
-        if hands.jump && !down && self.body.jump(&self.moves, &motion, &mut self.moved) {
+        if hands.jump
+            && !down
+            && self
+                .hum
+                .body
+                .jump(&self.hum.moves, &motion, &mut self.hum.moved)
+        {
             self.done.jumps += 1;
         }
         if hands.sprint && hands.stick[0] * hands.stick[0] + hands.stick[1] * hands.stick[1] > 0.25
         {
             self.done.runs += 1;
         }
-        let gravity = self.moves.air.gravity * feel.pull;
-        let (x0, z0) = (self.body.x, self.body.z);
-        self.body.walk(
-            &self.moves,
+        let gravity = self.hum.moves.air.gravity * feel.pull;
+        let (x0, z0) = (self.hum.body.x, self.hum.body.z);
+        self.hum.body.walk(
+            &self.hum.moves,
             &motion,
             self.combat.n.dodge.speed,
-            &mut self.moved,
+            &mut self.hum.moved,
         );
         // the terrain's box sides, then every upright solid, stop him: the step is pushed out of
         // whatever it would end inside, and what it went in with is taken away; a touch sounds the
         // solid as it begins, as hard as he came
-        let asked = [self.body.x - x0, self.body.z - z0];
+        let asked = [self.hum.body.x - x0, self.hum.body.z - z0];
         let (go, side) = if garden {
             self.terrain
-                .walls([x0, z0], asked, self.body.y, self.figure.solid())
+                .walls([x0, z0], asked, self.hum.body.y, self.hum.figure.solid())
         } else {
             (asked, None)
         };
         let solids = self.solids();
-        let met = solid::against(&solids, [x0, z0], go, self.body.y, self.figure.solid());
+        let met = solid::against(
+            &solids,
+            [x0, z0],
+            go,
+            self.hum.body.y,
+            self.hum.figure.solid(),
+        );
         // a wall met in the air: a kick may follow, and a tall one slows a fall down it
         if let Some((way, tall)) = met.out.or(side) {
-            self.body.touched(way, tall);
+            self.hum.body.touched(way, tall);
         }
-        self.body.x = x0 + met.go[0];
-        self.body.z = z0 + met.go[1];
+        self.hum.body.x = x0 + met.go[0];
+        self.hum.body.z = z0 + met.go[1];
         let walled = met.against.is_some() || go != asked;
         if walled {
             let (a, g) = (asked[0].hypot(asked[1]), met.go[0].hypot(met.go[1]));
-            let came = self.body.speed;
+            let came = self.hum.body.speed;
             if a > 1e-5 {
-                self.body.speed *= (g / a).min(1.0);
+                self.hum.body.speed *= (g / a).min(1.0);
             }
-            if !self.touching && came > 1.0 {
+            if !self.hum.touching && came > 1.0 {
                 out.push(Sound::Strike(Strike {
                     at: now,
                     family: Family::Bar,
@@ -76,10 +128,14 @@ impl Play {
                 }));
             }
         }
-        self.touching = walled;
+        self.hum.touching = walled;
         let support = if garden {
-            self.terrain
-                .support(self.body.x, self.body.z, self.body.y, self.figure.reach)
+            self.terrain.support(
+                self.hum.body.x,
+                self.hum.body.z,
+                self.hum.body.y,
+                self.hum.figure.reach,
+            )
         } else {
             Support {
                 y: 0.0,
@@ -90,14 +146,14 @@ impl Play {
         };
         // a ledge just missed, or the one he holds
         let ledge = if garden {
-            match self.body.hanging() {
-                Some(i) => self.terrain.ledge_of(i, self.body.x, self.body.z),
+            match self.hum.body.hanging() {
+                Some(i) => self.terrain.ledge_of(i, self.hum.body.x, self.hum.body.z),
                 None => self.terrain.ledge(
-                    self.body.x,
-                    self.body.z,
-                    self.body.y,
-                    self.figure.hands,
-                    self.figure.reach + self.moves.catch.reach,
+                    self.hum.body.x,
+                    self.hum.body.z,
+                    self.hum.body.y,
+                    self.hum.figure.hands,
+                    self.hum.figure.reach + self.hum.moves.catch.reach,
                 ),
             }
         } else {
@@ -107,11 +163,11 @@ impl Play {
             support,
             gravity,
             ledge,
-            moves: &self.moves,
+            moves: &self.hum.moves,
             motion: &motion,
-            hands: self.figure.hands,
+            hands: self.hum.figure.hands,
         };
-        match self.body.fall(&fall, &mut self.moved) {
+        match self.hum.body.fall(&fall, &mut self.hum.moved) {
             Some(Landing::Ground(speed)) => {
                 // landing: the chord's root under him, low and short, as hard as he came down
                 let root = self.harmony.chord().root;
@@ -127,7 +183,11 @@ impl Play {
                     ring: 0.0,
                 }));
                 // a jump pressed just before the landing goes now, a chain if it lands at speed
-                if self.body.jump_waiting() && self.body.jump(&self.moves, &motion, &mut self.moved)
+                if self.hum.body.jump_waiting()
+                    && self
+                        .hum
+                        .body
+                        .jump(&self.hum.moves, &motion, &mut self.hum.moved)
                 {
                     self.done.jumps += 1;
                 }
@@ -160,10 +220,15 @@ impl Play {
     pub fn footing(&self) -> f32 {
         if self.phase == Phase::Garden {
             self.terrain
-                .support(self.body.x, self.body.z, self.body.y, self.figure.reach)
+                .support(
+                    self.hum.body.x,
+                    self.hum.body.z,
+                    self.hum.body.y,
+                    self.hum.figure.reach,
+                )
                 .y
         } else {
-            self.body.y.min(0.0)
+            self.hum.body.y.min(0.0)
         }
     }
 
@@ -218,124 +283,10 @@ impl Play {
                 ]
                 .into_iter()
                 // and the platforms he cannot step onto from where his feet are
-                .chain(self.terrain.solids(self.body.y))
+                .chain(self.terrain.solids(self.hum.body.y))
                 .collect()
             }
             _ => Vec::new(),
-        }
-    }
-
-    /// The eye follows (`accord_world::eye`): the right stick and R3 move it, it rides the ground
-    /// Hum stands on, and rises in a fight; then the left stick's frame is taken from it, held while
-    /// the stick holds its way (`accord_world::steer`). Before the fight and the walk, so that both
-    /// read this step's view.
-    pub(crate) fn follow(&mut self, hands: &Hands) {
-        let threat = (self.phase == Phase::Garden)
-            .then(|| self.combat.threat(&self.clock))
-            .flatten();
-        let solids = self.solids();
-        let watch = Watch {
-            look: hands.look,
-            stick: hands.stick,
-            recentre: hands.recentre,
-            // R3 turns to what Drip points at: a danger, or the way on
-            focus: threat.map(|t| t.at).or_else(|| self.beckons()),
-            fight: threat.is_some(),
-            sprint: hands.sprint,
-            body: &self.body,
-            run_speed: self.moves.run.run_speed,
-            launch: self.moves.launch_of(Context::Ground),
-            solids: &solids,
-            middle: self.figure.middle,
-        };
-        self.follow.step(&self.n.view, &watch);
-        let v = &self.n.view;
-        let by_hand = hands.look[0].abs().max(hands.look[1].abs()) > v.look_dead;
-        self.steer.step(
-            hands.stick,
-            self.follow.look[0],
-            by_hand,
-            v.latch_least,
-            v.latch_within,
-        );
-    }
-
-    /// Where the eye is: from straight above while the page lies flat, behind Hum once it stands.
-    pub fn eye(&self, now: u64) -> Eye {
-        let page = self.n.page;
-        let closing = match self.phase {
-            Phase::Dark | Phase::Wake | Phase::Walk | Phase::Hang => 0.0,
-            Phase::Close => ease(secs(now - self.since) / self.n.time.close.max(0.1)),
-            _ => 1.0,
-        };
-        let frame = page.frame + (page.close - page.frame) * closing;
-        let m = self.mouth();
-        let lip = self.lay(m);
-        let hum = [self.body.x, self.body.z];
-        // at first Hum is low on the page, the commotion above him; closing, the frame holds both
-        // closing, it centres near Drip, Hum below him: `on_drip` of the way from Drip to Hum
-        let cx = hum[0] + (lip[0] + (hum[0] - lip[0]) * page.on_drip - hum[0]) * closing;
-        let cz = (hum[1] - page.frame * 0.22)
-            + (lip[2] + (hum[1] - lip[2]) * page.on_drip - (hum[1] - page.frame * 0.22)) * closing;
-        let fov = page.fov.to_radians();
-        let height = frame * 0.5 / libm::tanf(fov * 0.5);
-        let above = Eye {
-            eye: [cx, height, cz + 0.001],
-            look: [cx, 0.0, cz],
-            up: [0.0, 0.0, -1.0],
-            fov_deg: page.fov,
-        };
-        if self.stand <= 0.0 {
-            return above;
-        }
-        if matches!(
-            self.phase,
-            Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night | Phase::Dawn
-        ) {
-            let t = secs(now.saturating_sub(self.since));
-            let rise = match self.phase {
-                Phase::Lie => ease(t / self.evening.lie.max(0.1)),
-                _ => 1.0,
-            };
-            let h = 4.0 + (self.evening.river_height - 4.0) * rise;
-            return Eye {
-                eye: [self.body.x, h, self.body.z + 6.0 + 10.0 * rise],
-                look: [self.body.x, 0.0, self.body.z - 4.0 * rise],
-                up: [0.0, 1.0, 0.0],
-                fov_deg: self.evening.river_fov,
-            };
-        }
-        let v = &self.n.view;
-        // the reveal: as the page stands the eye looks up at the asters' heads, then settles
-        let gaze = match self.phase {
-            Phase::Rise => v.reveal_look * self.stand,
-            Phase::Garden if !self.second => {
-                v.reveal_look
-                    * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1)))
-            }
-            _ => 0.0,
-        };
-        // behind Hum, never inside a solid nor behind one
-        let behind = self
-            .follow
-            .behind(v, &self.body, gaze, &self.solids(), self.figure.middle);
-        let k = self.stand;
-        let mix = |a: [f32; 3], b: [f32; 3]| {
-            [
-                a[0] + (b[0] - a[0]) * k,
-                a[1] + (b[1] - a[1]) * k,
-                a[2] + (b[2] - a[2]) * k,
-            ]
-        };
-        let up = mix(above.up, behind.up);
-        let l = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2])
-            .sqrt()
-            .max(1e-6);
-        Eye {
-            eye: mix(above.eye, behind.eye),
-            look: mix(above.look, behind.look),
-            up: [up[0] / l, up[1] / l, up[2] / l],
-            fov_deg: above.fov_deg + (behind.fov_deg - above.fov_deg) * k,
         }
     }
 }
@@ -350,36 +301,36 @@ mod tests {
         let mut o = play();
         o.phase = Phase::Cave;
         o.stand = 1.0;
-        o.follow.look = [0.0, 0.0];
+        o.hum.follow.look = [0.0, 0.0];
         let p = o.cave.pillars[0];
-        o.body.x = p[0] + 5.0;
-        o.body.z = p[1];
+        o.hum.body.x = p[0] + 5.0;
+        o.hum.body.z = p[1];
         // walking at it for five seconds, the stick turned by the view as the eye follows him
         let mut out = Vec::new();
         for k in 0..300u64 {
-            let (dx, dz) = (p[0] - o.body.x, p[1] - o.body.z);
+            let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
             let walk = Hands {
-                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.steer.yaw()),
+                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.hum.steer.yaw()),
                 ..Hands::default()
             };
             o.step(&walk, 1_000_000 + k * 800, &mut out);
-            let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
+            let (dx, dz) = (o.hum.body.x - p[0], o.hum.body.z - p[1]);
             assert!(
                 (dx * dx + dz * dz).sqrt() >= 1.4 + 0.42 - 0.01,
                 "inside the pillar at step {k}"
             );
         }
         // and he did come against it, and it sounded as he did
-        let (dx, dz) = (o.body.x - p[0], o.body.z - p[1]);
+        let (dx, dz) = (o.hum.body.x - p[0], o.hum.body.z - p[1]);
         assert!((dx * dx + dz * dz).sqrt() < 1.4 + 0.42 + 0.3);
         assert!(
             out.iter()
                 .any(|s| matches!(s, Sound::Strike(st) if st.source == Source::Knock.id()))
         );
         // the eye wishes to be behind him, which is inside the pillar: it is not
-        o.body.x = p[0];
-        o.body.z = p[1] - 2.3;
+        o.hum.body.x = p[0];
+        o.hum.body.z = p[1] - 2.3;
         let e = o.eye(2_000_000).eye;
         let (dx, dz) = (e[0] - p[0], e[2] - p[1]);
         assert!(
@@ -403,9 +354,9 @@ mod tests {
             .unwrap();
         let m = o.terrain.platforms[lift].shape.middle();
         let rest = o.terrain.platforms[lift].top;
-        o.body.x = m[0];
-        o.body.z = m[1];
-        o.body.y = rest;
+        o.hum.body.x = m[0];
+        o.hum.body.z = m[1];
+        o.hum.body.y = rest;
         o.harmony.cell = sonido_theory::Cell::major(11);
         let mut out = Vec::new();
         for k in 0..180u64 {
@@ -417,9 +368,9 @@ mod tests {
         );
         assert!((top - (rest + h)).abs() < 0.05, "{top}");
         assert!(
-            (o.body.y - top).abs() < 0.01,
+            (o.hum.body.y - top).abs() < 0.01,
             "he rode it up: {} {top}",
-            o.body.y
+            o.hum.body.y
         );
         // by the terrace's foot, the view looking away from it (east, a bearing of a quarter turn),
         // the eye would stand inside it: it does not
@@ -433,11 +384,11 @@ mod tests {
         let accord_world::terrain::Shape::Disc { x, z, r } = terrace else {
             panic!("the terrace is a disc")
         };
-        o.body.x = x + r + 1.0;
-        o.body.z = z;
-        o.body.y = 0.0;
+        o.hum.body.x = x + r + 1.0;
+        o.hum.body.z = z;
+        o.hum.body.y = 0.0;
         o.harmony.cell = sonido_theory::Cell::major(0);
-        o.follow.look = [core::f32::consts::FRAC_PI_2, 0.0];
+        o.hum.follow.look = [core::f32::consts::FRAC_PI_2, 0.0];
         let e = o.eye(2_000_000).eye;
         let (dx, dz) = (e[0] - x, e[2] - z);
         assert!(

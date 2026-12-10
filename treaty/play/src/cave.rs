@@ -18,7 +18,7 @@ impl Play {
     /// The first evening, kept as it is played.
     pub(crate) fn keep_yesterday(&mut self, now: u64) {
         if self.phase == Phase::Garden && !self.second {
-            let (x, z, cell) = (self.body.x, self.body.z, self.harmony.cell);
+            let (x, z, cell) = (self.hum.body.x, self.hum.body.z, self.harmony.cell);
             let keep = self.yesterday.path.last().is_none_or(|&(at, p, c)| {
                 let (dx, dz) = (x - p[0], z - p[1]);
                 dx * dx + dz * dz >= 0.25 || c != cell || now >= at + u64::from(RATE)
@@ -41,16 +41,16 @@ impl Play {
             let k = ease(t / self.cave.descend.max(0.1));
             let p = self.pool();
             if self.phase == Phase::Descend {
-                self.body.x = self.descend_from[0] + (p[0] - self.descend_from[0]) * k;
-                self.body.z = self.descend_from[1] + (p[1] - self.descend_from[1]) * k;
-                self.body.y = -self.cave.well_depth * k * k;
+                self.hum.body.x = self.descend_from[0] + (p[0] - self.descend_from[0]) * k;
+                self.hum.body.z = self.descend_from[1] + (p[1] - self.descend_from[1]) * k;
+                self.hum.body.y = -self.cave.well_depth * k * k;
             } else {
-                self.body.x = p[0];
-                self.body.z = p[1];
-                self.body.y = -self.cave.well_depth * (1.0 - k);
+                self.hum.body.x = p[0];
+                self.hum.body.z = p[1];
+                self.hum.body.y = -self.cave.well_depth * (1.0 - k);
             }
-            self.body.vy = 0.0;
-            self.body.speed = 0.0;
+            self.hum.body.vy = 0.0;
+            self.hum.body.speed = 0.0;
         }
     }
 
@@ -63,7 +63,7 @@ impl Play {
     /// Whether Hum stands in the well, in the pool, on the second evening.
     pub fn in_well(&self) -> bool {
         let p = self.pool();
-        let (dx, dz) = (self.body.x - p[0], self.body.z - p[1]);
+        let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
         self.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
     }
 
@@ -74,12 +74,12 @@ impl Play {
                 // the second evening: Hum by the pool, facing it, the water running past him down
                 // the groove and down the well
                 let p = self.pool();
-                self.body.x = p[0];
-                self.body.z = p[1] - self.evening.pool_radius - 2.0;
-                self.body.y = 0.0;
-                self.body.face = core::f32::consts::PI;
-                self.follow.snap([core::f32::consts::PI, 0.0]);
-                self.steer.reset(core::f32::consts::PI);
+                self.hum.body.x = p[0];
+                self.hum.body.z = p[1] - self.evening.pool_radius - 2.0;
+                self.hum.body.y = 0.0;
+                self.hum.body.face = core::f32::consts::PI;
+                self.hum.follow.snap([core::f32::consts::PI, 0.0]);
+                self.hum.steer.reset(core::f32::consts::PI);
                 self.second = true;
                 self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
@@ -90,12 +90,12 @@ impl Play {
             }
             Phase::Descend if t >= self.cave.descend => {
                 // under the Garden: the ground sings A and E, and Hum's own note is the third
-                self.body.x = 0.0;
-                self.body.z = 0.0;
-                self.body.y = 0.0;
-                self.body.face = 0.0;
-                self.follow.snap([0.0, 0.0]);
-                self.steer.reset(0.0);
+                self.hum.body.x = 0.0;
+                self.hum.body.z = 0.0;
+                self.hum.body.y = 0.0;
+                self.hum.body.face = 0.0;
+                self.hum.follow.snap([0.0, 0.0]);
+                self.hum.steer.reset(0.0);
                 self.cave_since = now;
                 self.go(Phase::Cave, now);
             }
@@ -121,7 +121,7 @@ impl Play {
                 self.go(Phase::Ascend, now);
             }
             Phase::Ascend if t >= self.cave.descend => {
-                self.body.y = 0.0;
+                self.hum.body.y = 0.0;
                 self.go(Phase::Garden, now);
             }
             _ => {}

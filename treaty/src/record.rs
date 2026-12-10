@@ -240,7 +240,11 @@ mod tests {
                 .map_err(|e| e.1)
                 .unwrap()
         };
-        let place = |g: &Game| g.opening.as_deref().map(|o| [o.body.x, o.body.y, o.body.z]);
+        let place = |g: &Game| {
+            g.opening
+                .as_deref()
+                .map(|o| [o.hum.body.x, o.hum.body.y, o.hum.body.z])
+        };
         // live, as on the handheld: its frames at 59.73 a second against the world's 60, so now
         // and then a frame takes no step, or two; both sticks wander, never quite still
         let (mut live, _voice) = start();

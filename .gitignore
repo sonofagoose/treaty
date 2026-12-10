@@ -23,3 +23,7 @@ __pycache__/
 
 # the Rust build
 /target/
+
+# his takes and their session logs: his hands, kept on this machine and out of the public repository
+results/take-*.txt
+results/treaty-*.txt

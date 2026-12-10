@@ -97,6 +97,8 @@ impl Play {
         self.body.z = m[2] + self.n.page.before_drip;
         self.body.face = 0.0;
         self.stand = 1.0;
+        self.done.walked = true;
+        self.done.sung_in = true;
         self.said_inside = true;
         self.drip_fall = Some(now);
         self.phase = Phase::Garden;

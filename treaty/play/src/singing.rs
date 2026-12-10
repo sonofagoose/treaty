@@ -147,6 +147,7 @@ impl Play {
             at: self.clock.at(k).max(at),
             chord: Some(home),
         });
+        self.done.sung_in = true;
         self.go(Phase::Inside, now);
     }
 

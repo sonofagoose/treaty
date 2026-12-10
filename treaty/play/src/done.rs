@@ -9,6 +9,10 @@ use crate::{Phase, Play};
 /// What Hum has done, for the songbook: each thing counted the first times it is done.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Done {
+    /// Walked up to the spigot, where the drops stopped.
+    pub walked: bool,
+    /// Hummed his way in with Drip, at the opening's end.
+    pub sung_in: bool,
     pub calls: u32,
     pub hums: u32,
     /// The chord stepped with L1 or L2, in the Garden.
@@ -89,11 +93,10 @@ impl Page {
 /// Whether Hum has done a page's thing yet.
 #[must_use]
 pub fn learned(o: &Play, p: Page) -> bool {
-    let past = |phase: Phase| o.phase as u8 > phase as u8;
     match p {
-        Page::Walk => past(Phase::Walk),
+        Page::Walk => o.done.walked,
         Page::Call => o.done.calls > 0,
-        Page::Hum => past(Phase::Humming),
+        Page::Hum => o.done.sung_in,
         Page::Chords => o.done.chords > 0,
         Page::Third => o.spigot.flowing,
         Page::Jump => o.done.jumps > 0,

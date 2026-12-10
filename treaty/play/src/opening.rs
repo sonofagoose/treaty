@@ -57,6 +57,7 @@ impl Play {
                     && self.body.speed < 0.5
                     && now > self.clock.at(0)
                 {
+                    self.done.walked = true;
                     self.go(Phase::Hang, now);
                 }
             }

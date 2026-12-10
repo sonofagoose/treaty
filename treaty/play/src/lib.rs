@@ -42,6 +42,7 @@ pub mod moves;
 pub mod numbers;
 pub mod opening;
 mod setup;
+mod shows;
 mod singing;
 mod sound;
 pub mod spigot;
@@ -60,6 +61,7 @@ pub use hands::Hands;
 pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
 pub use opening::{Opening, Scene};
+pub use shows::Ask;
 pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
 

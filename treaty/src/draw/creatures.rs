@@ -23,7 +23,7 @@ fn apart(a: Cell, b: Cell) -> f32 {
 }
 
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
-    if o.scene.stand < 0.99 || o.act != treaty_play::Act::Free(treaty_play::Here::Above) {
+    if o.scene.stand < 0.99 || !o.in_garden() {
         return;
     }
     let secs = now as f32 / RATE as f32;

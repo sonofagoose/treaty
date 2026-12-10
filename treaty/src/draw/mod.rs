@@ -17,8 +17,8 @@ use accord_sound::Levels;
 use accord_world::RATE;
 use accord_world::figure::Pose;
 use sonido_theory::Cell;
+use treaty_play::Play;
 use treaty_play::Source;
-use treaty_play::{Act, Ending, Here, Opening, Play};
 
 /// A chord's colour: its root's place on the wheel of fifths.
 pub(crate) fn chord_colour(cell: Cell) -> [f32; 4] {
@@ -53,7 +53,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let call_level = levels.get(Source::Call.id());
     let (bx, bz) = (o.hum.body.x, o.hum.body.z);
     let by = o.hum.body.y;
-    if o.act == Act::Free(Here::Below) {
+    if o.in_cave() {
         cave::draw(o, d, now, levels);
     } else {
         garden::draw(o, d, now, levels);
@@ -71,14 +71,9 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             let t = (now - o.fight.hit_at) as f32 / RATE as f32;
             p[0] += 0.12 * (t * 40.0).sin() * (1.0 - t / o.clock.beat_s());
         }
-        let pulse = if matches!(
-            o.act,
-            Act::Opening(Opening::Bar)
-                | Act::Opening(Opening::AskHum)
-                | Act::Opening(Opening::Humming)
-        ) {
+        let pulse = if o.drip_keeps_the_ask() {
             1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
-        } else if o.act == Act::Free(Here::Above) {
+        } else if o.in_garden() {
             if o.drip.awake && now >= o.drip.ticked {
                 1.0 + 0.5 * (-((now - o.drip.ticked) as f32 / RATE as f32) * 9.0).exp()
             } else {
@@ -87,14 +82,10 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         } else {
             1.0
         };
-        let swell = if o.act == Act::Opening(Opening::Hang) {
-            ((now - o.since) as f32 / (RATE as f32 * o.n.time.hang)).min(1.0)
-        } else {
-            1.0
-        };
+        let swell = o.drip_swollen(now);
         // while he asks, he is the one to look at: larger, and every beat ripples out of him the way
         // the drops rippled when they landed, wider on the one of the bar Hum is making
-        let asking = asking(o.act);
+        let asking = o.drip_asks();
         let r = if asking { 0.45 } else { 0.3 } * pulse * (0.6 + 0.4 * swell);
         if asking && o.clock.started(now) {
             let bp = o.clock.part(now);
@@ -117,9 +108,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // facing a danger, Drip takes its colour and points at it, and on its last beat an arc
         // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
         // spigot, then the pool)
-        let threat = (o.act == Act::Free(Here::Above))
-            .then(|| o.combat.threat(&o.clock))
-            .flatten();
+        let threat = o.in_garden().then(|| o.combat.threat(&o.clock)).flatten();
         let drip_colour = threat.map_or(DRIP, |t| chord_colour(t.cell));
         if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
             let (dx, dz) = (to[0] - p[0], to[2] - p[2]);
@@ -155,7 +144,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 );
             }
         }
-        let asleep = o.act == Act::Free(Here::Above) && !o.drip.awake;
+        let asleep = o.in_garden() && !o.drip.awake;
         let glow = if asleep {
             0.35
         } else {
@@ -189,21 +178,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let light =
         awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45)) * (0.55 + 0.45 * composure);
     let hc = with(HUM, light);
-    let lying = matches!(
-        o.act,
-        Act::Ending(Ending::Lie)
-            | Act::Ending(Ending::River)
-            | Act::Ending(Ending::Island)
-            | Act::Ending(Ending::Song)
-            | Act::Ending(Ending::Night)
-    );
-    let lie_k = if o.act == Act::Ending(Ending::Lie) {
-        ((now - o.since) as f32 / (RATE as f32 * ev.lie)).min(1.0)
-    } else if lying {
-        1.0
-    } else {
-        0.0
-    };
+    let lie_k = o.lying(now);
     // lying down: his height turns into a length along the water, as the page laid things flat
     let lay = |p: [f32; 3]| {
         let q = lay(p);
@@ -269,7 +244,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         }
     }
     // the calls: a ring of light from where Hum stood, as bright as the call sounds
-    let garden = o.act == Act::Free(Here::Above);
+    let garden = o.in_garden();
     let reach = g.kinds.first().map_or(34.0, |k| k.1.reach);
     let speed = g.faces.sound_speed;
     let span = if garden {
@@ -314,18 +289,4 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     if words {
         words::draw(o, d, now);
     }
-}
-
-/// Whether Drip is asking something of Hum: the bar of calls and the hum together.
-fn asking(p: Act) -> bool {
-    matches!(
-        p,
-        Act::Opening(Opening::AskCall)
-            | Act::Opening(Opening::Called)
-            | Act::Opening(Opening::What)
-            | Act::Opening(Opening::Bar)
-            | Act::Opening(Opening::AskHum)
-            | Act::Opening(Opening::Humming)
-            | Act::Opening(Opening::Inside)
-    )
 }

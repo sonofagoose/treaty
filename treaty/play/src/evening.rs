@@ -2,7 +2,36 @@
 
 use sonido_theory::Key;
 
-use crate::{Phase, Play, Sound, ease, secs};
+use crate::{Act, Here, Play, Sound, ease, secs};
+
+/// Where the evening's end stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ending {
+    /// Hum lies down in the running water.
+    Lie,
+    /// The river carries him to the island, as night falls.
+    River,
+    /// He comes to rest on the island.
+    Island,
+    /// The day comes back as eight bars.
+    Song,
+    /// Night, after the song.
+    Night,
+}
+
+impl Ending {
+    /// Its name, for the log.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Ending::Lie => "Lie",
+            Ending::River => "River",
+            Ending::Island => "Island",
+            Ending::Song => "Song",
+            Ending::Night => "Night",
+        }
+    }
+}
 
 /// The evening's end, as far as it has come.
 #[derive(Clone, Copy, Debug, Default)]
@@ -32,17 +61,19 @@ impl Play {
     pub fn night(&self, now: u64) -> f32 {
         let t = secs(now.saturating_sub(self.since));
         let full = self.evening.night;
-        match self.phase {
-            Phase::River => full * ease(t / self.evening.river.max(0.1)),
-            Phase::Island | Phase::Song | Phase::Night => full,
-            Phase::Dawn => {
+        match self.act {
+            Act::Ending(Ending::River) => full * ease(t / self.evening.river.max(0.1)),
+            Act::Ending(Ending::Island)
+            | Act::Ending(Ending::Song)
+            | Act::Ending(Ending::Night) => full,
+            Act::Dawn => {
                 full * (1.0 - ease(t / self.cave.dawn.max(0.1)))
                     + 0.25 * ease(t / self.cave.dawn.max(0.1))
             }
-            Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
-            Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
-            Phase::Cave => 0.0,
-            Phase::Garden => match self.dusk.since {
+            Act::Down => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Act::Up => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
+            Act::Free(Here::Below) => 0.0,
+            Act::Free(Here::Above) => match self.dusk.since {
                 Some(since) => self.evening.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
                 None => 0.0,
             },
@@ -52,7 +83,7 @@ impl Play {
 
     /// The bar of the song playing now, if it is playing.
     pub fn song_bar(&self, now: u64) -> Option<u64> {
-        (matches!(self.phase, Phase::Song) && now >= self.dusk.song_from)
+        (matches!(self.act, Act::Ending(Ending::Song)) && now >= self.dusk.song_from)
             .then(|| (now - self.dusk.song_from) / (4 * self.clock.beat()))
     }
 
@@ -76,19 +107,21 @@ impl Play {
 
     /// The evening's beats: lying in the water, the river, the island, the song, the night.
     pub(crate) fn evening_beats(&mut self, t: f32, now: u64, out: &mut Vec<Sound>) {
-        match self.phase {
-            Phase::Lie if t >= self.evening.lie => self.go(Phase::River, now),
-            Phase::River => {
+        match self.act {
+            Act::Ending(Ending::Lie) if t >= self.evening.lie => {
+                self.go(Act::Ending(Ending::River), now)
+            }
+            Act::Ending(Ending::River) => {
                 let k = ease(t / self.evening.river.max(0.1));
                 let to = self.island_at();
                 self.hum.body.x = self.dusk.river_from[0] + (to[0] - self.dusk.river_from[0]) * k;
                 self.hum.body.z = self.dusk.river_from[1] + (to[1] - self.dusk.river_from[1]) * k;
                 self.hum.body.face = 0.0;
                 if t >= self.evening.river {
-                    self.go(Phase::Island, now);
+                    self.go(Act::Ending(Ending::Island), now);
                 }
             }
-            Phase::Island if t >= self.evening.arrive => {
+            Act::Ending(Ending::Island) if t >= self.evening.arrive => {
                 // the song begins on the next one
                 let k = self.clock.next(now);
                 self.dusk.song_from = self.clock.at(k.div_ceil(4) * 4);
@@ -125,16 +158,16 @@ impl Play {
                     at: self.dusk.song_from + (bars * 4 + 2) * self.clock.beat(),
                     chord: None,
                 });
-                self.go(Phase::Song, now);
+                self.go(Act::Ending(Ending::Song), now);
             }
-            Phase::Song
+            Act::Ending(Ending::Song)
                 if now
                     >= self.dusk.song_from
                         + (self.evening.bars.max(1) as u64 * 4 + 2) * self.clock.beat() =>
             {
-                self.go(Phase::Night, now)
+                self.go(Act::Ending(Ending::Night), now)
             }
-            Phase::Night if t >= 3.0 => self.go(Phase::Dawn, now),
+            Act::Ending(Ending::Night) if t >= 3.0 => self.go(Act::Dawn, now),
             _ => {}
         }
     }
@@ -150,7 +183,7 @@ mod tests {
     #[test]
     fn lying_down_in_the_pool_lets_drip_go() {
         let mut o = play();
-        o.phase = Phase::Garden;
+        o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.spigot.flowing = true;
@@ -168,7 +201,7 @@ mod tests {
             50 * o.clock.beat(),
             &mut out,
         );
-        assert_eq!(o.phase, Phase::Lie);
+        assert_eq!(o.act, Act::Ending(Ending::Lie));
         assert!(!o.drip.singing && drip_off(&out));
     }
 }

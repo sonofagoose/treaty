@@ -4,7 +4,7 @@
 
 use sonido_theory::{Cell, Ring};
 
-use crate::{Phase, Play};
+use crate::{Act, Here, Opening, Play};
 
 /// What Hum has done, for the songbook: each thing counted the first times it is done.
 #[derive(Clone, Copy, Debug, Default)]
@@ -112,18 +112,20 @@ pub fn learned(o: &Play, p: Page) -> bool {
 /// The page the moment asks for, if it asks for one.
 #[must_use]
 pub fn needed(o: &Play) -> Option<Page> {
-    match o.phase {
-        Phase::Dark | Phase::Wake | Phase::Walk => Some(Page::Walk),
-        Phase::Hang
-        | Phase::Close
-        | Phase::Hello
-        | Phase::Who
-        | Phase::AskCall
-        | Phase::Called
-        | Phase::What
-        | Phase::Bar => Some(Page::Call),
-        Phase::AskHum | Phase::Humming => Some(Page::Hum),
-        Phase::Garden if !o.under.second => Some(if o.spigot.flowing {
+    match o.act {
+        Act::Opening(Opening::Dark) | Act::Opening(Opening::Wake) | Act::Opening(Opening::Walk) => {
+            Some(Page::Walk)
+        }
+        Act::Opening(Opening::Hang)
+        | Act::Opening(Opening::Close)
+        | Act::Opening(Opening::Hello)
+        | Act::Opening(Opening::Who)
+        | Act::Opening(Opening::AskCall)
+        | Act::Opening(Opening::Called)
+        | Act::Opening(Opening::What)
+        | Act::Opening(Opening::Bar) => Some(Page::Call),
+        Act::Opening(Opening::AskHum) | Act::Opening(Opening::Humming) => Some(Page::Hum),
+        Act::Free(Here::Above) if !o.under.second => Some(if o.spigot.flowing {
             Page::Pool
         } else if o.spigot.lit() {
             Page::Third
@@ -131,8 +133,8 @@ pub fn needed(o: &Play) -> Option<Page> {
             // the landmark first: its steps rise on the lift
             Page::Chords
         }),
-        Phase::Garden if o.under.since == 0 => Some(Page::Well),
-        Phase::Cave => Some(Page::Cave),
+        Act::Free(Here::Above) if o.under.since == 0 => Some(Page::Well),
+        Act::Free(Here::Below) => Some(Page::Cave),
         _ => None,
     }
 }

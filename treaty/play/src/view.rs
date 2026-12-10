@@ -4,7 +4,7 @@
 use accord_world::body::Context;
 use accord_world::eye::{Eye, Watch};
 
-use crate::{Hands, Phase, Play, ease, secs};
+use crate::{Act, Ending, Hands, Here, Opening, Play, ease, secs};
 
 impl Play {
     /// The eye follows (`accord_world::eye`): the right stick and R3 move it, it rides the ground
@@ -12,7 +12,7 @@ impl Play {
     /// the stick holds its way (`accord_world::steer`). Before the fight and the walk, so that both
     /// read this step's view.
     pub(crate) fn follow(&mut self, hands: &Hands) {
-        let threat = (self.phase == Phase::Garden)
+        let threat = (self.act == Act::Free(Here::Above))
             .then(|| self.combat.threat(&self.clock))
             .flatten();
         let solids = self.solids();
@@ -45,9 +45,14 @@ impl Play {
     /// Where the eye is: from straight above while the page lies flat, behind Hum once it stands.
     pub fn eye(&self, now: u64) -> Eye {
         let page = self.n.page;
-        let closing = match self.phase {
-            Phase::Dark | Phase::Wake | Phase::Walk | Phase::Hang => 0.0,
-            Phase::Close => ease(secs(now - self.since) / self.n.time.close.max(0.1)),
+        let closing = match self.act {
+            Act::Opening(Opening::Dark)
+            | Act::Opening(Opening::Wake)
+            | Act::Opening(Opening::Walk)
+            | Act::Opening(Opening::Hang) => 0.0,
+            Act::Opening(Opening::Close) => {
+                ease(secs(now - self.since) / self.n.time.close.max(0.1))
+            }
             _ => 1.0,
         };
         let frame = page.frame + (page.close - page.frame) * closing;
@@ -71,12 +76,17 @@ impl Play {
             return above;
         }
         if matches!(
-            self.phase,
-            Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night | Phase::Dawn
+            self.act,
+            Act::Ending(Ending::Lie)
+                | Act::Ending(Ending::River)
+                | Act::Ending(Ending::Island)
+                | Act::Ending(Ending::Song)
+                | Act::Ending(Ending::Night)
+                | Act::Dawn
         ) {
             let t = secs(now.saturating_sub(self.since));
-            let rise = match self.phase {
-                Phase::Lie => ease(t / self.evening.lie.max(0.1)),
+            let rise = match self.act {
+                Act::Ending(Ending::Lie) => ease(t / self.evening.lie.max(0.1)),
                 _ => 1.0,
             };
             let h = 4.0 + (self.evening.river_height - 4.0) * rise;
@@ -89,9 +99,9 @@ impl Play {
         }
         let v = &self.n.view;
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
-        let gaze = match self.phase {
-            Phase::Rise => v.reveal_look * self.scene.stand,
-            Phase::Garden if !self.under.second => {
+        let gaze = match self.act {
+            Act::Opening(Opening::Rise) => v.reveal_look * self.scene.stand,
+            Act::Free(Here::Above) if !self.under.second => {
                 v.reveal_look
                     * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1)))
             }

@@ -2,7 +2,7 @@
 
 use accord_draw::{DRIP, Draw, HUM};
 use accord_world::RATE;
-use treaty_play::{Phase, Play};
+use treaty_play::{Act, Opening, Play};
 
 use super::with;
 
@@ -89,9 +89,13 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             text,
         );
     }
-    let shoulder = match o.phase {
-        Phase::AskCall | Phase::Bar => Some(accord_draw::hud::Control::R1),
-        Phase::AskHum | Phase::Humming => Some(accord_draw::hud::Control::R2),
+    let shoulder = match o.act {
+        Act::Opening(Opening::AskCall) | Act::Opening(Opening::Bar) => {
+            Some(accord_draw::hud::Control::R1)
+        }
+        Act::Opening(Opening::AskHum) | Act::Opening(Opening::Humming) => {
+            Some(accord_draw::hud::Control::R2)
+        }
         _ => None,
     };
     // the handheld and the marks stand to the right of the spigot, clear of its outline
@@ -107,9 +111,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         let scale = 0.55;
         let at = [side[0] - 50.0 * scale, side[1] - 120.0 * scale];
         accord_draw::hud::handheld(d, at, scale, &[c], glow, 0.95);
-        let label = match o.phase {
-            Phase::AskCall => o.n.prompt.call.as_str(),
-            Phase::Bar => o.n.prompt.bar.as_str(),
+        let label = match o.act {
+            Act::Opening(Opening::AskCall) => o.n.prompt.call.as_str(),
+            Act::Opening(Opening::Bar) => o.n.prompt.bar.as_str(),
             _ => o.n.prompt.hum.as_str(),
         };
         let size = 13.0;

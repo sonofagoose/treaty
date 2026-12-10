@@ -237,7 +237,7 @@ impl Game {
         // every press waits for a step to take it: a frame can come with no step due
         self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
-        let before = o.phase;
+        let before = o.act;
         let (flowing_before, cell_before) = (o.spigot.flowing, o.harmony.cell);
         let mut asked = Vec::new();
         while self.step < due {
@@ -255,10 +255,10 @@ impl Game {
             self.pending = self.pending.held();
             self.step += 1;
         }
-        if o.phase != before {
+        if o.act != before {
             self.log.line(&format!(
-                "the opening: {:?}, at {:.1} s",
-                o.phase,
+                "the opening: {}, at {:.1} s",
+                o.act.name(),
                 now as f64 / f64::from(RATE)
             ));
         }

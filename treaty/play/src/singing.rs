@@ -3,7 +3,7 @@
 
 use sonido_theory::{Degree, Key};
 
-use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples, secs};
+use crate::{ANSWERS, Act, Hands, Here, Opening, Play, RATE, Sound, samples, secs};
 
 /// Hum's call and hum, as they are now.
 #[derive(Clone, Debug, Default)]
@@ -20,7 +20,7 @@ impl Play {
     /// This step's presses: the call, then the hum's let-go and press in the order they came.
     pub(crate) fn take_hands(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         // the hands: a call rings whenever Hum is awake; a hum is his own
-        if self.phase != Phase::Dark && hands.call {
+        if self.act != Act::Opening(Opening::Dark) && hands.call {
             self.done.calls += 1;
             if !hands.sounded {
                 out.push(Sound::Call {
@@ -31,7 +31,7 @@ impl Play {
             self.voice
                 .rings
                 .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
-            if self.phase == Phase::Garden {
+            if self.act == Act::Free(Here::Above) {
                 if !self.under.second {
                     self.under
                         .yesterday
@@ -49,9 +49,9 @@ impl Play {
                 );
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
-            match self.phase {
-                Phase::AskCall => self.go(Phase::Called, now),
-                Phase::Bar => self.count_call(hands.call_at.unwrap_or(now)),
+            match self.act {
+                Act::Opening(Opening::AskCall) => self.go(Act::Opening(Opening::Called), now),
+                Act::Opening(Opening::Bar) => self.count_call(hands.call_at.unwrap_or(now)),
                 _ => {}
             }
         }
@@ -61,7 +61,7 @@ impl Play {
         if regrasp {
             self.hum_let_go(hands, now, out);
         }
-        if self.phase != Phase::Dark && hands.hum_down {
+        if self.act != Act::Opening(Opening::Dark) && hands.hum_down {
             self.hum_press(hands, now, out);
         }
         if hands.hum_up && !regrasp {
@@ -69,7 +69,7 @@ impl Play {
         }
         // a beat of the bar missed, and the bar begins again; unless it has been asked for so long
         // that any four calls earn the hum
-        if self.phase == Phase::Bar
+        if self.act == Act::Opening(Opening::Bar)
             && !self.bar_free(now)
             && let Some(b) = self.scene.last_beat
         {
@@ -83,7 +83,7 @@ impl Play {
 
     /// How many bars the bar of calls has been asked for.
     fn bar_waited(&self, now: u64) -> f32 {
-        if self.phase != Phase::Bar {
+        if self.act != Act::Opening(Opening::Bar) {
             return 0.0;
         }
         secs(now.saturating_sub(self.since)) / (4.0 * self.clock.beat_s()).max(0.01)
@@ -114,7 +114,7 @@ impl Play {
     /// R2 went down: Hum hums, and the hum is judged where it came in, as a singer's entrance is.
     pub(crate) fn hum_press(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         self.done.hums += 1;
-        if self.phase == Phase::Cave {
+        if self.act == Act::Free(Here::Below) {
             self.done.hummed_under = true;
         }
         if !hands.sounded {
@@ -124,7 +124,7 @@ impl Play {
         let press = hands.hum_at.unwrap_or(now);
         let (k, off) = self.clock.nearest(press);
         let after = self.clock.at_or_after(press);
-        if self.phase == Phase::AskHum {
+        if self.act == Act::Opening(Opening::AskHum) {
             if self.clock.started(press) && off <= self.window() {
                 // in on his beat: Drip sings with him at once, and they are in
                 self.join(k, press, now, out);
@@ -132,7 +132,7 @@ impl Play {
                 // off his beat Hum hums alone, and Drip keeps his beat for him; held through a bar,
                 // Drip comes to him anyway, so that nobody is left outside
                 self.voice.bar_from = Some(after);
-                self.go(Phase::Humming, now);
+                self.go(Act::Opening(Opening::Humming), now);
             }
         }
     }
@@ -146,13 +146,18 @@ impl Play {
             }
             self.voice.humming = false;
         }
-        if self.drip.singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
+        if self.drip.singing
+            && !matches!(
+                self.act,
+                Act::Opening(Opening::Inside) | Act::Opening(Opening::Rise)
+            )
+        {
             self.drip_lets_go(now, out);
         }
         self.voice.bar_from = None;
-        if self.phase == Phase::Humming {
+        if self.act == Act::Opening(Opening::Humming) {
             // let go before Drip came in: he waits to be asked again
-            self.go(Phase::AskHum, now);
+            self.go(Act::Opening(Opening::AskHum), now);
         }
     }
 
@@ -168,7 +173,7 @@ impl Play {
             chord: Some(home),
         });
         self.done.sung_in = true;
-        self.go(Phase::Inside, now);
+        self.go(Act::Opening(Opening::Inside), now);
     }
 
     /// The bar Hum is making, for the light: how many of its beats are done, of how many. The bar
@@ -176,8 +181,8 @@ impl Play {
     #[must_use]
     pub fn marks(&self) -> Option<(u32, u32)> {
         let tm = self.n.time;
-        match self.phase {
-            Phase::Bar => Some((self.scene.count.min(tm.bar), tm.bar)),
+        match self.act {
+            Act::Opening(Opening::Bar) => Some((self.scene.count.min(tm.bar), tm.bar)),
             _ => None,
         }
     }
@@ -210,7 +215,7 @@ mod tests {
     fn singing_into_the_garden_drip_lets_go_rather_than_rub() {
         // humming still as the page stood, Drip with him: turned under to A minor, he lets go
         let mut o = play();
-        o.phase = Phase::Garden;
+        o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.voice.humming = true;
@@ -234,7 +239,7 @@ mod tests {
     #[test]
     fn a_tap_on_his_beat_still_sings_them_in_and_a_regrasp_keeps_the_hum() {
         let mut o = play();
-        o.phase = Phase::AskHum;
+        o.act = Act::Opening(Opening::AskHum);
         o.clock = Clock::new(o.clock.bpm(), 0);
         let mut out = Vec::new();
         let beat = 12 * o.clock.beat();
@@ -247,7 +252,7 @@ mod tests {
             beat + 100,
             &mut out,
         );
-        assert_eq!(o.phase, Phase::Inside);
+        assert_eq!(o.act, Act::Opening(Opening::Inside));
         // let go at once: Drip holds the fifth through the moment
         out.clear();
         o.step(
@@ -264,7 +269,7 @@ mod tests {
         );
         // a let-go and a fresh press in one step, R2 held after: still humming
         let mut o = play();
-        o.phase = Phase::AskHum;
+        o.act = Act::Opening(Opening::AskHum);
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.step(
             &Hands {
@@ -275,7 +280,7 @@ mod tests {
             beat + o.clock.beat() / 2,
             &mut out,
         );
-        assert_eq!(o.phase, Phase::Humming);
+        assert_eq!(o.act, Act::Opening(Opening::Humming));
         o.step(
             &Hands {
                 hum_up: true,
@@ -288,8 +293,8 @@ mod tests {
         );
         assert!(o.voice.humming, "let go and pressed again: humming");
         assert_eq!(
-            o.phase,
-            Phase::Inside,
+            o.act,
+            Act::Opening(Opening::Inside),
             "and the fresh press, on the beat, is in"
         );
     }
@@ -297,7 +302,7 @@ mod tests {
     #[test]
     fn a_hum_held_off_the_beat_is_joined_by_drip_after_a_bar() {
         let mut o = play();
-        o.phase = Phase::AskHum;
+        o.act = Act::Opening(Opening::AskHum);
         o.clock = Clock::new(o.clock.bpm(), 0);
         let mut out = Vec::new();
         // pressed half a beat off, and held
@@ -310,18 +315,18 @@ mod tests {
             now,
             &mut out,
         );
-        assert_eq!(o.phase, Phase::Humming);
-        while o.phase == Phase::Humming {
+        assert_eq!(o.act, Act::Opening(Opening::Humming));
+        while o.act == Act::Opening(Opening::Humming) {
             now += 800;
             o.step(&Hands::default(), now, &mut out);
             assert!(now < 20 * o.clock.beat(), "Drip never came");
         }
-        assert_eq!(o.phase, Phase::Inside);
+        assert_eq!(o.act, Act::Opening(Opening::Inside));
         assert!(o.drip.singing);
         // and the press is judged when it was made: a press a hair before the step took it, on the
         // beat, is in
         let mut o = play();
-        o.phase = Phase::AskHum;
+        o.act = Act::Opening(Opening::AskHum);
         o.clock = Clock::new(o.clock.bpm(), 0);
         let beat = 12 * o.clock.beat();
         o.step(
@@ -334,8 +339,8 @@ mod tests {
             &mut out,
         );
         assert_eq!(
-            o.phase,
-            Phase::Inside,
+            o.act,
+            Act::Opening(Opening::Inside),
             "judged at the press, not at the step"
         );
     }
@@ -343,7 +348,7 @@ mod tests {
     #[test]
     fn a_call_a_little_off_drips_beat_still_counts_and_the_marks_show_it() {
         let mut o = play();
-        o.phase = Phase::Bar;
+        o.act = Act::Opening(Opening::Bar);
         o.clock = Clock::new(o.clock.bpm(), 0);
         let late = (o.window() * 0.75 * RATE as f32) as u64;
         let mut out = Vec::new();
@@ -369,7 +374,7 @@ mod tests {
     /// the bars gone when it is earned, if it is within `most` bars.
     fn bars_to_earn(first: f32, every: f32, most: u32) -> Option<f32> {
         let mut o = play();
-        o.phase = Phase::Bar;
+        o.act = Act::Opening(Opening::Bar);
         o.clock = Clock::new(o.clock.bpm(), 0);
         let beat = o.clock.beat() as f32;
         let mut out = Vec::new();
@@ -388,7 +393,7 @@ mod tests {
                 now,
                 &mut out,
             );
-            if o.phase == Phase::AskHum {
+            if o.act == Act::Opening(Opening::AskHum) {
                 return Some(now as f32 / (4.0 * beat));
             }
             now += 800;

@@ -3,7 +3,7 @@
 
 use sonido_theory::Note;
 
-use crate::{Hands, Phase, Play, RATE, Sound, ease};
+use crate::{Act, Hands, Here, Play, RATE, Sound, ease};
 
 /// What the first evening was, kept for the cave's pools as it was played: where Hum went and the
 /// chord under him, with the sample it was at, kept whenever he had moved half a metre, the chord
@@ -30,7 +30,7 @@ pub struct Under {
 impl Play {
     /// The first evening, kept as it is played.
     pub(crate) fn keep_yesterday(&mut self, now: u64) {
-        if self.phase == Phase::Garden && !self.under.second {
+        if self.act == Act::Free(Here::Above) && !self.under.second {
             let (x, z, cell) = (self.hum.body.x, self.hum.body.z, self.harmony.cell);
             let keep = self.under.yesterday.path.last().is_none_or(|&(at, p, c)| {
                 let (dx, dz) = (x - p[0], z - p[1]);
@@ -50,10 +50,10 @@ impl Play {
 
     /// Down the well with the water, and back up it.
     pub(crate) fn well(&mut self, t: f32) {
-        if matches!(self.phase, Phase::Descend | Phase::Ascend) {
+        if matches!(self.act, Act::Down | Act::Up) {
             let k = ease(t / self.cave.descend.max(0.1));
             let p = self.pool();
-            if self.phase == Phase::Descend {
+            if self.act == Act::Down {
                 self.hum.body.x = self.under.from[0] + (p[0] - self.under.from[0]) * k;
                 self.hum.body.z = self.under.from[1] + (p[1] - self.under.from[1]) * k;
                 self.hum.body.y = -self.cave.well_depth * k * k;
@@ -82,8 +82,8 @@ impl Play {
 
     /// The second evening's beats: dawn, down the well, the cave, back up.
     pub(crate) fn cave_beats(&mut self, t: f32, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        match self.phase {
-            Phase::Dawn if t >= self.cave.dawn => {
+        match self.act {
+            Act::Dawn if t >= self.cave.dawn => {
                 // the second evening: Hum by the pool, facing it, the water running past him down
                 // the groove and down the well
                 let p = self.pool();
@@ -99,9 +99,9 @@ impl Play {
                     at: now,
                     chord: Some(self.harmony.chord()),
                 });
-                self.go(Phase::Garden, now);
+                self.go(Act::Free(Here::Above), now);
             }
-            Phase::Descend if t >= self.cave.descend => {
+            Act::Down if t >= self.cave.descend => {
                 // under the Garden: the ground sings A and E, and Hum's own note is the third
                 self.hum.body.x = 0.0;
                 self.hum.body.z = 0.0;
@@ -110,9 +110,9 @@ impl Play {
                 self.hum.follow.snap([0.0, 0.0]);
                 self.hum.steer.reset(0.0);
                 self.under.since = now;
-                self.go(Phase::Cave, now);
+                self.go(Act::Free(Here::Below), now);
             }
-            Phase::Cave if hands.over => {
+            Act::Free(Here::Below) if hands.over => {
                 // back up the way he came: home again, the ground quiet, the Garden's room
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
@@ -131,11 +131,11 @@ impl Play {
                     chord: Some(self.harmony.chord()),
                 });
                 out.push(Sound::Room { which: 1 });
-                self.go(Phase::Ascend, now);
+                self.go(Act::Up, now);
             }
-            Phase::Ascend if t >= self.cave.descend => {
+            Act::Up if t >= self.cave.descend => {
                 self.hum.body.y = 0.0;
-                self.go(Phase::Garden, now);
+                self.go(Act::Free(Here::Above), now);
             }
             _ => {}
         }
@@ -151,7 +151,7 @@ mod tests {
     fn under_the_garden_everything_stands_a_minor_third_lower() {
         let mut o = play();
         assert_eq!(o.place_root(), Note::C);
-        o.phase = Phase::Cave;
+        o.act = Act::Free(Here::Below);
         // the cave's A, folded to just under the day's C: five sixths of it, so Drip's G is an E
         assert_eq!(
             Some(o.place_root()),

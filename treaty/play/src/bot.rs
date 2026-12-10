@@ -6,7 +6,7 @@ use accord_world::combat::State;
 use accord_world::{RATE, STEP};
 use sonido_theory::Cell;
 
-use crate::{Hands, Phase, Play};
+use crate::{Act, Hands, Here, Opening, Play};
 
 /// Where the page stands Hum, by the spigot.
 const BY_THE_SPIGOT: [f32; 2] = [0.0, -4.0];
@@ -22,21 +22,25 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         let at = o.clock.at(k);
         at >= now && at < now + u64::from(accord_world::STEP)
     };
-    match o.phase {
-        Phase::Walk => {
+    match o.act {
+        Act::Opening(Opening::Walk) => {
             let m = o.mouth();
             let dz = m[2] - o.hum.body.z;
             if dz.abs() > 3.0 {
                 h.stick = [0.0, dz.signum() * 0.55];
             }
         }
-        Phase::AskCall if (now - o.since) > RATE as u64 => h.call = true,
-        Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
-        Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = beat_near(o),
-        Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.voice.humming => {
+        Act::Opening(Opening::AskCall) if (now - o.since) > RATE as u64 => h.call = true,
+        Act::Opening(Opening::Bar) => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
+        Act::Opening(Opening::AskHum) if (now - o.since) > RATE as u64 / 2 => {
+            h.hum_down = beat_near(o)
+        }
+        Act::Opening(Opening::Inside)
+            if (now - o.since) as f32 / RATE as f32 > 1.0 && o.voice.humming =>
+        {
             h.hum_up = true
         }
-        Phase::Garden if o.under.second => {
+        Act::Free(Here::Above) if o.under.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
             let p = o.pool();
             let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
@@ -53,10 +57,10 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
                 h.stick = steer(o, p, -0.5);
             }
         }
-        Phase::Garden if !o.spigot.flowing && landmark_one(o, now).is_some() => {
+        Act::Free(Here::Above) if !o.spigot.flowing && landmark_one(o, now).is_some() => {
             h = landmark_one(o, now).unwrap_or_default();
         }
-        Phase::Garden => {
+        Act::Free(Here::Above) => {
             // by the spigot again once the landmark is won: it lights when the water is in, and
             // there the third is found; then follow the water
             let s = &o.spigot;
@@ -79,7 +83,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
                 }
             }
         }
-        Phase::Cave => {
+        Act::Free(Here::Below) => {
             // walk to the first pool and watch yesterday in it, hum the third, call, then go back up
             let since = now.saturating_sub(o.under.since) as f32 / RATE as f32;
             let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
@@ -216,6 +220,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Ending;
     use crate::testing::play;
 
     #[test]
@@ -230,27 +235,27 @@ mod tests {
             let h = pending.then(hands(&o, now, step));
             o.step(&h, now, &mut out);
             pending = h.held();
-            if seen.last() != Some(&o.phase) {
-                seen.push(o.phase);
+            if seen.last() != Some(&o.act) {
+                seen.push(o.act);
             }
-            if o.under.second && o.under.since > 0 && o.phase == Phase::Garden {
+            if o.under.second && o.under.since > 0 && o.act == Act::Free(Here::Above) {
                 break;
             }
         }
         for p in [
-            Phase::Inside,
-            Phase::Garden,
-            Phase::Lie,
-            Phase::Song,
-            Phase::Cave,
-            Phase::Ascend,
+            Act::Opening(Opening::Inside),
+            Act::Free(Here::Above),
+            Act::Ending(Ending::Lie),
+            Act::Ending(Ending::Song),
+            Act::Free(Here::Below),
+            Act::Up,
         ] {
             assert!(seen.contains(&p), "never reached {p:?}: {seen:?}");
         }
         assert!(o.spigot.flowing, "the third was found");
         assert_eq!(
-            o.phase,
-            Phase::Garden,
+            o.act,
+            Act::Free(Here::Above),
             "and back up from the cave: {seen:?}"
         );
     }

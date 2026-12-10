@@ -9,7 +9,7 @@ use accord_world::solid::{self, Solid};
 use accord_world::steer::Steer;
 use accord_world::terrain::Support;
 
-use crate::{Hands, Phase, Play, Sound, Source};
+use crate::{Act, Hands, Here, Play, Sound, Source};
 
 /// Hum: his moves and what his body did this step, his figure and how he stands now, the left
 /// stick's frame, his body, and the eye on him.
@@ -54,7 +54,7 @@ impl Play {
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let feel = self.harmony.feel();
-        let garden = self.phase == Phase::Garden;
+        let garden = self.act == Act::Free(Here::Above);
         let down = self.combat.down(now);
         let motion = Motion {
             stick: if down { [0.0; 2] } else { hands.stick },
@@ -218,7 +218,7 @@ impl Play {
     /// where his shadow ring lies.
     #[must_use]
     pub fn footing(&self) -> f32 {
-        if self.phase == Phase::Garden {
+        if self.act == Act::Free(Here::Above) {
             self.terrain
                 .support(
                     self.hum.body.x,
@@ -235,8 +235,8 @@ impl Play {
     /// The solids where Hum is: the spigot once the page has stood, the pillars under the Garden.
     #[must_use]
     pub fn solids(&self) -> Vec<Solid> {
-        match self.phase {
-            Phase::Cave => self
+        match self.act {
+            Act::Free(Here::Below) => self
                 .cave
                 .pillars
                 .iter()
@@ -248,7 +248,7 @@ impl Play {
                     y1: self.cave.pillar_height,
                 })
                 .collect(),
-            Phase::Garden if self.scene.stand >= 0.99 => {
+            Act::Free(Here::Above) if self.scene.stand >= 0.99 => {
                 let f = self.foot();
                 let tall = self.n.page.tall;
                 vec![
@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn under_the_garden_a_pillar_stops_hum_and_the_eye() {
         let mut o = play();
-        o.phase = Phase::Cave;
+        o.act = Act::Free(Here::Below);
         o.scene.stand = 1.0;
         o.hum.follow.look = [0.0, 0.0];
         let p = o.cave.pillars[0];
@@ -343,7 +343,7 @@ mod tests {
     #[test]
     fn hum_rides_a_lift_up_on_f_and_the_eye_keeps_out_of_the_terrace() {
         let mut o = play();
-        o.phase = Phase::Garden;
+        o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         // on the second disc, a lift on F
         let lift = o

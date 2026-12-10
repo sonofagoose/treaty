@@ -3,7 +3,7 @@
 use sonido_theory::{Degree, Key};
 
 use crate::spigot::Lights;
-use crate::{Hands, Phase, Play, Sound, samples, secs};
+use crate::{Act, Ending, Hands, Here, Play, Sound, samples, secs};
 
 impl Play {
     /// A step in the Garden: the chords, the wheel, dusk, the spigot, Drip, Hum's legs.
@@ -140,7 +140,7 @@ impl Play {
 
     /// Whether these hands take Hum down the well: standing in it, going under home.
     fn goes_down(&self, hands: &Hands) -> bool {
-        self.phase == Phase::Garden
+        self.act == Act::Free(Here::Above)
             && self.in_well()
             && hands.under
             && self.harmony.cell == sonido_theory::Cell::minor(0)
@@ -148,7 +148,7 @@ impl Play {
 
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
     pub fn wheel_open(&self, now: u64) -> bool {
-        self.phase == Phase::Garden
+        self.act == Act::Free(Here::Above)
             && self
                 .chords
                 .wheel_since
@@ -157,8 +157,8 @@ impl Play {
 
     /// The Garden's beats: down the well, or lying down in the water.
     pub(crate) fn garden_beats(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        match self.phase {
-            Phase::Garden if self.goes_down(hands) => {
+        match self.act {
+            Act::Free(Here::Above) if self.goes_down(hands) => {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
                 self.under.from = [self.hum.body.x, self.hum.body.z];
@@ -180,9 +180,9 @@ impl Play {
                     }
                 }
                 out.push(Sound::Room { which: 3 });
-                self.go(Phase::Descend, now);
+                self.go(Act::Down, now);
             }
-            Phase::Garden if self.spigot.flowing && !self.under.second => {
+            Act::Free(Here::Above) if self.spigot.flowing && !self.under.second => {
                 // the water reached the pool: lying down in it
                 let p = self.pool();
                 let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
@@ -196,7 +196,7 @@ impl Play {
                     }
                     self.dusk.river_from = [self.hum.body.x, self.hum.body.z];
                     self.done.lay = true;
-                    self.go(Phase::Lie, now);
+                    self.go(Act::Ending(Ending::Lie), now);
                 }
             }
             _ => {}

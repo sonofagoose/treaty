@@ -54,12 +54,12 @@ pub use cave::{Under, Yesterday};
 pub use chords::Chords;
 pub use done::Done;
 pub use drip::Drip;
-pub use evening::Dusk;
+pub use evening::{Dusk, Ending};
 pub use fight::Fight;
 pub use hands::Hands;
 pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
-pub use opening::Scene;
+pub use opening::{Opening, Scene};
 pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
 
@@ -74,44 +74,47 @@ use sonido_theory::Note;
 
 use crate::spigot::Spigot;
 
-/// Where the opening stands.
+/// Where the story stands: in one of its scenes, or with Hum free in a place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Phase {
-    Dark,
-    Wake,
-    Walk,
-    Hang,
-    Close,
-    Hello,
-    Who,
-    AskCall,
-    Called,
-    What,
-    Bar,
-    AskHum,
-    Humming,
-    Inside,
-    Rise,
-    Garden,
-    /// Hum lies down in the running water.
-    Lie,
-    /// The river carries him to the island, as night falls.
-    River,
-    /// He comes to rest on the island.
-    Island,
-    /// The day comes back as eight bars.
-    Song,
-    /// Night, after the song.
-    Night,
+pub enum Act {
+    /// The opening, from the dark to the page standing.
+    Opening(Opening),
+    /// Hum free in a place: every hand of his is his own.
+    Free(Here),
+    /// The evening's end, from lying down in the water to the night.
+    Ending(Ending),
     /// The night lifting; then the second evening, which is the Garden again, the water running
     /// down the well in the pool.
     Dawn,
     /// Going down the well with the water.
-    Descend,
-    /// Under the Garden: the ground is A and E, and Hum is the third.
-    Cave,
+    Down,
     /// Back up the well.
-    Ascend,
+    Up,
+}
+
+/// Which place Hum is free in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Here {
+    /// The Garden.
+    Above,
+    /// Under the Garden: the ground is A and E, and Hum is the third.
+    Below,
+}
+
+impl Act {
+    /// Its name, for the log: one word, as the log has always had it.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Act::Opening(o) => o.name(),
+            Act::Free(Here::Above) => "Garden",
+            Act::Free(Here::Below) => "Cave",
+            Act::Ending(e) => e.name(),
+            Act::Dawn => "Dawn",
+            Act::Down => "Descend",
+            Act::Up => "Ascend",
+        }
+    }
 }
 
 /// A drop: born at the spout's mouth one beat before it lands.
@@ -127,8 +130,8 @@ pub struct Play {
     pub n: Numbers,
     /// Hum: his body, his moves, his figure, and the eye on him.
     pub hum: Hum,
-    pub phase: Phase,
-    /// The sample the phase began on.
+    pub act: Act,
+    /// The sample the act, or its moment, began on.
     pub since: u64,
     /// The beat: Drip's, the only one there is.
     pub clock: Clock,
@@ -182,17 +185,17 @@ use accord_world::ease;
 impl Play {
     /// The note a call strikes: the chord's root in the Garden, the day's note before it.
     pub fn call_root(&self) -> Note {
-        if matches!(self.phase, Phase::Garden) {
+        if matches!(self.act, Act::Free(Here::Above)) {
             self.harmony.chord().root
         } else {
             self.chords.day
         }
     }
 
-    fn go(&mut self, phase: Phase, now: u64) {
-        self.phase = phase;
+    fn go(&mut self, phase: Act, now: u64) {
+        self.act = phase;
         self.since = now;
-        if phase == Phase::Close {
+        if phase == Act::Opening(Opening::Close) {
             self.scene.close_from = [self.hum.body.x, self.hum.body.z];
         }
         let say = |s: &str| {
@@ -203,11 +206,11 @@ impl Play {
             }
         };
         match phase {
-            Phase::Hello => self.scene.caption = say(&self.n.captions.hello),
-            Phase::Who => self.scene.caption = say(&self.n.captions.who),
-            Phase::What => self.scene.caption = say(&self.n.captions.what),
+            Act::Opening(Opening::Hello) => self.scene.caption = say(&self.n.captions.hello),
+            Act::Opening(Opening::Who) => self.scene.caption = say(&self.n.captions.who),
+            Act::Opening(Opening::What) => self.scene.caption = say(&self.n.captions.what),
 
-            Phase::Garden => self.scene.caption = say(&self.n.captions.help),
+            Act::Free(Here::Above) => self.scene.caption = say(&self.n.captions.help),
             _ => {}
         }
     }
@@ -254,26 +257,31 @@ impl Play {
         // the hands: a call rings whenever Hum is awake; a hum is his own
         self.take_hands(hands, now, out);
         // the body: free on the page and in the Garden, held while Drip speaks
-        if self.phase == Phase::Walk {
+        if self.act == Act::Opening(Opening::Walk) {
             self.hum
                 .body
                 .step(&self.hum.moves.run, hands.stick, hands.sprint, 0.0);
         }
-        if matches!(self.phase, Phase::Rise | Phase::Garden) {
+        if matches!(
+            self.act,
+            Act::Opening(Opening::Rise) | Act::Free(Here::Above)
+        ) {
             self.harmony.react();
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view
-        if matches!(self.phase, Phase::Garden | Phase::Cave) && !self.wheel_open(now) {
+        if matches!(self.act, Act::Free(Here::Above) | Act::Free(Here::Below))
+            && !self.wheel_open(now)
+        {
             self.follow(hands);
         } else {
             self.hum.follow.let_go();
         }
-        if self.phase == Phase::Cave {
+        if self.act == Act::Free(Here::Below) {
             self.cave_walk(hands, now, out);
         }
         self.well(t);
-        if self.phase == Phase::Garden {
+        if self.act == Act::Free(Here::Above) {
             self.garden_step(hands, now, out);
         }
         self.drops(now, out);
@@ -287,12 +295,14 @@ impl Play {
         // the beats of the scene, timed from the phase as it is now: a press above may have begun a
         // new one this very step
         let t = secs(now.saturating_sub(self.since));
-        match self.phase {
-            Phase::Garden => self.garden_beats(hands, now, out),
-            Phase::Lie | Phase::River | Phase::Island | Phase::Song | Phase::Night => {
-                self.evening_beats(t, now, out)
-            }
-            Phase::Dawn | Phase::Descend | Phase::Cave | Phase::Ascend => {
+        match self.act {
+            Act::Free(Here::Above) => self.garden_beats(hands, now, out),
+            Act::Ending(Ending::Lie)
+            | Act::Ending(Ending::River)
+            | Act::Ending(Ending::Island)
+            | Act::Ending(Ending::Song)
+            | Act::Ending(Ending::Night) => self.evening_beats(t, now, out),
+            Act::Dawn | Act::Down | Act::Free(Here::Below) | Act::Up => {
                 self.cave_beats(t, hands, now, out)
             }
             _ => self.opening_beats(t, now, out),
@@ -313,7 +323,7 @@ impl Play {
     /// ground; under the Garden the cave's first ground note, so that what is sung over it stands
     /// as far below as the cave does.
     pub fn place_root(&self) -> Note {
-        if self.phase != Phase::Cave {
+        if self.act != Act::Free(Here::Below) {
             return self.chords.day;
         }
         let Some(n) = self.cave_note(0) else {
@@ -339,9 +349,9 @@ impl Play {
 
     /// How awake Hum's light is, 0 to 1.
     pub fn awake(&self, now: u64) -> f32 {
-        match self.phase {
-            Phase::Dark => 0.0,
-            Phase::Wake => ease(secs(now - self.since) / self.n.time.wake.max(0.1)),
+        match self.act {
+            Act::Opening(Opening::Dark) => 0.0,
+            Act::Opening(Opening::Wake) => ease(secs(now - self.since) / self.n.time.wake.max(0.1)),
             _ => 1.0,
         }
     }

@@ -3,7 +3,51 @@
 
 use accord_world::pulse::Clock;
 
-use crate::{Drop, Phase, Play, RATE, Sound, ease, samples};
+use crate::{Act, Drop, Here, Play, RATE, Sound, ease, samples};
+
+/// Where the opening stands, in the order it is told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Opening {
+    Dark,
+    Wake,
+    Walk,
+    Hang,
+    Close,
+    Hello,
+    Who,
+    AskCall,
+    Called,
+    What,
+    Bar,
+    AskHum,
+    Humming,
+    Inside,
+    Rise,
+}
+
+impl Opening {
+    /// Its name, for the log.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Opening::Dark => "Dark",
+            Opening::Wake => "Wake",
+            Opening::Walk => "Walk",
+            Opening::Hang => "Hang",
+            Opening::Close => "Close",
+            Opening::Hello => "Hello",
+            Opening::Who => "Who",
+            Opening::AskCall => "AskCall",
+            Opening::Called => "Called",
+            Opening::What => "What",
+            Opening::Bar => "Bar",
+            Opening::AskHum => "AskHum",
+            Opening::Humming => "Humming",
+            Opening::Inside => "Inside",
+            Opening::Rise => "Rise",
+        }
+    }
+}
 
 /// The opening's scene, as it is now.
 #[derive(Clone, Debug, Default)]
@@ -26,7 +70,7 @@ pub struct Scene {
 impl Play {
     /// The drops: one to a beat, from the mouth, landing on the beat, until Drip hangs at the lip.
     pub(crate) fn drops(&mut self, now: u64, out: &mut Vec<Sound>) {
-        if matches!(self.phase, Phase::Walk) {
+        if matches!(self.act, Act::Opening(Opening::Walk)) {
             while self.clock.at(self.scene.next_drop) <= now + self.clock.beat() {
                 let lands = self.clock.at(self.scene.next_drop);
                 let one = self.scene.next_drop.is_multiple_of(4);
@@ -45,7 +89,7 @@ impl Play {
     /// As the frame closes on Drip, Hum walks the last steps to stand before him, facing him.
     pub(crate) fn close_in(&mut self, t: f32) {
         let tm = self.n.time;
-        if self.phase == Phase::Close {
+        if self.act == Act::Opening(Opening::Close) {
             let k = ease(t / tm.close.max(0.1));
             let m = self.mouth();
             let mark = [m[0], m[2] + self.n.page.before_drip];
@@ -61,14 +105,16 @@ impl Play {
     /// The opening's beats, from the dark to the page standing.
     pub(crate) fn opening_beats(&mut self, t: f32, now: u64, out: &mut Vec<Sound>) {
         let tm = self.n.time;
-        match self.phase {
-            Phase::Dark if t >= tm.dark => self.go(Phase::Wake, now),
-            Phase::Wake if t >= tm.wake => {
+        match self.act {
+            Act::Opening(Opening::Dark) if t >= tm.dark => {
+                self.go(Act::Opening(Opening::Wake), now)
+            }
+            Act::Opening(Opening::Wake) if t >= tm.wake => {
                 self.clock = Clock::new(self.clock.bpm(), now + samples(tm.first_drop));
                 self.scene.next_drop = 0;
-                self.go(Phase::Walk, now);
+                self.go(Act::Opening(Opening::Walk), now);
             }
-            Phase::Walk => {
+            Act::Opening(Opening::Walk) => {
                 let m = self.mouth();
                 let (dx, dz) = (self.hum.body.x - m[0], self.hum.body.z - m[2]);
                 if (dx * dx + dz * dz).sqrt() < self.n.page.stop_within
@@ -76,27 +122,41 @@ impl Play {
                     && now > self.clock.at(0)
                 {
                     self.done.walked = true;
-                    self.go(Phase::Hang, now);
+                    self.go(Act::Opening(Opening::Hang), now);
                 }
             }
-            Phase::Hang if t >= tm.hang => self.go(Phase::Close, now),
-            Phase::Close if t >= tm.close => self.go(Phase::Hello, now),
-            Phase::Hello if self.scene.caption.is_none() || t >= self.n.captions.seconds => {
-                self.go(Phase::Who, now)
+            Act::Opening(Opening::Hang) if t >= tm.hang => {
+                self.go(Act::Opening(Opening::Close), now)
             }
-            Phase::Who if self.scene.caption.is_none() || t >= self.n.captions.seconds => {
-                self.go(Phase::AskCall, now)
+            Act::Opening(Opening::Close) if t >= tm.close => {
+                self.go(Act::Opening(Opening::Hello), now)
             }
-            Phase::Called if t >= tm.called => self.go(Phase::What, now),
-            Phase::What if self.scene.caption.is_none() || t >= self.n.captions.seconds => {
+            Act::Opening(Opening::Hello)
+                if self.scene.caption.is_none() || t >= self.n.captions.seconds =>
+            {
+                self.go(Act::Opening(Opening::Who), now)
+            }
+            Act::Opening(Opening::Who)
+                if self.scene.caption.is_none() || t >= self.n.captions.seconds =>
+            {
+                self.go(Act::Opening(Opening::AskCall), now)
+            }
+            Act::Opening(Opening::Called) if t >= tm.called => {
+                self.go(Act::Opening(Opening::What), now)
+            }
+            Act::Opening(Opening::What)
+                if self.scene.caption.is_none() || t >= self.n.captions.seconds =>
+            {
                 self.scene.count = 0;
                 self.scene.last_beat = None;
-                self.go(Phase::Bar, now);
+                self.go(Act::Opening(Opening::Bar), now);
             }
-            Phase::Bar if self.scene.count >= tm.bar => self.go(Phase::AskHum, now),
+            Act::Opening(Opening::Bar) if self.scene.count >= tm.bar => {
+                self.go(Act::Opening(Opening::AskHum), now)
+            }
             // a bar hummed together lands on its own, on the beat after it: the home chord blooms
             // held through a bar off his beat, Drip comes to him on the beat after it
-            Phase::Humming
+            Act::Opening(Opening::Humming)
                 if self
                     .voice
                     .bar_from
@@ -107,7 +167,7 @@ impl Play {
                 self.join(k, on, now, out);
             }
             // the harmony first, a breath of it; then "Oh, you're in."; then the page stands
-            Phase::Inside
+            Act::Opening(Opening::Inside)
                 if t >= tm.together
                     && self.scene.caption.is_none()
                     && t < tm.together + tm.inside
@@ -118,19 +178,19 @@ impl Play {
                     self.scene.caption = Some((self.n.captions.inside.clone(), now));
                 }
             }
-            Phase::Inside if t >= tm.together + tm.inside => {
+            Act::Opening(Opening::Inside) if t >= tm.together + tm.inside => {
                 out.push(Sound::Room { which: 1 });
                 self.drip.fall = Some(now + samples(tm.stand * 0.5));
-                self.go(Phase::Rise, now);
+                self.go(Act::Opening(Opening::Rise), now);
             }
-            Phase::Rise => {
+            Act::Opening(Opening::Rise) => {
                 self.scene.stand = ease(t / tm.stand.max(0.1));
                 if t >= tm.stand {
                     self.scene.stand = 1.0;
                     if self.drip.singing {
                         self.drip_lets_go(now, out);
                     }
-                    self.go(Phase::Garden, now);
+                    self.go(Act::Free(Here::Above), now);
                 }
             }
             _ => {}
@@ -153,7 +213,7 @@ mod tests {
             o.step(&h, *now, out);
             *now += 800;
         };
-        while o.phase != Phase::Walk {
+        while o.act != Act::Opening(Opening::Walk) {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
         // walk up the page to the spigot and stop
@@ -174,20 +234,20 @@ mod tests {
                 &mut out,
                 &mut now,
             );
-            if o.phase != Phase::Walk {
+            if o.act != Act::Opening(Opening::Walk) {
                 break;
             }
         }
         assert_eq!(
-            o.phase,
-            Phase::Hang,
+            o.act,
+            Act::Opening(Opening::Hang),
             "the drops stop when Hum stops by the pipe"
         );
         assert!(
             out.iter().any(|s| matches!(s, Sound::Drop { .. })),
             "drops fell"
         );
-        while o.phase != Phase::AskCall {
+        while o.act != Act::Opening(Opening::AskCall) {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
         step(
@@ -199,8 +259,8 @@ mod tests {
             &mut out,
             &mut now,
         );
-        assert_eq!(o.phase, Phase::Called);
-        while o.phase != Phase::Bar {
+        assert_eq!(o.act, Act::Opening(Opening::Called));
+        while o.act != Act::Opening(Opening::Bar) {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
         // four calls on four beats in a row
@@ -223,7 +283,11 @@ mod tests {
                 &mut now,
             );
         }
-        assert_eq!(o.phase, Phase::AskHum, "a bar of calls earns the hum");
+        assert_eq!(
+            o.act,
+            Act::Opening(Opening::AskHum),
+            "a bar of calls earns the hum"
+        );
         // half a beat off his beat: Hum hums alone, and letting go, Drip asks again
         let (k, _) = o.clock.nearest(now);
         let off = o.clock.at(k + 1) + o.clock.beat() / 2;
@@ -239,7 +303,11 @@ mod tests {
             &mut out,
             &mut now,
         );
-        assert_eq!(o.phase, Phase::Humming, "off the beat, Hum hums alone");
+        assert_eq!(
+            o.act,
+            Act::Opening(Opening::Humming),
+            "off the beat, Hum hums alone"
+        );
         assert!(!o.drip.singing);
         step(
             &mut o,
@@ -250,7 +318,7 @@ mod tests {
             &mut out,
             &mut now,
         );
-        assert_eq!(o.phase, Phase::AskHum);
+        assert_eq!(o.act, Act::Opening(Opening::AskHum));
         // in on his beat
         let (k, _) = o.clock.nearest(now);
         let mut on = o.clock.at(k + 1);
@@ -270,7 +338,11 @@ mod tests {
             &mut now,
         );
         // it came in on his beat: Drip sings with him at once, and they are in
-        assert_eq!(o.phase, Phase::Inside, "in on Drip's beat, they are in");
+        assert_eq!(
+            o.act,
+            Act::Opening(Opening::Inside),
+            "in on Drip's beat, they are in"
+        );
         assert!(o.drip.singing);
         assert!(
             out.iter()
@@ -287,7 +359,7 @@ mod tests {
             &mut now,
         );
         assert!(o.drip.singing, "Drip sings them in");
-        while o.phase != Phase::Garden {
+        while o.act != Act::Free(Here::Above) {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
         assert!(

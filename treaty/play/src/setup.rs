@@ -23,7 +23,7 @@ impl Play {
         let mut play = Play {
             n,
             hum: Hum::new(moves, figure),
-            phase: Phase::Dark,
+            act: Act::Opening(Opening::Dark),
             since: now,
             clock: Clock::new(pulse.default_bpm, now),
             pulse,
@@ -64,7 +64,7 @@ impl Play {
         self.done.sung_in = true;
         self.scene.said_inside = true;
         self.drip.fall = Some(now);
-        self.phase = Phase::Garden;
+        self.act = Act::Free(Here::Above);
         self.since = now;
         self.begun_late = true;
     }

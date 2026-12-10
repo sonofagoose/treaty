@@ -299,12 +299,12 @@ mod tests {
     use sonido_theory::Cell;
 
     use crate::testing::play;
-    use crate::{Hands, Phase, Play, Sound};
+    use crate::{Act, Hands, Here, Play, Sound};
 
     /// The play in the Garden, the page stood, Hum on the terrace a few metres off the nipper.
     fn on_the_terrace() -> Play {
         let mut o = play();
-        o.phase = Phase::Garden;
+        o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         let home = o.combat.creatures[0].home;

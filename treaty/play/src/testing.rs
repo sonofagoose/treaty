@@ -11,7 +11,7 @@ pub fn play() -> Play {
 /// The play in the Garden with the page stood, the drops' beat at 0, Hum by the spigot's foot.
 pub fn in_the_garden() -> Play {
     let mut o = play();
-    o.phase = Phase::Garden;
+    o.act = Act::Free(Here::Above);
     o.scene.stand = 1.0;
     o.clock = Clock::new(o.clock.bpm(), 0);
     let f = o.foot();

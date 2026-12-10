@@ -3,7 +3,7 @@
 
 use sonido_theory::{Key, Note, Role, Voicing};
 
-use crate::{Phase, Play, Sound, secs};
+use crate::{Act, Here, Opening, Play, Sound, secs};
 
 /// Drip, as he is now: singing with Hum, ticking, falling to his head.
 #[derive(Clone, Copy, Debug, Default)]
@@ -43,14 +43,15 @@ impl Play {
     /// count a danger in, and while he sings with Hum. Everywhere else he sleeps.
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
-        self.phase == Phase::Garden && (self.drip.singing || self.combat.engaged(self.hum_at()))
+        self.act == Act::Free(Here::Above)
+            && (self.drip.singing || self.combat.engaged(self.hum_at()))
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
     /// spigot once it is lit; the pool once the water runs to it. None before, and none after.
     #[must_use]
     pub fn beckons(&self) -> Option<[f32; 3]> {
-        if self.phase != Phase::Garden || self.under.second {
+        if self.act != Act::Free(Here::Above) || self.under.second {
             return None;
         }
         if self.spigot.flowing {
@@ -131,17 +132,17 @@ impl Play {
     pub(crate) fn theme(&mut self, now: u64, out: &mut Vec<Sound>) {
         // Drip's theme, from the moment the frame closes on him until he rides on Hum's head
         if matches!(
-            self.phase,
-            Phase::Close
-                | Phase::Hello
-                | Phase::Who
-                | Phase::AskCall
-                | Phase::Called
-                | Phase::What
-                | Phase::Bar
-                | Phase::AskHum
-                | Phase::Humming
-                | Phase::Inside
+            self.act,
+            Act::Opening(Opening::Close)
+                | Act::Opening(Opening::Hello)
+                | Act::Opening(Opening::Who)
+                | Act::Opening(Opening::AskCall)
+                | Act::Opening(Opening::Called)
+                | Act::Opening(Opening::What)
+                | Act::Opening(Opening::Bar)
+                | Act::Opening(Opening::AskHum)
+                | Act::Opening(Opening::Humming)
+                | Act::Opening(Opening::Inside)
         ) {
             if self.drip.next_theme == 0 {
                 self.drip.next_theme = self.clock.next(now);
@@ -161,7 +162,12 @@ impl Play {
     /// beat from the moment Drip comes in with him.
     #[must_use]
     pub fn hum_through(&self, now: u64) -> f32 {
-        if !self.drip.singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
+        if !self.drip.singing
+            && !matches!(
+                self.act,
+                Act::Opening(Opening::Inside) | Act::Opening(Opening::Rise)
+            )
+        {
             return 0.0;
         }
         (now.saturating_sub(self.drip.joined_at) as f32 / (self.clock.beat() as f32 * 0.5).max(1.0))
@@ -188,7 +194,10 @@ impl Play {
 
     /// Whether Drip is there to be seen: from the moment the drops stop.
     pub fn drip_shown(&self) -> bool {
-        !matches!(self.phase, Phase::Dark | Phase::Wake | Phase::Walk)
+        !matches!(
+            self.act,
+            Act::Opening(Opening::Dark) | Act::Opening(Opening::Wake) | Act::Opening(Opening::Walk)
+        )
     }
 }
 
@@ -203,7 +212,7 @@ mod tests {
     fn with_nothing_to_count_in_drip_sleeps_in_the_garden_whatever_the_chord() {
         let ticks = |cell: sonido_theory::Cell, metres_off: f32| {
             let mut o = play();
-            o.phase = Phase::Garden;
+            o.act = Act::Free(Here::Above);
             o.scene.stand = 1.0;
             o.clock = Clock::new(o.clock.bpm(), 0);
             let f = o.foot();
@@ -237,7 +246,7 @@ mod tests {
     #[test]
     fn drip_points_to_the_spigot_once_it_is_lit_and_then_to_the_pool() {
         let mut o = play();
-        o.phase = Phase::Garden;
+        o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         assert_eq!(o.beckons(), None, "nothing to show yet");
         o.spigot.lit_since = Some(0);

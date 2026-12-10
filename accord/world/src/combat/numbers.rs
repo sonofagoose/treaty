@@ -1,8 +1,8 @@
-//! The fight's numbers, read from `content/combat.toml`.
+//! The fight's numbers, read from `content/fight.toml`.
 
 use serde::Deserialize;
 
-use super::creature::{CreatureFile, Kind};
+use super::creature::Kind;
 use crate::body::Dodge;
 
 /// How strikes calm.
@@ -94,9 +94,14 @@ pub(super) struct File {
     pub(super) lasso: Lasso,
     pub(super) hit: Hits,
     pub(super) pocket: Pocket,
-    pub(super) kind: Vec<Kind>,
+}
+
+/// A place's creatures, each by its name.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PackFile {
     #[serde(default)]
-    pub(super) creature: Vec<CreatureFile>,
+    pub(super) creature: toml::Table,
 }
 
 /// The fight's numbers.

@@ -7,6 +7,8 @@ use sonido_theory::Cell;
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Kind {
+    /// Its name: its table's name in the file.
+    #[serde(default)]
     pub name: String,
     /// Beats from its wind-up's first tick to its landing.
     pub windup_beats: u64,

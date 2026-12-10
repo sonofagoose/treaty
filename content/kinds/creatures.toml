@@ -1,0 +1,18 @@
+# The kinds of creature (accord_world::combat::Kind), each a table by its name. A kind is data: what
+# differs between kinds (its wind-up, the beats it lands on, how it looks) is a number here, and a
+# new kind is written, not coded. The names are working names; every number is a bet for the bench.
+
+[nipper]                  # a small dart: one beat's wind-up, landing on 2 or 4
+windup_beats = 1
+lands_on = [2, 4]
+recover_beats = 1
+calm_max = 3.0
+aggro_range = 16.0
+aggro_height = 2.5        # and comes for him only this far above or below its home
+attack_range = 6.0
+walk_speed = 3.5
+lunge_speed = 18.0
+leash = 5.0
+hit_radius = 1.0
+size = 1.2                # it looks: its points this far from its middle,
+points = 3                # and this many of them (a dart)

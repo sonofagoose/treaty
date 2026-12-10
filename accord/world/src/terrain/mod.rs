@@ -7,7 +7,7 @@
 use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
 
-use crate::content::Content;
+use crate::content::{Content, rows};
 use crate::solid::{self, Solid};
 
 mod edges;
@@ -179,22 +179,6 @@ struct TerrainFile {
     voids: toml::Table,
     #[serde(default)]
     channel: toml::Table,
-}
-
-/// The rows of a table of named rows, in the order the file writes them.
-fn rows<T: serde::de::DeserializeOwned>(
-    file: &str,
-    what: &str,
-    table: toml::Table,
-) -> Result<Vec<(String, T)>, String> {
-    table
-        .into_iter()
-        .map(|(name, v)| {
-            v.try_into()
-                .map(|row| (name.clone(), row))
-                .map_err(|e| format!("{file}: {what} {name}: {e}"))
-        })
-        .collect()
 }
 
 /// A place's ground.

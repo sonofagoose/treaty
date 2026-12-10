@@ -2,7 +2,7 @@ use super::*;
 
 fn combat() -> Combat {
     let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-    Combat::from_content(&Content::load(dir).unwrap()).unwrap()
+    Combat::from_content(&Content::load(dir).unwrap(), "places/garden/creatures.toml").unwrap()
 }
 
 /// Hum a few metres off the nipper, on its level.

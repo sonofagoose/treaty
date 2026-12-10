@@ -1,0 +1,64 @@
+# The Garden's things (accord_world::harmony), each a table by its name. The things' notes are in
+# fifths up from home; the layout is Claude's, and Morgan is "not tied to any particular layout so
+# far". The names are working names. Distances in metres; up the page was -z.
+
+[thing.aster-1]
+kind = "aster"
+at = [-14.0, -24.0]
+tall = 34.0
+head = 5.0
+fifths = 1
+[thing.aster-2]
+kind = "aster"
+at = [12.0, -30.0]
+tall = 42.0
+head = 6.0
+fifths = 0
+[thing.aster-3]
+kind = "aster"
+at = [-26.0, -6.0]
+tall = 28.0
+head = 4.0
+fifths = 11
+[thing.aster-4]
+kind = "aster"
+at = [22.0, -8.0]
+tall = 31.0
+head = 4.5
+fifths = 2
+[thing.aster-5]
+kind = "aster"
+at = [-6.0, -40.0]
+tall = 46.0
+head = 7.0
+fifths = 0
+[thing.aster-6]
+kind = "aster"
+at = [30.0, -26.0]
+tall = 24.0
+head = 3.5
+fifths = 1
+[thing.aster-7]
+kind = "aster"
+at = [-38.0, -33.0]
+tall = 38.0
+head = 5.5
+fifths = 11
+[thing.aster-8]
+kind = "aster"
+at = [6.0, -14.0]
+tall = 18.0
+head = 3.0
+fifths = 1
+[thing.aster-9]
+kind = "aster"
+at = [-10.0, 8.0]
+tall = 22.0
+head = 3.5
+fifths = 0
+[thing.aster-10]
+kind = "aster"
+at = [16.0, 10.0]
+tall = 20.0
+head = 3.0
+fifths = 11

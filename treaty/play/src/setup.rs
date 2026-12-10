@@ -10,14 +10,16 @@ impl Play {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
         let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
-        let harmony = Harmony::from_content(c).map_err(|e| format!("the Garden: {e}"))?;
+        let harmony = Harmony::from_content(c, "places/garden/things.toml")
+            .map_err(|e| format!("the Garden: {e}"))?;
         let spigot =
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
         let terrain = Terrain::from_content(c, "places/garden/terrain.toml")
             .map_err(|e| format!("the terrain: {e}"))?;
-        let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
+        let combat = Combat::from_content(c, "places/garden/creatures.toml")
+            .map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;
         let late = n.time.begin_in_garden;

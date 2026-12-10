@@ -1,0 +1,12 @@
+# What each chord makes of Hum's body (accord_world::harmony::Faces): Gameguy's six bodies. Every
+# number is for the bench.
+
+[faces]                   # Gameguy's six bodies (game/src/world/harmony.zig, bodyScale)
+lift_pull = 0.55          # the lift: gravity this much, so a leap is long and light
+lean_speed = 1.3          # the lean: this much faster
+runs_speed = 1.12         # the cave that runs: faster, and sliding
+runs_slide = 0.45
+remembers_speed = 0.94    # the cave that remembers: small and close
+aches_speed = 1.06        # the cave that aches: it hits hard
+runs_pull = 0.85          # the cave that runs: its pull, so its jumps are lighter (was in the code)
+sound_speed = 60.0        # how fast a call travels, in metres a second: its ring of light too

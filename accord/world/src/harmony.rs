@@ -8,7 +8,7 @@ use serde::Deserialize;
 use sonido_theory::{Cell, Chord, Degree, Key, Note, Role, Voicing};
 
 use crate::body::Feel;
-use crate::content::Content;
+use crate::content::{Content, rows};
 use crate::event::Family;
 
 /// A kind: data made of the shared reactions.
@@ -52,12 +52,24 @@ struct ThingFile {
     fifths: i32,
 }
 
+/// A place's things, each by its name.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct GardenFile {
-    faces: Faces,
-    thing: Vec<ThingFile>,
+struct ThingsFile {
+    #[serde(default)]
+    thing: toml::Table,
 }
+
+/// What each chord makes of the body.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChordsFile {
+    faces: Faces,
+}
+
+/// The kinds of thing, and what each chord makes of the body.
+const KINDS: &str = "kinds/things.toml";
+const CHORDS: &str = "chords.toml";
 
 /// A thing struck, for the sound.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -129,6 +141,9 @@ fn family_of(n: u8) -> Family {
 
 /// The chord under Hum, whether the third is found, and the things that answer it.
 pub struct Harmony {
+    /// The file its things were read from, to be read again while the game runs; and their names.
+    file: String,
+    names: Vec<String>,
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
     pub things: Things,
@@ -139,22 +154,20 @@ pub struct Harmony {
 }
 
 impl Harmony {
-    pub fn from_content(c: &Content) -> Result<Harmony, String> {
-        let kinds_table: toml::Table = c.file("kinds.toml")?;
-        let mut kinds = Vec::new();
-        for (name, v) in kinds_table {
-            let k: Kind = v
-                .try_into()
-                .map_err(|e| format!("kinds.toml: {name}: {e}"))?;
-            kinds.push((name, k));
-        }
-        let f: GardenFile = c.file("garden.toml")?;
+    /// The chord under the body, with the things of the content file `file`.
+    pub fn from_content(c: &Content, file: &str) -> Result<Harmony, String> {
+        let kinds: Vec<(String, Kind)> = rows(KINDS, "kind", c.file(KINDS)?)?;
+        let chords: ChordsFile = c.file(CHORDS)?;
+        let placed: ThingsFile = c.file(file)?;
+        let placed: Vec<(String, ThingFile)> = rows(file, "thing", placed.thing)?;
         let mut t = Things::default();
-        for (i, th) in f.thing.iter().enumerate() {
+        let mut names = Vec::with_capacity(placed.len());
+        for (name, th) in &placed {
+            names.push(name.clone());
             let k = kinds
                 .iter()
                 .position(|(n, _)| *n == th.kind)
-                .ok_or_else(|| format!("garden.toml: thing {i}: no kind \"{}\"", th.kind))?;
+                .ok_or_else(|| format!("{file}: thing {name}: no kind \"{}\"", th.kind))?;
             t.kind.push(k);
             t.x.push(th.at[0]);
             t.z.push(th.at[1]);
@@ -167,8 +180,10 @@ impl Harmony {
             t.rang.push(0);
         }
         Ok(Harmony {
+            file: file.to_string(),
+            names,
             kinds,
-            faces: f.faces,
+            faces: chords.faces,
             things: t,
             cell: Cell::major(0),
             third: false,
@@ -177,11 +192,14 @@ impl Harmony {
 
     /// Takes new numbers, keeping what the things are doing.
     pub fn renew(&mut self, c: &Content) {
-        if let Ok(mut g) = Harmony::from_content(c) {
-            if g.things.len() == self.things.len() {
-                g.things.light = std::mem::take(&mut self.things.light);
-                g.things.rise = std::mem::take(&mut self.things.rise);
-                g.things.rang = std::mem::take(&mut self.things.rang);
+        if let Ok(mut g) = Harmony::from_content(c, &self.file) {
+            // each thing keeps what it was doing, by its name
+            for (i, name) in g.names.iter().enumerate() {
+                if let Some(o) = self.names.iter().position(|n| n == name) {
+                    g.things.light[i] = self.things.light[o];
+                    g.things.rise[i] = self.things.rise[o];
+                    g.things.rang[i] = self.things.rang[o];
+                }
             }
             g.cell = self.cell;
             g.third = self.third;
@@ -328,7 +346,7 @@ mod tests {
 
     fn harmony() -> Harmony {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-        Harmony::from_content(&Content::load(dir).unwrap()).unwrap()
+        Harmony::from_content(&Content::load(dir).unwrap(), "places/garden/things.toml").unwrap()
     }
 
     #[test]

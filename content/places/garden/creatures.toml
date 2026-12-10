@@ -1,0 +1,9 @@
+# The Garden's creatures (accord_world::combat), each a table by its name: its kind, its chord (as
+# fifths from C and the ring, 0 major and 1 minor), the landmark it belongs to, and its home. The
+# names are working names.
+
+[creature.terrace-nipper]  # Landmark 1, the High Terrace: one nipper in F
+kind = "nipper"
+cell = [11, 0]
+group = 0
+home = [-27.0, 12.0, -25.0]

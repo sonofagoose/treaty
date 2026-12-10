@@ -10,7 +10,8 @@
 //! ever lost.
 //!
 //! Decisions about a beat are made half a beat before it, as the beat's own tick is scheduled, so
-//! that whoever counts it in knows what is coming. Its numbers are `content/combat.toml`.
+//! that whoever counts it in knows what is coming. Its numbers are `content/fight.toml`, the kinds of
+//! creature `content/kinds/creatures.toml`, and a place's creatures a file of that place.
 
 mod clash;
 pub mod creature;
@@ -26,11 +27,16 @@ pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 
 use sonido_theory::{Cell, Key, Note};
 
-use crate::content::Content;
+use crate::content::{Content, rows};
 use crate::pulse::Clock;
+use creature::CreatureFile;
 use creature::cell_of;
 use motion::near;
-use numbers::File;
+use numbers::{File, PackFile};
+
+/// The fight's numbers, and the kinds of creature.
+const FIGHT: &str = "fight.toml";
+const KINDS: &str = "kinds/creatures.toml";
 
 /// What the world gives the fight in a step.
 #[derive(Clone, Copy, Debug)]
@@ -141,6 +147,8 @@ pub struct Threat {
 #[derive(Clone, Debug)]
 pub struct Combat {
     pub n: Numbers,
+    /// The file its creatures were read from, to be read again while the game runs.
+    pack: String,
     pub creatures: Vec<Creature>,
     /// The pocket's last sample, if it is open; and the beat it ends on.
     pub pocket: Option<(u64, u64)>,
@@ -160,15 +168,22 @@ pub struct Combat {
 }
 
 impl Combat {
-    pub fn from_content(c: &Content) -> Result<Combat, String> {
-        let f: File = c.file("combat.toml")?;
-        let mut creatures = Vec::with_capacity(f.creature.len());
-        for (i, cf) in f.creature.iter().enumerate() {
-            let kind = f
-                .kind
+    /// The fight, with the creatures of the content file `pack`.
+    pub fn from_content(c: &Content, pack: &str) -> Result<Combat, String> {
+        let f: File = c.file(FIGHT)?;
+        let mut kinds: Vec<Kind> = Vec::new();
+        for (name, mut k) in rows::<Kind>(KINDS, "kind", c.file(KINDS)?)? {
+            k.name = name;
+            kinds.push(k);
+        }
+        let placed: PackFile = c.file(pack)?;
+        let placed: Vec<(String, CreatureFile)> = rows(pack, "creature", placed.creature)?;
+        let mut creatures = Vec::with_capacity(placed.len());
+        for (name, cf) in &placed {
+            let kind = kinds
                 .iter()
                 .position(|k| k.name == cf.kind)
-                .ok_or_else(|| format!("combat.toml: creature {i} is of no kind: {}", cf.kind))?;
+                .ok_or_else(|| format!("{pack}: creature {name} is of no kind: {}", cf.kind))?;
             creatures.push(Creature {
                 kind,
                 cell: cell_of(cf.cell),
@@ -181,9 +196,9 @@ impl Combat {
                 flash: 0.0,
             });
         }
-        for k in &f.kind {
+        for k in &kinds {
             if k.lands_on.iter().any(|b| !(1..=4).contains(b)) || k.windup_beats == 0 {
-                return Err(format!("combat.toml: kind {} lands off the bar", k.name));
+                return Err(format!("{KINDS}: kind {} lands off the bar", k.name));
             }
         }
         Ok(Combat {
@@ -193,8 +208,9 @@ impl Combat {
                 lasso: f.lasso,
                 hit: f.hit,
                 pocket: f.pocket,
-                kinds: f.kind,
+                kinds,
             },
+            pack: pack.to_string(),
             creatures,
             pocket: None,
             composure: f.hit.composure,
@@ -210,7 +226,7 @@ impl Combat {
 
     /// New numbers while the game runs; the creatures where and as they are.
     pub fn renew(&mut self, c: &Content) {
-        if let Ok(n) = Combat::from_content(c) {
+        if let Ok(n) = Combat::from_content(c, &self.pack) {
             self.n = n.n;
         }
     }

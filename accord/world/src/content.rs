@@ -32,6 +32,24 @@ pub struct Number {
     pub boolean: bool,
 }
 
+/// The rows of a table of named rows (`[platform.terrace]`, `[nipper]`), in the order the file
+/// writes them. A row has a name and not a number, so that a value set by hand stays with its row
+/// when rows are added.
+pub fn rows<T: DeserializeOwned>(
+    file: &str,
+    what: &str,
+    table: Table,
+) -> Result<Vec<(String, T)>, String> {
+    table
+        .into_iter()
+        .map(|(name, v)| {
+            v.try_into()
+                .map(|row| (name.clone(), row))
+                .map_err(|e| format!("{file}: {what} {name}: {e}"))
+        })
+        .collect()
+}
+
 /// Every file of the content, read once, with the hand's values applied.
 #[derive(Clone, Debug)]
 pub struct Content {

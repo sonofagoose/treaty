@@ -74,7 +74,7 @@ impl Play {
         }
         // Drip sings with Hum only over home and the lean: turned anywhere else his G would rub
         // (under A minor, or F, the chord's A a whole tone above him)
-        if self.drip_singing
+        if self.drip.singing
             && !matches!(
                 Key::C.chord_degree(self.harmony.cell),
                 Some(Degree::Dominant | Degree::Tonic)
@@ -114,7 +114,7 @@ impl Play {
                         });
                         // the voices' fifth and the pipe's third ring a beat as a major chord,
                         // then Drip lets go: his part in the stroke is done
-                        if self.drip_singing {
+                        if self.drip.singing {
                             self.drip_lets_go(at + self.clock.beat(), out);
                         }
                     }
@@ -186,11 +186,11 @@ impl Play {
                 let p = self.pool();
                 let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
                 if (dx * dx + dz * dz).sqrt() < self.evening.pool_radius && self.hum.body.y <= 0.0 {
-                    if self.humming {
+                    if self.voice.humming {
                         out.push(Sound::Hum { at: now, on: false });
-                        self.humming = false;
+                        self.voice.humming = false;
                     }
-                    if self.drip_singing {
+                    if self.drip.singing {
                         self.drip_lets_go(now, out);
                     }
                     self.river_from = [self.hum.body.x, self.hum.body.z];

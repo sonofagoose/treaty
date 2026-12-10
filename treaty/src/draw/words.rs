@@ -61,7 +61,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     let (w, h) = d.size();
     let (w, h) = (w as f32, h as f32);
     let by_drip = if o.drip_shown() && o.stand < 0.01 {
-        d.project(o.lay(o.drip(now)))
+        d.project(o.lay(o.drip_at(now)))
     } else {
         None
     };

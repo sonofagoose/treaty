@@ -5,27 +5,45 @@ use sonido_theory::{Key, Note, Role, Voicing};
 
 use crate::{Phase, Play, Sound, secs};
 
+/// Drip, as he is now: singing with Hum, ticking, falling to his head.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Drip {
+    /// He is singing with Hum, and since when.
+    pub singing: bool,
+    pub(crate) joined_at: u64,
+    /// He is ticking the beat; the next beat he ticks; and when he last ticked.
+    pub awake: bool,
+    pub(crate) next: u64,
+    pub ticked: u64,
+    /// When he began to fall to Hum's head, if he has.
+    pub fall: Option<u64>,
+    /// His next tick wobbles, after a blow.
+    pub(crate) wobble: bool,
+    /// The next beat of his theme, in the opening.
+    pub(crate) next_theme: u64,
+}
+
 impl Play {
     /// Drip sings with Hum, a fifth above, from `at`, the beat `k` the one.
     pub(crate) fn drip_joins(&mut self, k: u64, at: u64, out: &mut Vec<Sound>) {
         out.push(Sound::Drip { at, on: true });
-        self.drip_singing = true;
-        self.joined_at = at;
+        self.drip.singing = true;
+        self.drip.joined_at = at;
         self.clock.set_one(k);
-        self.hum_bar_from = None;
+        self.voice.bar_from = None;
     }
 
     /// Drip stops singing at `at`.
     pub(crate) fn drip_lets_go(&mut self, at: u64, out: &mut Vec<Sound>) {
         out.push(Sound::Drip { at, on: false });
-        self.drip_singing = false;
+        self.drip.singing = false;
     }
 
     /// Whether Drip is awake to tick. He sleeps while things are simple: in the Garden he wakes to
     /// count a danger in, and while he sings with Hum. Everywhere else he sleeps.
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
-        self.phase == Phase::Garden && (self.drip_singing || self.combat.engaged(self.hum_at()))
+        self.phase == Phase::Garden && (self.drip.singing || self.combat.engaged(self.hum_at()))
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
@@ -77,35 +95,35 @@ impl Play {
     /// only metronome there is.
     pub(crate) fn tick_drip(&mut self, now: u64, out: &mut Vec<Sound>) {
         let awake = self.drip_wakes();
-        if awake && !self.drip_awake {
+        if awake && !self.drip.awake {
             // he wakes on the next beat
-            self.drip_next = self.clock.next(now);
+            self.drip.next = self.clock.next(now);
         }
-        self.drip_awake = awake;
+        self.drip.awake = awake;
         if !awake {
             return;
         }
         // a tick more than a beat gone (the world was waiting) is passed over, not sounded late
         loop {
-            let at = self.clock.at(self.drip_next);
+            let at = self.clock.at(self.drip.next);
             if at > now + self.clock.beat() / 2 {
                 break;
             }
             if at + self.clock.beat() >= now {
-                let one = self.clock.is_one(self.drip_next);
+                let one = self.clock.is_one(self.drip.next);
                 out.push(Sound::DripTick {
                     at,
                     one,
-                    pitch: self.count_note(self.drip_next),
-                    wobble: std::mem::take(&mut self.drip_wobble),
+                    pitch: self.count_note(self.drip.next),
+                    wobble: std::mem::take(&mut self.drip.wobble),
                 });
-                self.drip_ticked = at;
+                self.drip.ticked = at;
                 // while he ticks, the band plays the one with him
                 if one {
                     self.band_sounds(at, out);
                 }
             }
-            self.drip_next += 1;
+            self.drip.next += 1;
         }
     }
 
@@ -125,16 +143,16 @@ impl Play {
                 | Phase::Humming
                 | Phase::Inside
         ) {
-            if self.next_theme == 0 {
-                self.next_theme = self.clock.next(now);
+            if self.drip.next_theme == 0 {
+                self.drip.next_theme = self.clock.next(now);
             }
-            while self.clock.at(self.next_theme) <= now + self.clock.beat() / 2 {
-                let at = self.clock.at(self.next_theme);
+            while self.clock.at(self.drip.next_theme) <= now + self.clock.beat() / 2 {
+                let at = self.clock.at(self.drip.next_theme);
                 out.push(Sound::Theme {
                     at,
-                    one: self.clock.is_one(self.next_theme),
+                    one: self.clock.is_one(self.drip.next_theme),
                 });
-                self.next_theme += 1;
+                self.drip.next_theme += 1;
             }
         }
     }
@@ -143,18 +161,18 @@ impl Play {
     /// beat from the moment Drip comes in with him.
     #[must_use]
     pub fn hum_through(&self, now: u64) -> f32 {
-        if !self.drip_singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
+        if !self.drip.singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
             return 0.0;
         }
-        (now.saturating_sub(self.joined_at) as f32 / (self.clock.beat() as f32 * 0.5).max(1.0))
+        (now.saturating_sub(self.drip.joined_at) as f32 / (self.clock.beat() as f32 * 0.5).max(1.0))
             .clamp(0.0, 1.0)
     }
 
     /// Where Drip is: at the lip until the page stands, then falling to Hum's head, then riding it.
-    pub fn drip(&self, now: u64) -> [f32; 3] {
+    pub fn drip_at(&self, now: u64) -> [f32; 3] {
         let lip = self.mouth();
         let head = self.hum.pose.place([0.0, self.hum.figure.perch, 0.0]);
-        match self.drip_fall {
+        match self.drip.fall {
             Some(from) if now >= from => {
                 let t = (secs(now - from) / 0.6).clamp(0.0, 1.0);
                 let y = lip[1] + (head[1] - lip[1]) * t * t;

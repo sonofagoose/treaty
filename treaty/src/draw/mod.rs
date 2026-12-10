@@ -65,7 +65,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let island = o.island_at();
     // Drip, at the lip: pulsing with his theme while the bar is asked for
     if o.drip_shown() {
-        let mut p = o.drip(now);
+        let mut p = o.drip_at(now);
         // the beat after a blow he wobbles on Hum's head
         if o.hit_at > 0 && now >= o.hit_at && now < o.hit_at + o.clock.beat() {
             let t = (now - o.hit_at) as f32 / RATE as f32;
@@ -74,8 +74,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
             1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
         } else if o.phase == Phase::Garden {
-            if o.drip_awake && now >= o.drip_ticked {
-                1.0 + 0.5 * (-((now - o.drip_ticked) as f32 / RATE as f32) * 9.0).exp()
+            if o.drip.awake && now >= o.drip.ticked {
+                1.0 + 0.5 * (-((now - o.drip.ticked) as f32 / RATE as f32) * 9.0).exp()
             } else {
                 0.85 + 0.05 * ((now as f32 / RATE as f32) * 1.2).sin()
             }
@@ -150,7 +150,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 );
             }
         }
-        let asleep = o.phase == Phase::Garden && !o.drip_awake;
+        let asleep = o.phase == Phase::Garden && !o.drip.awake;
         let glow = if asleep {
             0.35
         } else {
@@ -239,7 +239,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     // them over half a beat from the moment Drip comes in
     let through = o.hum_through(now);
     if through > 0.0 && o.stand < 0.5 && o.drip_shown() {
-        let a = o.lay(o.drip(now));
+        let a = o.lay(o.drip_at(now));
         let c = [(a[0] + bx) * 0.5, 0.02, (a[2] + bz) * 0.5];
         let span = ((a[2] - bz).abs() * 0.3).max(0.6);
         let wide = 1.0;
@@ -273,7 +273,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     } else {
         colour_of(0)
     };
-    for &(at, p) in &o.rings {
+    for &(at, p) in &o.voice.rings {
         if now < at || now - at > span {
             continue;
         }

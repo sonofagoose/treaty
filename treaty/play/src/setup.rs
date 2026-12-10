@@ -30,24 +30,15 @@ impl Play {
             now,
             drops: Vec::new(),
             next_drop: 0,
-            next_theme: 0,
             stand: 0.0,
             count: 0,
             last_beat: None,
-            hum_since: 0,
-            hum_bar_from: None,
-            drip_singing: false,
-            joined_at: 0,
             said_inside: false,
             close_from: [0.0; 2],
-            humming: false,
+            voice: Singing::default(),
+            drip: Drip::default(),
             caption: None,
             prompt: None,
-            rings: Vec::new(),
-            drip_awake: false,
-            drip_next: 0,
-            drip_ticked: 0,
-            drip_fall: None,
             day,
             harmony,
             spigot,
@@ -70,7 +61,6 @@ impl Play {
             hit_at: 0,
             dodged: None,
             struck: None,
-            drip_wobble: false,
             told: Vec::new(),
             begun_late: false,
         };
@@ -92,7 +82,7 @@ impl Play {
         self.done.walked = true;
         self.done.sung_in = true;
         self.said_inside = true;
-        self.drip_fall = Some(now);
+        self.drip.fall = Some(now);
         self.phase = Phase::Garden;
         self.since = now;
         self.begun_late = true;

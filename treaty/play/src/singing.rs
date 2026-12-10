@@ -5,6 +5,17 @@ use sonido_theory::{Degree, Key};
 
 use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples, secs};
 
+/// Hum's call and hum, as they are now.
+#[derive(Clone, Debug, Default)]
+pub struct Singing {
+    /// He is humming.
+    pub humming: bool,
+    /// The first beat of the bar Hum and Drip are humming together.
+    pub(crate) bar_from: Option<u64>,
+    /// Calls, for their rings of light: when, and where Hum stood.
+    pub rings: Vec<(u64, [f32; 3])>,
+}
+
 impl Play {
     /// This step's presses: the call, then the hum's let-go and press in the order they came.
     pub(crate) fn take_hands(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
@@ -17,7 +28,8 @@ impl Play {
                     root: self.call_root(),
                 });
             }
-            self.rings
+            self.voice
+                .rings
                 .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
             if self.phase == Phase::Garden {
                 if !self.second {
@@ -107,8 +119,7 @@ impl Play {
         if !hands.sounded {
             out.push(Sound::Hum { at: now, on: true });
         }
-        self.humming = true;
-        self.hum_since = now;
+        self.voice.humming = true;
         let press = hands.hum_at.unwrap_or(now);
         let (k, off) = self.clock.nearest(press);
         let after = self.clock.at_or_after(press);
@@ -119,7 +130,7 @@ impl Play {
             } else {
                 // off his beat Hum hums alone, and Drip keeps his beat for him; held through a bar,
                 // Drip comes to him anyway, so that nobody is left outside
-                self.hum_bar_from = Some(after);
+                self.voice.bar_from = Some(after);
                 self.go(Phase::Humming, now);
             }
         }
@@ -128,16 +139,16 @@ impl Play {
     /// R2 came up: Hum stops humming, and Drip with him, except while he sings them in at the
     /// opening's end, where he holds the fifth until the page has stood.
     pub(crate) fn hum_let_go(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        if self.humming {
+        if self.voice.humming {
             if !hands.sounded {
                 out.push(Sound::Hum { at: now, on: false });
             }
-            self.humming = false;
+            self.voice.humming = false;
         }
-        if self.drip_singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
+        if self.drip.singing && !matches!(self.phase, Phase::Inside | Phase::Rise) {
             self.drip_lets_go(now, out);
         }
-        self.hum_bar_from = None;
+        self.voice.bar_from = None;
         if self.phase == Phase::Humming {
             // let go before Drip came in: he waits to be asked again
             self.go(Phase::AskHum, now);
@@ -200,8 +211,8 @@ mod tests {
         o.phase = Phase::Garden;
         o.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
-        o.humming = true;
-        o.drip_singing = true;
+        o.voice.humming = true;
+        o.drip.singing = true;
         let mut out = Vec::new();
         o.step(
             &Hands {
@@ -213,7 +224,7 @@ mod tests {
             &mut out,
         );
         assert!(
-            !o.drip_singing && drip_off(&out),
+            !o.drip.singing && drip_off(&out),
             "off home and the lean, Drip lets go"
         );
     }
@@ -246,7 +257,7 @@ mod tests {
             &mut out,
         );
         assert!(
-            o.drip_singing && !drip_off(&out),
+            o.drip.singing && !drip_off(&out),
             "Drip sings them in even after a tap"
         );
         // a let-go and a fresh press in one step, R2 held after: still humming
@@ -273,7 +284,7 @@ mod tests {
             beat + o.clock.beat() + 100,
             &mut out,
         );
-        assert!(o.humming, "let go and pressed again: humming");
+        assert!(o.voice.humming, "let go and pressed again: humming");
         assert_eq!(
             o.phase,
             Phase::Inside,
@@ -304,7 +315,7 @@ mod tests {
             assert!(now < 20 * o.clock.beat(), "Drip never came");
         }
         assert_eq!(o.phase, Phase::Inside);
-        assert!(o.drip_singing);
+        assert!(o.drip.singing);
         // and the press is judged when it was made: a press a hair before the step took it, on the
         // beat, is in
         let mut o = play();

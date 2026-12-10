@@ -33,7 +33,9 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         Phase::AskCall if (now - o.since) > RATE as u64 => h.call = true,
         Phase::Bar => h.call = beat_near(o) && (now - o.since) > RATE as u64 / 2,
         Phase::AskHum if (now - o.since) > RATE as u64 / 2 => h.hum_down = beat_near(o),
-        Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.humming => h.hum_up = true,
+        Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.voice.humming => {
+            h.hum_up = true
+        }
         Phase::Garden if o.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
             let p = o.pool();
@@ -61,7 +63,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             if s.flowing {
                 // let the hum go once the water comes; turn the view round to the water with the
                 // right stick, then walk to the pool
-                h.hum_up = o.humming;
+                h.hum_up = o.voice.humming;
                 let since = now.saturating_sub(s.flowing_since) as f32 / RATE as f32;
                 if (1.0..2.25).contains(&since) {
                     h.look = [1.0, 0.0];
@@ -87,9 +89,9 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
                 h.over = true;
             } else if since > 1.5 && l > o.cave.pool_radius + 1.0 {
                 h.stick = steer(o, p, 0.4);
-            } else if !o.humming && (6.0..11.0).contains(&since) {
+            } else if !o.voice.humming && (6.0..11.0).contains(&since) {
                 h.hum_down = true;
-            } else if o.humming && since >= 11.0 {
+            } else if o.voice.humming && since >= 11.0 {
                 h.hum_up = true;
             } else if (12.0..12.02).contains(&since) {
                 h.call = true;
@@ -129,7 +131,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         if dx * dx + dz * dz <= 1.5 * 1.5 {
             return None;
         }
-        h.hum_up = o.humming;
+        h.hum_up = o.voice.humming;
         h.stick = steer(o, BY_THE_SPIGOT, 0.9);
         return Some(h);
     }
@@ -142,7 +144,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     if let State::Listening { .. } | State::Lassoed { .. } = creature.state {
         // calm: the hum tethers it, and once it is locked, home
         h.hum_held = true;
-        h.hum_down = !o.humming;
+        h.hum_down = !o.voice.humming;
         h.sharp = creature.state == (State::Lassoed { locked: true }) && o.harmony.cell == f;
         return Some(h);
     }

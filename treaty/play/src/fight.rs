@@ -108,7 +108,7 @@ impl Play {
             }
             Out::Hit { at, way } => {
                 self.tell(format!("the fight: Hum takes a blow, at {:.1} s", secs(at)));
-                self.drip_wobble = true;
+                self.drip.wobble = true;
                 self.hum.body.knock(way, self.combat.n.hit.knockback);
                 self.hit_at = at.max(1);
                 let low = self

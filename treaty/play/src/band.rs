@@ -63,7 +63,7 @@ mod tests {
             o.step(&Hands::default(), now, &mut out);
             now += 800;
         }
-        assert!(!o.drip_awake);
+        assert!(!o.drip.awake);
         assert_eq!(band(&out), 0, "asleep, the band is silent");
         // the chord steps: one answer, and no more after it
         out.clear();

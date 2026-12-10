@@ -51,9 +51,11 @@ mod view;
 pub use accord_world::eye::Eye;
 pub use cave::Yesterday;
 pub use done::Done;
+pub use drip::Drip;
 pub use hands::Hands;
 pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
+pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
 
 use accord_world::body::Moves;
@@ -131,35 +133,23 @@ pub struct Play {
     now: u64,
     pub drops: Vec<Drop>,
     next_drop: u64,
-    next_theme: u64,
     /// The page standing: 0 lying flat, 1 standing.
     pub stand: f32,
     /// Calls on the beat in a row, and the beat of the last.
     pub count: u32,
     last_beat: Option<u64>,
-    hum_since: u64,
-    /// The first beat of the bar Hum and Drip are humming together.
-    hum_bar_from: Option<u64>,
     /// "Oh, you're in." has been said.
     said_inside: bool,
-    /// Drip is singing with Hum, and since when.
-    pub drip_singing: bool,
-    joined_at: u64,
     /// Where Hum stood as the frame began to close on Drip.
     close_from: [f32; 2],
-    pub humming: bool,
+    /// Hum's call and hum.
+    pub voice: Singing,
+    /// Drip: singing with Hum, ticking, falling to his head.
+    pub drip: Drip,
     /// The caption showing, and since when.
     pub caption: Option<(String, u64)>,
     /// The soft line asking for a button.
     pub prompt: Option<String>,
-    /// Calls, for their rings of light: when, and where Hum stood.
-    pub rings: Vec<(u64, [f32; 3])>,
-    /// Drip ticking the beat, the next beat he ticks, and when he last ticked.
-    pub drip_awake: bool,
-    drip_next: u64,
-    pub drip_ticked: u64,
-    /// When Drip began to fall to Hum's head, if he has.
-    pub drip_fall: Option<u64>,
     /// The day's note.
     pub day: Note,
     /// The chord under Hum and the things that answer it: the Garden's, waiting under the page
@@ -202,9 +192,8 @@ pub struct Play {
     /// When Hum last took a blow (0: never), and where and when he last dodged.
     pub hit_at: u64,
     pub dodged: Option<([f32; 3], u64)>,
-    /// When Hum last struck, and the chord he struck in; and Drip's next tick wobbling after a blow.
+    /// When Hum last struck, and the chord he struck in.
     pub struck: Option<(u64, sonido_theory::Cell)>,
-    drip_wobble: bool,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
     /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the

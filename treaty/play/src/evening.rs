@@ -143,8 +143,8 @@ mod tests {
         o.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.spigot.flowing = true;
-        o.humming = true;
-        o.drip_singing = true;
+        o.voice.humming = true;
+        o.drip.singing = true;
         let p = o.pool();
         o.hum.body.x = p[0];
         o.hum.body.z = p[1];
@@ -158,6 +158,6 @@ mod tests {
             &mut out,
         );
         assert_eq!(o.phase, Phase::Lie);
-        assert!(!o.drip_singing && drip_off(&out));
+        assert!(!o.drip.singing && drip_off(&out));
     }
 }

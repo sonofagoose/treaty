@@ -35,7 +35,7 @@ impl Play {
         let m = self.n.moves;
         let notes = arpeggio(self.harmony.cell, self.harmony.third);
         // on Drip's tick, while he ticks
-        let bloom = self.drip_awake && self.clock.nearest(now).1 <= self.window();
+        let bloom = self.drip.awake && self.clock.nearest(now).1 <= self.window();
         let (gain, ring) = if bloom {
             (m.bloom_gain, m.bloom_ring)
         } else {

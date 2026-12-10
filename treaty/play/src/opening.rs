@@ -80,10 +80,11 @@ impl Play {
             // held through a bar off his beat, Drip comes to him on the beat after it
             Phase::Humming
                 if self
-                    .hum_bar_from
+                    .voice
+                    .bar_from
                     .is_some_and(|k0| now >= self.clock.at(k0 + u64::from(tm.hum_bar.max(1)))) =>
             {
-                let k = self.hum_bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
+                let k = self.voice.bar_from.unwrap_or(0) + u64::from(tm.hum_bar.max(1));
                 let on = self.clock.at(k);
                 self.join(k, on, now, out);
             }
@@ -101,14 +102,14 @@ impl Play {
             }
             Phase::Inside if t >= tm.together + tm.inside => {
                 out.push(Sound::Room { which: 1 });
-                self.drip_fall = Some(now + samples(tm.stand * 0.5));
+                self.drip.fall = Some(now + samples(tm.stand * 0.5));
                 self.go(Phase::Rise, now);
             }
             Phase::Rise => {
                 self.stand = ease(t / tm.stand.max(0.1));
                 if t >= tm.stand {
                     self.stand = 1.0;
-                    if self.drip_singing {
+                    if self.drip.singing {
                         self.drip_lets_go(now, out);
                     }
                     self.go(Phase::Garden, now);
@@ -221,7 +222,7 @@ mod tests {
             &mut now,
         );
         assert_eq!(o.phase, Phase::Humming, "off the beat, Hum hums alone");
-        assert!(!o.drip_singing);
+        assert!(!o.drip.singing);
         step(
             &mut o,
             Hands {
@@ -252,7 +253,7 @@ mod tests {
         );
         // it came in on his beat: Drip sings with him at once, and they are in
         assert_eq!(o.phase, Phase::Inside, "in on Drip's beat, they are in");
-        assert!(o.drip_singing);
+        assert!(o.drip.singing);
         assert!(
             out.iter()
                 .any(|s| matches!(s, Sound::Chord { chord: Some(_), .. }))
@@ -267,12 +268,12 @@ mod tests {
             &mut out,
             &mut now,
         );
-        assert!(o.drip_singing, "Drip sings them in");
+        assert!(o.drip.singing, "Drip sings them in");
         while o.phase != Phase::Garden {
             step(&mut o, Hands::default(), &mut out, &mut now);
         }
         assert!(
-            !o.drip_singing
+            !o.drip.singing
                 && matches!(
                     out.iter().rev().find(|s| matches!(s, Sound::Drip { .. })),
                     Some(Sound::Drip { on: false, .. })

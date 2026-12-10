@@ -87,7 +87,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             (0.2 + 5.0 * ground).min(0.9) * fade,
         ),
     );
-    if o.humming || hum > 0.002 {
+    if o.voice.humming || hum > 0.002 {
         d.ground_ring(
             [bx, 0.02, bz],
             2.9,

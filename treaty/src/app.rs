@@ -426,7 +426,7 @@ impl Game {
             if let Some(o) = self.opening.as_deref()
                 && !self.bot
             {
-                self.pending.hum_up |= o.humming && !input.held.has(Buttons::R2);
+                self.pending.hum_up |= o.voice.humming && !input.held.has(Buttons::R2);
                 self.pending.wheel_up |= o.wheel_since.is_some() && !input.held.has(Buttons::R1);
             }
         }

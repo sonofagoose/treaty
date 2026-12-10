@@ -39,6 +39,10 @@ hum_bar = 4               # a hum come in off his beat and held this many beats:
 together = 1.5            # Hum and Drip humming together, the fifth blooming, before a word is said
 inside = 2.5              # "Oh, you're in." before the page stands
 stand = 3.5               # the page standing up
+bar_widen_after = 2.0     # timing never blocks: asked for the bar this many bars, a call counts from
+bar_free_after = 6.0      # farther off the beat each bar, half a beat off by this many; from then
+                          # four calls on any four beats earn the hum
+begin_in_garden = false   # a play begins in the Garden, the page stood: for the bench
 
 [theme]                   # Drip's theme: a small beat at the drops' tempo
 ratio = [3, 1]            # Drip's note over the day's
@@ -54,6 +58,12 @@ skid_gain = 0.03           # a skid: the root two octaves down, brushed on a ski
 catch_gain = 0.025         # a catch (the fifth) and a climb (the octave), soft
 bloom_gain = 1.5           # on Drip's tick a move blooms: this much louder, ringing this much
 bloom_ring = 1.6           # longer, never higher
+
+[fight]                   # the fight's sounds that are the play's own (treaty_play::fight)
+dodge_gain = 0.03          # a dodge: the chord's root an octave up, breathed on a pipe (Gameguy's dash,
+dodge_ring = 0.15          # 0.06 of an answer, ringing 0.15 s)
+down_gain = 0.07           # knocked down: the chord's fifth, then its root, low and dull
+band_gain = 0.05           # a creature home sounding in the band: the chord's root, two octaves down
 
 [view]                    # the eye behind Hum, as Tears of the Kingdom's camera and Gameguy's (accord_world::eye)
 back = 6.5                 # the walking view, the dial's middle, Gameguy's at cam_zoom 1.0 (held): the eye

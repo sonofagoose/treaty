@@ -117,12 +117,6 @@ pub enum Out {
         group: u8,
         at: u64,
     },
-    /// A healed creature's voice in the band, on its beat.
-    Band {
-        id: usize,
-        at: u64,
-        note: Note,
-    },
 }
 
 /// A danger counted in: its chord, the beats left to its landing (0 on the landing), of how many.
@@ -315,8 +309,7 @@ impl Combat {
         self.round_up(t, out);
     }
 
-    /// Beat `k`, half a beat ahead: wind-ups start, listening runs down, composure comes back,
-    /// healed voices sound.
+    /// Beat `k`, half a beat ahead: wind-ups start, listening runs down, composure comes back.
     fn on_beat(&mut self, k: u64, t: &Turn, out: &mut Vec<Out>) {
         let at = t.clock.at(k);
         let one = t.clock.is_one(k);
@@ -337,17 +330,6 @@ impl Combat {
             if self.calm_bars >= self.n.hit.regain_bars.max(1) {
                 self.calm_bars = 0;
                 self.composure = (self.composure + 1).min(self.n.hit.composure);
-            }
-        }
-        // the band plays in the chord being played: a healed creature's voice is its root, low
-        let root = Key::C.chord_on(t.cell).root;
-        let low = root
-            .checked_down(Note::OCTAVE)
-            .and_then(|n| n.checked_down(Note::OCTAVE))
-            .unwrap_or(root);
-        for (id, c) in self.creatures.iter().enumerate() {
-            if one && c.healed() {
-                out.push(Out::Band { id, at, note: low });
             }
         }
         // a pocket holds the pack: nothing winds up in it

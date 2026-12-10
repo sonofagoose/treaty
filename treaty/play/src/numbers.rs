@@ -52,6 +52,26 @@ pub struct Time {
     pub together: f32,
     pub inside: f32,
     pub stand: f32,
+    /// The bar of calls helps whoever is not on the beat: after this many bars of asking, the
+    /// beat's window widens bar by bar, to half a beat by `bar_free_after` bars; from then four
+    /// calls on any four beats earn the hum.
+    pub bar_widen_after: f32,
+    pub bar_free_after: f32,
+    /// A play begins in the Garden, the page already stood.
+    pub begin_in_garden: bool,
+}
+
+/// The fight's sounds that are the play's own, `[fight]` in `opening.toml`.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct FightSounds {
+    /// A dodge: how loud, how long it rings.
+    pub dodge_gain: f32,
+    pub dodge_ring: f32,
+    /// Hum knocked down: how loud.
+    pub down_gain: f32,
+    /// A creature home, sounding in the band: how loud.
+    pub band_gain: f32,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -74,6 +94,7 @@ pub struct Numbers {
     pub theme: Theme,
     pub view: View,
     pub moves: crate::moves::MoveSounds,
+    pub fight: FightSounds,
 }
 
 impl Numbers {

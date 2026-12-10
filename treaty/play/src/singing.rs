@@ -3,7 +3,7 @@
 
 use sonido_theory::{Degree, Key};
 
-use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples};
+use crate::{ANSWERS, Hands, Phase, Play, RATE, Sound, samples, secs};
 
 impl Play {
     /// This step's presses: the call, then the hum's let-go and press in the order they came.
@@ -46,15 +46,48 @@ impl Play {
         if hands.hum_up && !regrasp {
             self.hum_let_go(hands, now, out);
         }
+        // a beat of the bar missed, and the bar begins again; unless it has been asked for so long
+        // that any four calls earn the hum
         if self.phase == Phase::Bar
+            && !self.bar_free(now)
             && let Some(b) = self.last_beat
         {
-            let next = self.clock.at(b + 1) + samples(self.window());
+            let next = self.clock.at(b + 1) + samples(self.bar_window(now));
             if now > next {
                 self.count = 0;
                 self.last_beat = None;
             }
         }
+    }
+
+    /// How many bars the bar of calls has been asked for.
+    fn bar_waited(&self, now: u64) -> f32 {
+        if self.phase != Phase::Bar {
+            return 0.0;
+        }
+        secs(now.saturating_sub(self.since)) / (4.0 * self.clock.beat_s()).max(0.01)
+    }
+
+    /// How much help the bar of calls is giving, 0 to 1: none until it has been asked for
+    /// `bar_widen_after` bars, all of it by `bar_free_after`. Timing amplifies and never blocks.
+    #[must_use]
+    pub fn bar_help(&self, now: u64) -> f32 {
+        let tm = self.n.time;
+        let over = (tm.bar_free_after - tm.bar_widen_after).max(0.1);
+        ((self.bar_waited(now) - tm.bar_widen_after) / over).clamp(0.0, 1.0)
+    }
+
+    /// How near a beat a call counts in the bar, in seconds: Drip's window, widening with the help
+    /// to half a beat, where every call counts for the beat nearest it.
+    fn bar_window(&self, now: u64) -> f32 {
+        let w = self.window();
+        let half = self.clock.beat_s() * 0.5;
+        w + (half - w).max(0.0) * self.bar_help(now)
+    }
+
+    /// Whether the bar has been asked for so long that four calls on any four beats earn the hum.
+    fn bar_free(&self, now: u64) -> bool {
+        self.bar_waited(now) >= self.n.time.bar_free_after
     }
 
     /// R2 went down: Hum hums, and the hum is judged where it came in, as a singer's entrance is.
@@ -130,10 +163,10 @@ impl Play {
 
     pub(crate) fn count_call(&mut self, now: u64) {
         let (k, off) = self.clock.nearest(now);
-        if off > self.window() || self.last_beat == Some(k) {
+        if off > self.bar_window(now) || self.last_beat == Some(k) {
             return;
         }
-        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) {
+        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) || self.bar_free(now) {
             self.count + 1
         } else {
             1
@@ -308,5 +341,51 @@ mod tests {
             }
         }
         assert_eq!(o.count, 4);
+    }
+
+    /// The bar of calls, asked from sample 0, with a call every `every` beats from `first` beats in:
+    /// the bars gone when it is earned, if it is within `most` bars.
+    fn bars_to_earn(first: f32, every: f32, most: u32) -> Option<f32> {
+        let mut o = play();
+        o.phase = Phase::Bar;
+        o.clock = Clock::new(o.clock.bpm(), 0);
+        let beat = o.clock.beat() as f32;
+        let mut out = Vec::new();
+        let mut next = first * beat;
+        let mut now = 0u64;
+        while now < u64::from(most) * 4 * o.clock.beat() {
+            let call = now as f32 >= next;
+            if call {
+                next += every * beat;
+            }
+            o.step(
+                &Hands {
+                    call,
+                    ..Hands::default()
+                },
+                now,
+                &mut out,
+            );
+            if o.phase == Phase::AskHum {
+                return Some(now as f32 / (4.0 * beat));
+            }
+            now += 800;
+        }
+        None
+    }
+
+    #[test]
+    fn a_player_never_on_the_beat_still_earns_the_hum() {
+        // half a beat off every beat, as far from Drip's tick as a call can be: let through once
+        // the window has widened to half a beat
+        let off = bars_to_earn(0.5, 1.0, 12).expect("off the beat, never let through");
+        assert!(off > 2.0 && off <= 8.0, "{off} bars");
+        // slower than the beat, one call every two beats and off it: never four beats in a row,
+        // so let through once any four calls will do
+        let slow = bars_to_earn(0.5, 2.0, 12).expect("slower than the beat, never let through");
+        assert!(slow > 6.0 && slow <= 9.0, "{slow} bars");
+        // on the beat it is earned in its own bar, with no help
+        let on = bars_to_earn(1.0, 1.0, 12).expect("on the beat");
+        assert!(on <= 1.5, "{on} bars");
     }
 }

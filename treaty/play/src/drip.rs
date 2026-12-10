@@ -92,13 +92,18 @@ impl Play {
                 break;
             }
             if at + self.clock.beat() >= now {
+                let one = self.clock.is_one(self.drip_next);
                 out.push(Sound::DripTick {
                     at,
-                    one: self.clock.is_one(self.drip_next),
+                    one,
                     pitch: self.count_note(self.drip_next),
                     wobble: std::mem::take(&mut self.drip_wobble),
                 });
                 self.drip_ticked = at;
+                // while he ticks, the band plays the one with him
+                if one {
+                    self.band_sounds(at, out);
+                }
             }
             self.drip_next += 1;
         }

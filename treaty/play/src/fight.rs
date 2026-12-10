@@ -23,6 +23,18 @@ impl Play {
         if dodged {
             self.done.dodges += 1;
             self.dodged = Some(([self.body.x, self.body.y, self.body.z], now));
+            // a dodge is a move like any other: a note of the chord under him, breathed
+            let n = self.n.fight;
+            let root = self.harmony.chord().root;
+            out.push(Sound::Strike(Strike {
+                at: now,
+                family: Family::OpenPipe,
+                note: root.checked_up(Note::OCTAVE).unwrap_or(root),
+                gain: n.dodge_gain,
+                dull: 0.0,
+                source: Source::Move.id(),
+                ring: n.dodge_ring,
+            }));
         }
         let window = self.window();
         let turn = Turn {
@@ -106,6 +118,22 @@ impl Play {
                 out.push(strike(at, Family::Skin, low, 0.07, 0.6, Source::Creature));
             }
             Out::Down { at } => {
+                // the chord's fifth, then its root, low and dull: he goes down
+                let low = self
+                    .place_root()
+                    .checked_down(Note::OCTAVE)
+                    .unwrap_or(self.place_root());
+                let fifth = low.checked_up(Note::FIFTH).unwrap_or(low);
+                let gain = self.n.fight.down_gain;
+                out.push(strike(at, Family::Skin, fifth, gain, 0.7, Source::Creature));
+                out.push(strike(
+                    at + RATE as u64 / 6,
+                    Family::Skin,
+                    low,
+                    gain,
+                    0.7,
+                    Source::Creature,
+                ));
                 self.tell(format!(
                     "the fight: Hum is knocked down, at {:.1} s",
                     secs(at)
@@ -195,9 +223,6 @@ impl Play {
                     group + 1,
                     secs(at)
                 ));
-            }
-            Out::Band { at, note, .. } => {
-                out.push(strike(at, Family::String, note, 0.05, 0.2, Source::Band));
             }
         }
     }

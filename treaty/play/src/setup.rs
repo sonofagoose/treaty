@@ -19,7 +19,8 @@ impl Play {
         let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;
-        Ok(Play {
+        let late = n.time.begin_in_garden;
+        let mut play = Play {
             n,
             moves,
             moved: Vec::new(),
@@ -79,7 +80,28 @@ impl Play {
             struck: None,
             drip_wobble: false,
             told: Vec::new(),
-        })
+            begun_late: false,
+        };
+        if late {
+            play.begin_in_garden(now);
+        }
+        Ok(play)
+    }
+
+    /// The play as the opening leaves it, without the opening: the page stood, Hum before the
+    /// spigot and facing it, Drip come down to his head, home under him. For trying a thing on the
+    /// bench without the opening each time (`begin_in_garden` in `opening.toml`).
+    fn begin_in_garden(&mut self, now: u64) {
+        let m = self.mouth();
+        self.body.x = m[0];
+        self.body.z = m[2] + self.n.page.before_drip;
+        self.body.face = 0.0;
+        self.stand = 1.0;
+        self.said_inside = true;
+        self.drip_fall = Some(now);
+        self.phase = Phase::Garden;
+        self.since = now;
+        self.begun_late = true;
     }
 
     /// New content while the game runs: every part's numbers again, its state kept. A part whose

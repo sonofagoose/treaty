@@ -62,6 +62,11 @@ impl Play {
             if !self.second {
                 self.day_chords.push(self.harmony.cell);
             }
+            // the band answers a change of chord, once; not as he goes under with the water,
+            // where the chord falls quiet
+            if !self.goes_down(hands) {
+                self.band_sounds(now, out);
+            }
         }
         // dusk falls once the spigot lights
         if self.spigot.lit() && self.dusk_since.is_none() {
@@ -133,6 +138,14 @@ impl Play {
         (dx * dx + dz * dz).sqrt() < self.spigot.n.near
     }
 
+    /// Whether these hands take Hum down the well: standing in it, going under home.
+    fn goes_down(&self, hands: &Hands) -> bool {
+        self.phase == Phase::Garden
+            && self.in_well()
+            && hands.under
+            && self.harmony.cell == sonido_theory::Cell::minor(0)
+    }
+
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.
     pub fn wheel_open(&self, now: u64) -> bool {
         self.phase == Phase::Garden
@@ -144,11 +157,7 @@ impl Play {
     /// The Garden's beats: down the well, or lying down in the water.
     pub(crate) fn garden_beats(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         match self.phase {
-            Phase::Garden
-                if self.in_well()
-                    && hands.under
-                    && self.harmony.cell == sonido_theory::Cell::minor(0) =>
-            {
+            Phase::Garden if self.goes_down(hands) => {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
                 self.descend_from = [self.body.x, self.body.z];

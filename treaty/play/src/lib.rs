@@ -25,6 +25,7 @@
 //! `cave` the second evening; `hum` Hum's body and the eye; [`done`] what Hum has done and the
 //! songbook's pages; [`spigot`] the Garden's instrument; [`numbers`] the numbers from content.
 
+mod band;
 pub mod bot;
 mod cave;
 pub mod done;
@@ -219,6 +220,9 @@ pub struct Play {
     drip_wobble: bool,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
+    /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the
+    /// Garden's room and the home chord, as the opening would have.
+    begun_late: bool,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -301,6 +305,13 @@ impl Play {
     pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         self.now = now;
         self.moved.clear();
+        if std::mem::take(&mut self.begun_late) {
+            out.push(Sound::Room { which: 1 });
+            out.push(Sound::Chord {
+                at: now,
+                chord: Some(self.harmony.chord()),
+            });
+        }
         let t = secs(now.saturating_sub(self.since));
         // the hands: a call rings whenever Hum is awake; a hum is his own
         self.take_hands(hands, now, out);

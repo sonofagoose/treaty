@@ -96,12 +96,17 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             let k = o.clock.index(now);
             let one = o.clock.is_one(k);
             let at = lay(p);
-            let grow = if one { 3.2 } else { 2.2 };
+            // the longer the bar has been asked for, the plainer his beat: wider and brighter
+            let help = o.bar_help(now);
+            let grow = (if one { 3.2 } else { 2.2 }) * (1.0 + 0.6 * help);
             d.ground_ring(
                 [at[0], 0.01, at[2]],
                 0.5 + grow * bp,
-                if one { 0.09 } else { 0.06 },
-                with(DRIP, (if one { 0.9 } else { 0.6 }) * (1.0 - bp)),
+                (if one { 0.09 } else { 0.06 }) * (1.0 + help),
+                with(
+                    DRIP,
+                    ((if one { 0.9 } else { 0.6 }) + 0.3 * help).min(1.0) * (1.0 - bp),
+                ),
             );
         }
         // facing a danger, Drip takes its colour and points at it, and on its last beat an arc

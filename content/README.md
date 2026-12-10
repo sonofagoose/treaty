@@ -11,7 +11,7 @@ this folder is all rights reserved (`NOTICE`).
 | `figure.toml` | Hum's figure: his sizes (the solids, Drip's perch, his middle, his hands, his shadow), what he is made of for the light (a lantern of rings), and how his moves show (`[pose]`) | `accord_world::figure::Figure` |
 | `garden.toml` | the Garden's things, and what each chord makes of Hum's body (its faces) | `accord_world::harmony::Harmony` |
 | `kinds.toml` | the kinds of things, as data made of the shared reactions | `accord_world::harmony::Harmony` |
-| `opening.toml` | the opening: Drip's captions (his words), the asks, the page, its times, Drip's theme, the eye (`[view]`) | `treaty_play::Numbers`; `[view]` is `accord_world::eye::View` |
+| `opening.toml` | the opening: Drip's captions (his words), the asks, the page, its times (and how the bar of calls lets everyone through; `begin_in_garden`, for the bench), Drip's theme, the moves' sounds, the fight's sounds that are the play's (`[fight]`), the eye (`[view]`) | `treaty_play::Numbers`; `[view]` is `accord_world::eye::View` |
 | `spigot.toml` | the Garden's instrument: how near Hum comes to it, its pipe, the overtones it calls once every landmark's water is in, how loud and how long | `treaty_play::spigot::Numbers` |
 | `terrain.toml` | the Garden's height: its platforms (the High Terrace and the discs that rise on F), its gaps, the channels from each landmark, and the basin they run into (how long the water takes) | `accord_world::terrain::Terrain` |
 | `combat.toml` | the fight: the kinds of creature, their wind-ups and landings on Drip's beats, the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |

@@ -128,7 +128,7 @@ case "${1:-}" in
     rm -rf target/bot && mkdir -p target/bot && cp -r content target/bot/content && rm -f target/bot/content/hand.toml
     SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless --bot \
       --frames "${FRAMES:-9000}" --content target/bot/content --dump target/bot/frames \
-      --dump-every "${EVERY:-30}" --wav target/bot/evening.wav | tee target/bot/log.txt
+      --dump-every "${EVERY:-30}" --wav target/bot/evening.wav 2>&1 | tee target/bot/log.txt
     cargo run --release -q -p ears -- target/bot/evening.wav | grep -E 'peak|rough_share|rough_longest|^rough'
     echo "   the log in target/bot/log.txt, frames in target/bot/frames, the sound in target/bot/evening.wav"
     ;;

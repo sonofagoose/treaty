@@ -5,8 +5,8 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
 
 ## Now (2026-12-10)
 
-**Step 1 of the road, the gate, is built here and not yet on the black** (the black was off the
-cable; `./dev.sh push` when it is back). The road is `ROADMAP.md`, "The road from 2026-12-09".
+**Step 1 of the road, the gate, is on the black** (`3313630`), for his hands. The road is
+`ROADMAP.md`, "The road from 2026-12-09".
 
 - **The audit of 2026-12-09** read the build against `DESIGN.md`, `HELD.md`, Gameguy and his one
   take. Nothing was broken on disk. His take (2026-12-08, `c803107`) showed 84 s in the Garden
@@ -26,8 +26,10 @@ cable; `./dev.sh push` when it is back). The road is `ROADMAP.md`, "The road fro
   `./dev.sh take` brings the session's log home with the take and runs it.
 - **Sonido** is on `main` (`d02504e`, 2026-12-08) and Treaty builds against it, for the handheld
   too.
-- **Measured here** (the bot, headless, both evenings): 4.2% rough, the longest rough stretch
-  0.60 s, peak 0.486. Not yet measured on the black.
+- **Measured** (the bot through both evenings). Here, headless: 4.2% rough, the longest rough
+  stretch 0.60 s, peak 0.486. On the black: a frame every 16.74 ms; at most 2.26 ms of work a frame
+  on average, 3.67 ms at most after the first second; the slowest sound buffer 804 µs of 2,667
+  (`results/step1-black-2026-12-10.txt`).
 - **Still his, at the gate, from slice B2:** the lit spigot's ending, which he has not played; a
   dodge on A inside a fight, on Drip's tick; the camera, the legs, the terrace at 12 m.
 - **Next:** step 2, the structure.
@@ -35,7 +37,7 @@ cable; `./dev.sh push` when it is back). The road is `ROADMAP.md`, "The road fro
 ## Log
 
 - **2026-12-10.** Step 1, the gate: the band, the bar of calls, the dodge's sound, the take
-  reader, `HELD.md` with Treaty's column, the road from 2026-12-09. Not yet on the black.
+  reader, `HELD.md` with Treaty's column, the road from 2026-12-09. On the black.
 - **2026-12-08.** After his first take: the spigot lights once every landmark's water is in the
   basin, Drip points to it, R3 turns to it; takes keep the sticks exactly; the band no longer plays
   missed bars at once. On the black (`e0ef521`): a frame every 16.74 ms, at most 2.34 ms of work a

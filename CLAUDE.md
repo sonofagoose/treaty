@@ -112,6 +112,8 @@ that grant. On 2026-12-06: "BE AMBITIOUS AND HAVE FUN".
 ./dev.sh check                    # formatted, no lint warnings, every test passes
 ./dev.sh bot                      # both evenings headless with the bot: log, frames, WAV, ears
 ./dev.sh ears FILE.wav            # roughness of a sound (48 kHz input)
+./dev.sh take                     # his newest take from the black, played back headless here
+./dev.sh read [TAKE]              # what a take holds, in a few lines
 ./dev.sh push                     # cross-build and send Treaty with content/ to the black (UNIT=134)
 ./dev.sh live | pull              # send content/ to the running game | bring home his bench values
 game/build.sh push                # Gameguy, the frozen Zig game, onto the black

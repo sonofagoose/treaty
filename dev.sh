@@ -9,6 +9,8 @@
 #   ./dev.sh pull   bring home what he set by hand on the bench (content/hand.toml), and say what changed
 #   ./dev.sh take   bring home his newest take from the unit and play it back headless: log, frames and
 #                   WAV in target/take/ (EVERY=K frames apart; the take's marks, L3, are in the log)
+#   ./dev.sh read   say in a few lines what a take holds (the newest in results/, or the one named):
+#                   the opening, the first chord, each fight and the presses in it, what was won
 #   ./dev.sh test   the unit tests
 # push, live and pull touch the handheld: only the session that orchestrates runs them.
 set -euo pipefail
@@ -83,6 +85,13 @@ case "${1:-}" in
     "$HOST" pull "$UNIT" "$F" results/
     T="results/$(basename "$F")"
     chmod 644 "$T"
+    # its session's log comes home with it, for ./dev.sh read
+    L="$(dirname "$F")/$(basename "$F" | sed 's/^take-/treaty-/')"
+    "$HOST" pull "$UNIT" "$L" results/ 2>/dev/null && chmod 644 "results/$(basename "$L")" || true
+    made=$(sed -n 's/^# build \([0-9a-f]*\).*/\1/p' "$T" | head -1)
+    if [ -n "$made" ] && [ "$made" != "$(git rev-parse --short HEAD)" ]; then
+      echo "   the take was made on build $made, and this is $(git rev-parse --short HEAD): its replay may part from his path"
+    fi
     cargo build --release -q -p treaty
     rm -rf target/take && mkdir -p target/take && cp -r content target/take/content
     rm -f target/take/content/hand.toml
@@ -91,6 +100,12 @@ case "${1:-}" in
       --wav target/take/take.wav --log target/take/log.txt > /dev/null 2>&1 || true
     grep -E 'mark|the opening:|landmark|ran ' target/take/log.txt || true
     echo "   $T played back: target/take/ (log.txt, frames/, take.wav)"
+    python3 tools/read_take.py "$T"
+    ;;
+  read)
+    T=${2:-$(ls -1t results/take-*.txt 2>/dev/null | head -1)}
+    if [ -z "$T" ]; then echo "   no take in results/ yet: ./dev.sh take brings his newest home"; exit 1; fi
+    python3 tools/read_take.py "$T" "${@:3}"
     ;;
   test)
     cargo test --workspace
@@ -121,7 +136,7 @@ case "${1:-}" in
     cargo run --release -q -p ears -- "${@:2}"
     ;;
   *)
-    sed -n '2,11p' "$0"
+    sed -n '2,15p' "$0"
     exit 2
     ;;
 esac

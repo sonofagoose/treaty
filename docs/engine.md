@@ -129,6 +129,7 @@ results/  what the black measured
 ./dev.sh ears FILE.wav            # roughness of a sound
 ./dev.sh push                     # onto the black (check first that the synth is not running)
 ./dev.sh take                     # his newest take from the black, played back with its frames
+./dev.sh read                     # what a take holds, in a few lines: read it before his summary
 ../handy/tools/cradle-host run 134 /opt/cradle/apps/Treaty.sh --bot --frames N
 ```
 

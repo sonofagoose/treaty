@@ -32,7 +32,22 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   (`results/step1-black-2026-12-10.txt`).
 - **Still his, at the gate, from slice B2:** the lit spigot's ending, which he has not played; a
   dodge on A inside a fight, on Drip's tick; the camera, the legs, the terrace at 12 m.
-- **Next:** step 2, the structure.
+- **Step 2, the structure, is under way here** (the black still holds step 1; nothing in step 2 so
+  far changes what is played). The plan's order is in
+  `~/.claude/plans/all-right-i-plan-sharded-papert-of-8c552447-97e3-4022-a7e2-80bd407dc601.md`,
+  "Step 2".
+  - Done, each a pure move: the play in parts (`Hum`, `Singing`, `Drip`, `Chords`, `Fight`, the
+    opening's `Scene`, `Dusk`, `Under`); `Act` in place of the flat list of phases; the drawing asks
+    the play (`shows.rs`); the Garden as a folder of named rows (`content/places/garden/`), read as
+    a `Place`.
+  - Left: the key and home read from the place, its chords written from the key (`Key::C` and
+    `Cell::major(0)` are still in the code); rooms by name, and the palette's "drip" as a second
+    voice; the fight's numbers and a place's creatures apart; then the one change he can feel, the
+    cave as a place like any other with the well as the door both ways; then the map in
+    `docs/engine.md`.
+  - How a pure move is looked at: the bot's log, WAV and frames before and after
+    (`./dev.sh bot`, `target/bot/`) are the same bytes.
+- **Next:** the rest of step 2, then step 3, rhythm everywhere.
 
 ## Log
 

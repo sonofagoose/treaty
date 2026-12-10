@@ -15,7 +15,8 @@ impl Play {
             Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
-        let terrain = Terrain::from_content(c).map_err(|e| format!("the terrain: {e}"))?;
+        let terrain = Terrain::from_content(c, "places/garden/terrain.toml")
+            .map_err(|e| format!("the terrain: {e}"))?;
         let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;

@@ -1,0 +1,411 @@
+Treaty 0.1.0, on Accord
+content: /roms/ports/treaty/content (983 numbers on the bench)
+the clock: 96 a minute
+the reach under a pull of 1.00: back 4.6/4.6 m (0.84 s, 5.1 m on); kick 4.6/4.6 m (0.84 s, 6.1 m on); second 3.2/3.2 m, a tap 1.7 (0.70 s, 6.7 m on); side 4.6/4.6 m (0.84 s, 2.5 m on); single 2.1/3.0 m, a tap 1.6 (0.68 s, 6.5 m on); spin 4.6/5.8 m, a tap 3.0 (1.02 s, 9.8 m on); triple 5.8/7.2 m, a tap 3.8 (1.06 s, 10.1 m on)
+the reach under a pull of 0.55: back 8.4/8.4 m (1.53 s, 9.2 m on); kick 8.4/8.4 m (1.53 s, 11.0 m on); second 5.8/5.8 m, a tap 3.0 (1.28 s, 12.3 m on); side 8.4/8.4 m (1.53 s, 4.6 m on); single 3.8/5.5 m, a tap 2.8 (1.24 s, 11.9 m on); spin 8.4/10.5 m, a tap 5.5 (1.85 s, 17.8 m on); triple 10.5/13.2 m, a tap 6.9 (1.92 s, 18.5 m on)
+the take: results/take-20260415-123641.txt
+display: switched from its 59 Hz mode to its 60 Hz mode
+video: KMSDRM, 640x480, Mali-G31 / OpenGL ES 3.2 v1.g29p1-12eac0.d033ab2a431b2d440b7c941a0e8e1ffa
+controls: GO-Super Gamepad; face buttons by the kernel's codes: bottom 0, right 1, left 3, top 2
+sound: alsa, 48000 Hz, 2 channels, 128-frame buffer (2.67 ms)
+hands: R1 and R2 read from the kernel on the sound's own thread (/dev/input/event3), so a call or a hum starts on the buffer after the press
+the opening: Wake, at 2.0 s
+the opening: Walk, at 3.5 s
+the screen: a frame shown every 16.69 ms on average over 300 frames; the work in a frame 1.54 ms on average, 18.61 ms at most
+the sound: the slowest buffer so far took 219 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.43 ms on average, 2.42 ms at most
+the sound: the slowest buffer so far took 225 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.43 ms on average, 2.35 ms at most
+the sound: the slowest buffer so far took 225 us of its 2667; real-time priority granted
+the opening: Hang, at 16.1 s
+the opening: Close, at 17.3 s
+the opening: Hello, at 19.3 s
+the opening: Who, at 19.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.44 ms on average, 2.49 ms at most
+the sound: the slowest buffer so far took 225 us of its 2667; real-time priority granted
+the opening: AskCall, at 22.3 s
+the opening: Called, at 24.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.46 ms on average, 2.43 ms at most
+the sound: the slowest buffer so far took 225 us of its 2667; real-time priority granted
+the opening: What, at 27.4 s
+the opening: Bar, at 30.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.49 ms on average, 2.68 ms at most
+the sound: the slowest buffer so far took 232 us of its 2667; real-time priority granted
+the opening: AskHum, at 35.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.55 ms on average, 2.41 ms at most
+the sound: the slowest buffer so far took 277 us of its 2667; real-time priority granted
+the opening: Inside, at 38.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.52 ms on average, 2.44 ms at most
+the sound: the slowest buffer so far took 395 us of its 2667; real-time priority granted
+the opening: Rise, at 42.2 s
+the opening: Garden, at 45.7 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.80 ms on average, 2.99 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.91 ms on average, 3.04 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.91 ms on average, 2.70 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.92 ms on average, 2.85 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.91 ms on average, 3.11 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.93 ms on average, 3.01 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.94 ms on average, 2.95 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.92 ms on average, 3.09 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.92 ms on average, 3.37 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.90 ms on average, 2.95 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.75 ms on average over 299 frames; the work in a frame 1.86 ms on average, 2.88 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.85 ms on average, 3.12 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.82 ms on average, 2.96 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.77 ms on average, 2.95 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.79 ms on average, 2.95 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.19 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.92 ms on average, 3.21 ms at most
+the sound: the slowest buffer so far took 488 us of its 2667; real-time priority granted
+the chord: F, at 129.8 s
+the chord: C, at 130.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.82 ms on average, 2.72 ms at most
+the sound: the slowest buffer so far took 625 us of its 2667; real-time priority granted
+the chord: G, at 130.9 s
+the chord: D, at 131.7 s
+the chord: A, at 132.4 s
+the chord: E, at 132.9 s
+the chord: B, at 134.1 s
+the chord: F#, at 134.4 s
+the chord: Db, at 134.7 s
+the chord: Ab, at 134.9 s
+the chord: Eb, at 135.1 s
+the chord: Bb, at 135.3 s
+the chord: F, at 135.5 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.84 ms on average, 2.84 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 136.0 s
+the chord: F, at 137.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.85 ms on average, 2.79 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 143.1 s
+the chord: G, at 143.7 s
+the chord: C, at 144.4 s
+the chord: F, at 145.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.94 ms on average, 3.11 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Dm, at 145.9 s
+the chord: F, at 146.5 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.82 ms on average, 3.10 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.91 ms on average, 2.75 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the fight: a creature winds up, at 160.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.89 ms on average, 3.33 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the fight: it lands, at 161.2 s
+the fight: a creature winds up, at 163.1 s
+the fight: it lands, at 163.8 s
+the fight: a creature winds up, at 165.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.86 ms on average, 3.65 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the fight: it lands, at 166.2 s
+the fight: a creature is calm and listens, at 167.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.90 ms on average, 3.15 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 171.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.93 ms on average, 3.22 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the fight: a creature winds up, at 178.1 s
+the fight: it lands, at 178.8 s
+the fight: Hum takes a blow, at 178.9 s
+the fight: a creature winds up, at 180.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 3.25 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the fight: a creature is calm and listens, at 181.1 s
+the chord: F, at 185.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.02 ms on average, 2.98 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 189.1 s
+the fight: a creature comes home, at 189.1 s
+landmark 1 won: its channel runs, at 189.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.04 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: F, at 194.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 2.98 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 196.1 s
+the chord: G, at 196.5 s
+the chord: C, at 198.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.22 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: F, at 202.2 s
+the chord: C, at 203.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.97 ms on average, 3.22 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.95 ms on average, 3.13 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: G, at 214.0 s
+the chord: C, at 215.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.81 ms on average, 3.03 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: G, at 220.5 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.82 ms on average, 2.63 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.85 ms on average, 3.28 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 226.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.81 ms on average, 3.11 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: G, at 233.0 s
+the chord: C, at 233.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.93 ms on average, 3.09 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 236.3 s
+the chord: Em, at 239.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.29 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.06 ms on average, 3.48 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 246.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.24 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Em, at 255.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.15 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 256.2 s
+the chord: Dm, at 256.6 s
+the chord: Gm, at 257.9 s
+the chord: Cm, at 258.8 s
+the chord: Fm, at 259.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.97 ms on average, 3.15 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Cm, at 262.6 s
+the chord: Fm, at 263.3 s
+the chord: Bbm, at 263.6 s
+the chord: D#m, at 263.9 s
+the chord: G#m, at 264.3 s
+the chord: C#m, at 264.6 s
+the chord: F#m, at 264.9 s
+the chord: Bm, at 265.3 s
+the chord: Em, at 265.6 s
+the chord: Am, at 265.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.10 ms on average, 3.12 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 267.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.16 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 271.2 s
+the chord: C, at 272.5 s
+the chord: F, at 273.0 s
+the chord: C, at 273.8 s
+the chord: G, at 274.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 4.29 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 276.7 s
+the chord: G, at 277.3 s
+the chord: C, at 279.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.01 ms on average, 3.05 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: G, at 281.4 s
+the chord: C, at 283.5 s
+the chord: F, at 285.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.01 ms on average, 3.23 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 288.1 s
+the chord: G, at 289.3 s
+the chord: C, at 290.0 s
+the chord: F, at 290.3 s
+the chord: C, at 290.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.07 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 291.4 s
+the chord: C, at 294.1 s
+the chord: Am, at 294.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.14 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.12 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.30 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 2.83 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Dm, at 315.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.02 ms on average, 3.13 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 317.0 s
+the chord: Em, at 317.7 s
+the chord: Am, at 318.3 s
+the chord: Dm, at 318.6 s
+the chord: Gm, at 318.9 s
+the chord: Cm, at 319.4 s
+the chord: Fm, at 319.9 s
+the chord: Cm, at 320.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 4.25 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Gm, at 321.1 s
+the chord: Bb, at 321.4 s
+the chord: F, at 322.1 s
+the chord: C, at 322.3 s
+the chord: F, at 322.7 s
+the chord: C, at 324.0 s
+the chord: G, at 325.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.02 ms on average, 2.98 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: C, at 326.7 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.03 ms on average, 3.29 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Am, at 333.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.02 ms on average, 3.43 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 2.70 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.32 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.01 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the songbook opened, at 355.7 s: the world waits
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.01 ms on average, 3.19 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.01 ms on average, 3.58 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 2.85 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.01 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.65 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.07 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.05 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.16 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 3.06 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.22 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+closed, at 404.6 s: the world waited 48.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.17 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: Em, at 361.0 s
+the chord: Bm, at 361.5 s
+the chord: Em, at 362.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.95 ms on average, 3.29 ms at most
+the sound: the slowest buffer so far took 702 us of its 2667; real-time priority granted
+the chord: G, at 362.4 s
+the chord: C, at 362.9 s
+the chord: F, at 363.4 s
+the chord: C, at 364.3 s
+the chord: F, at 365.3 s
+the chord: C, at 366.3 s
+the chord: F, at 367.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 3.11 ms at most
+the sound: the slowest buffer so far took 704 us of its 2667; real-time priority granted
+the chord: C, at 368.3 s
+the chord: F, at 369.0 s
+the chord: C, at 369.7 s
+the chord: F, at 370.3 s
+the chord: C, at 370.9 s
+the chord: F, at 371.5 s
+the chord: C, at 372.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.97 ms on average, 4.24 ms at most
+the sound: the slowest buffer so far took 704 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.84 ms on average, 3.09 ms at most
+the sound: the slowest buffer so far took 704 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 3.29 ms at most
+the sound: the slowest buffer so far took 704 us of its 2667; real-time priority granted
+the chord: F, at 383.2 s
+the chord: C, at 385.6 s
+the chord: F, at 386.4 s
+the chord: C, at 387.0 s
+the spigot: rung 1 of its ladder, at 387.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 3.73 ms at most
+the sound: the slowest buffer so far took 729 us of its 2667; real-time priority granted
+the chord: F, at 387.9 s
+the chord: C, at 388.8 s
+the chord: F, at 389.6 s
+the chord: C, at 390.5 s
+the spigot: rung 2 of its ladder, at 390.5 s
+the chord: F, at 391.3 s
+the chord: C, at 392.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.07 ms at most
+the sound: the slowest buffer so far took 747 us of its 2667; real-time priority granted
+the chord: F, at 392.9 s
+the chord: C, at 393.6 s
+the chord: F, at 394.4 s
+the chord: C, at 395.2 s
+the chord: F, at 396.1 s
+the chord: C, at 396.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.44 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 399.4 s
+the chord: C, at 401.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.16 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.14 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 408.5 s
+the chord: Bb, at 411.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.05 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 413.4 s
+the chord: C, at 414.1 s
+the chord: G, at 414.6 s
+the chord: C, at 415.4 s
+the chord: F, at 415.8 s
+the chord: C, at 416.5 s
+the chord: F, at 417.2 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.02 ms on average, 3.58 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: C, at 418.0 s
+the chord: F, at 419.3 s
+the chord: C, at 421.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.21 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 425.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.98 ms on average, 3.07 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: C, at 428.3 s
+the chord: F, at 431.6 s
+the chord: C, at 432.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.96 ms on average, 2.91 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 433.0 s
+the chord: C, at 433.5 s
+the chord: F, at 434.2 s
+the chord: C, at 434.7 s
+the chord: F, at 435.3 s
+the chord: C, at 435.9 s
+the chord: F, at 436.4 s
+the chord: C, at 437.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.04 ms on average, 3.06 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 437.6 s
+the chord: C, at 438.2 s
+the chord: F, at 438.8 s
+the chord: C, at 441.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.99 ms on average, 3.04 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: F, at 445.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.00 ms on average, 3.92 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the chord: C, at 448.1 s
+the songbook opened, at 499.2 s: the world waits
+closed, at 500.0 s: the world waited 0.7 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.97 ms on average, 3.18 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+the songbook opened, at 502.3 s: the world waits
+closed, at 503.0 s: the world waited 0.7 s
+the bench opened, at 503.6 s: the world waits
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 6.25 ms on average, 12.01 ms at most
+the sound: the slowest buffer so far took 886 us of its 2667; real-time priority granted
+closed, at 506.8 s: the world waited 3.2 s
+the songbook opened, at 508.7 s: the world waits
+quit after 30380 frames

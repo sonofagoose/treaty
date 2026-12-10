@@ -1,7 +1,8 @@
 //! The ground's height: platforms to stand on, whose sides stop a body; gaps a body falls into and
 //! floats back out of; and channels water runs down. Some platforms answer the chord under Hum: a
 //! lift rises while its chord is under him, and a bridge is solid only under, on a minor chord, and
-//! a ghost of light otherwise. A place's terrain is its content (`content/terrain.toml`).
+//! a ghost of light otherwise. A place's terrain is a file of its content, each platform, gap and
+//! channel a table with a name, so that a value set by hand stays with its row when rows are added.
 
 use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
@@ -171,19 +172,40 @@ struct TerrainFile {
     under_ease_s: f32,
     ghost: f32,
     step_up: f32,
+    /// The platforms, the gaps and the channels, each by its name.
     #[serde(default)]
-    platform: Vec<PlatformFile>,
+    platform: toml::Table,
     #[serde(default, rename = "void")]
-    voids: Vec<Void>,
+    voids: toml::Table,
     #[serde(default)]
-    channel: Vec<ChannelFile>,
+    channel: toml::Table,
+}
+
+/// The rows of a table of named rows, in the order the file writes them.
+fn rows<T: serde::de::DeserializeOwned>(
+    file: &str,
+    what: &str,
+    table: toml::Table,
+) -> Result<Vec<(String, T)>, String> {
+    table
+        .into_iter()
+        .map(|(name, v)| {
+            v.try_into()
+                .map(|row| (name.clone(), row))
+                .map_err(|e| format!("{file}: {what} {name}: {e}"))
+        })
+        .collect()
 }
 
 /// A place's ground.
 #[derive(Clone, Debug)]
 pub struct Terrain {
+    /// The file it was read from, to be read again while the game runs.
+    file: String,
     pub basin: Option<Basin>,
+    /// The platforms, and each one's name.
     pub platforms: Vec<Platform>,
+    names: Vec<String>,
     pub voids: Vec<Void>,
     pub channels: Vec<Channel>,
     /// Seconds a lift and a bridge take to come most of the way.
@@ -196,10 +218,16 @@ pub struct Terrain {
 }
 
 impl Terrain {
-    pub fn from_content(c: &Content) -> Result<Terrain, String> {
-        let f: TerrainFile = c.file("terrain.toml")?;
-        let mut platforms = Vec::with_capacity(f.platform.len());
-        for (i, p) in f.platform.iter().enumerate() {
+    /// A place's ground from the content file `file`.
+    pub fn from_content(c: &Content, file: &str) -> Result<Terrain, String> {
+        let f: TerrainFile = c.file(file)?;
+        let rows_p: Vec<(String, PlatformFile)> = rows(file, "platform", f.platform)?;
+        let voids: Vec<(String, Void)> = rows(file, "void", f.voids)?;
+        let channels: Vec<(String, ChannelFile)> = rows(file, "channel", f.channel)?;
+        let mut platforms = Vec::with_capacity(rows_p.len());
+        let mut names = Vec::with_capacity(rows_p.len());
+        for (name, p) in &rows_p {
+            names.push(name.clone());
             let shape = match (p.radius, p.half) {
                 (Some(r), None) => Shape::Disc {
                     x: p.at[0],
@@ -214,9 +242,7 @@ impl Terrain {
                     yaw: p.yaw,
                 },
                 _ => {
-                    return Err(format!(
-                        "terrain.toml: platform {i} wants a radius or a half"
-                    ));
+                    return Err(format!("{file}: platform {name} wants a radius or a half"));
                 }
             };
             let lift = match p.lift {
@@ -237,13 +263,14 @@ impl Terrain {
             });
         }
         Ok(Terrain {
+            file: file.to_string(),
             basin: f.basin,
             platforms,
-            voids: f.voids,
-            channels: f
-                .channel
+            names,
+            voids: voids.into_iter().map(|(_, v)| v).collect(),
+            channels: channels
                 .iter()
-                .map(|c| Channel {
+                .map(|(_, c)| Channel {
                     from: c.from,
                     to: c.to,
                     group: c.group,
@@ -257,12 +284,13 @@ impl Terrain {
         })
     }
 
-    /// New numbers while the game runs: the shapes and heights again, what moves kept where it is
-    /// and every channel's water kept.
+    /// New numbers while the game runs: the shapes and heights again, what moves kept where it
+    /// is, each platform by its name, and every channel's water kept.
     pub fn renew(&mut self, c: &Content) {
-        if let Ok(mut t) = Terrain::from_content(c) {
-            if t.platforms.len() == self.platforms.len() {
-                for (n, o) in t.platforms.iter_mut().zip(&self.platforms) {
+        if let Ok(mut t) = Terrain::from_content(c, &self.file) {
+            for (n, name) in t.platforms.iter_mut().zip(&t.names) {
+                if let Some(i) = self.names.iter().position(|o| o == name) {
+                    let o = &self.platforms[i];
                     n.top = o.top;
                     n.was_top = o.was_top;
                     n.solid = o.solid;

@@ -1,6 +1,7 @@
-# The Garden's height (accord_world::terrain): its platforms, gaps and channels. The layout is
-# Claude's, and every number is a bet for the bench. Distances in metres; up the page is -z; the
-# spigot stands at [0, -9] and Hum stands at about [0, -4] when the page has stood.
+# The Garden's height (accord_world::terrain): its platforms, gaps and channels, each a table with a
+# name, so that a value set by hand stays with its row when rows are added. The layout is Claude's,
+# the names are working names, and every number is a bet for the bench. Distances in metres; up the
+# page is -z; the spigot stands at [0, -9] and Hum stands at about [0, -4] when the page has stood.
 
 lift_ease_s = 0.35        # a lift comes most of the way to its height in this many seconds
 under_ease_s = 0.25       # and a bridge to solid, or back to a ghost
@@ -18,14 +19,14 @@ fill_s = 1.5              # a landmark won, its water runs down its channel into
 # but F (the best, a running triple from a disc under the supertonic's lighter pull, peaks near
 # 9.7 m and catches at 10.8); on F they stand at 1.2, 4.7 and 8.3, each a single's hop. The reach
 # test holds this (treaty-play, `the_terrace_needs_f`).
-[[platform]]
+[platform.step-1]
 at = [-10.0, -14.0]
 radius = 2.2
 top = 1.2
 thickness = 0.6
 group = 0
 
-[[platform]]
+[platform.step-2]
 at = [-15.0, -17.0]
 radius = 2.2
 top = 1.2
@@ -34,7 +35,7 @@ lift = [11, 0]            # F
 lift_height = 3.5
 group = 0
 
-[[platform]]
+[platform.step-3]
 at = [-20.0, -20.0]
 radius = 2.2
 top = 1.2
@@ -43,14 +44,14 @@ lift = [11, 0]
 lift_height = 7.1
 group = 0
 
-[[platform]]
+[platform.terrace]
 at = [-27.0, -25.0]
 radius = 6.0
 top = 12.0
 thickness = 12.0
 group = 0
 
-[[channel]]               # from the terrace's foot down to the basin
+[channel.terrace]               # from the terrace's foot down to the basin
 from = [-22.0, -21.5]
 to = [-5.6, -10.5]
 group = 0

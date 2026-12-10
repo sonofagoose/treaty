@@ -2,6 +2,7 @@
 //! done, and which page the moment asks for. The program draws them without words; a page's name
 //! waits until it is asked for, and so do a verse's letters and numbers.
 
+use accord_world::Home;
 use sonido_theory::{Cell, Ring};
 
 use crate::{Act, Here, Opening, Play};
@@ -139,17 +140,20 @@ pub fn needed(o: &Play) -> Option<Page> {
     }
 }
 
-/// A chord's number in the day's key of C, as the songbook writes it under the line: I, IV, V, vi.
-/// In the wheel's order: the majors clockwise from C, then the minors under them.
+/// A chord's number in the key of `home`, as the songbook writes it under the line: I, IV, V, vi.
+/// In the wheel's order: the majors clockwise from the key's own, then the minors under them.
 #[must_use]
-pub fn numeral(cell: Cell) -> &'static str {
+pub fn numeral(home: Home, cell: Cell) -> &'static str {
     const MAJOR: [&str; 12] = [
         "I", "V", "II", "VI", "III", "VII", "#IV", "bII", "bVI", "bIII", "bVII", "IV",
     ];
     const MINOR: [&str; 12] = [
         "vi", "iii", "vii", "#iv", "#i", "#v", "#ii", "bvii", "iv", "i", "v", "ii",
     ];
-    let at = usize::from(cell.at) % 12;
+    let at = usize::from(sonido_theory::wheel::clockwise(
+        home.key.tonic_cell(),
+        cell.at,
+    ));
     match cell.ring {
         Ring::Major => MAJOR[at],
         Ring::Minor => MINOR[at],
@@ -164,12 +168,12 @@ mod tests {
     #[test]
     fn the_numbers_under_the_line_are_the_chords_degrees() {
         // home, the lift, the lean and the one under home, as the key of C names them
-        assert_eq!(numeral(Cell::major(0)), "I");
-        assert_eq!(numeral(Cell::major(11)), "IV");
-        assert_eq!(numeral(Cell::major(1)), "V");
-        assert_eq!(numeral(Cell::minor(0)), "vi");
-        assert_eq!(numeral(Cell::minor(11)), "ii");
-        assert_eq!(numeral(Cell::minor(1)), "iii");
+        assert_eq!(numeral(Home::default(), Cell::major(0)), "I");
+        assert_eq!(numeral(Home::default(), Cell::major(11)), "IV");
+        assert_eq!(numeral(Home::default(), Cell::major(1)), "V");
+        assert_eq!(numeral(Home::default(), Cell::minor(0)), "vi");
+        assert_eq!(numeral(Home::default(), Cell::minor(11)), "ii");
+        assert_eq!(numeral(Home::default(), Cell::minor(1)), "iii");
         // and they agree with the key's own degrees for the three that have them
         assert_eq!(Key::C.chord_degree(Cell::major(0)), Some(Degree::Tonic));
         assert_eq!(

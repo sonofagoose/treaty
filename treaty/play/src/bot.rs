@@ -4,7 +4,6 @@
 use accord_world::body::world_to_stick;
 use accord_world::combat::State;
 use accord_world::{RATE, STEP};
-use sonido_theory::Cell;
 
 use crate::{Act, Hands, Here, Opening, Play};
 
@@ -126,7 +125,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         .channels
         .iter()
         .any(|c| c.group == 0 && c.flowing_since.is_some());
-    let (f, home) = (Cell::major(11), Cell::major(0));
+    let (f, home) = (o.harmony.home.written([-1, 0]), o.harmony.home.cell());
     if won {
         // the tether let go, and back to where the page stood him; there, the spigot's turn
         let (dx, dz) = (

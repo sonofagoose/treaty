@@ -43,7 +43,7 @@ fn reached(tops: &[f32], hop: f32) -> f32 {
 #[test]
 fn the_terrace_needs_f_under_every_other_chord_and_on_f_plain_jumps_climb_it() {
     let o = play();
-    let home = Cell::major(0);
+    let home = o.harmony.home.cell();
     let terrace = tops(&o, 0, home).into_iter().fold(0.0, f32::max);
     let lifts: Vec<Cell> = o
         .place

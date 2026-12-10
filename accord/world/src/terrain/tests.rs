@@ -160,8 +160,12 @@ fn a_shapes_edge_is_its_nearest_rim_and_the_way_out_there() {
 #[test]
 fn the_gardens_terrain_reads() {
     let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-    let t =
-        Terrain::from_content(&Content::load(dir).unwrap(), "places/garden/terrain.toml").unwrap();
+    let t = Terrain::from_content(
+        &Content::load(dir).unwrap(),
+        "places/garden/terrain.toml",
+        Home::default(),
+    )
+    .unwrap();
     assert!(!t.platforms.is_empty());
     assert!(t.channels.iter().any(|c| c.group == 0));
 }

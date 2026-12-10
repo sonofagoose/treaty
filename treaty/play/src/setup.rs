@@ -10,15 +10,16 @@ impl Play {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
         let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
-        let harmony = Harmony::from_content(c).map_err(|e| format!("the chords: {e}"))?;
+        let mut harmony = Harmony::from_content(c).map_err(|e| format!("the chords: {e}"))?;
         let place = Place::from_content(c, place::GARDEN, &harmony.kinds)
             .map_err(|e| format!("the Garden: {e}"))?;
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
-        let combat = Combat::from_content(c, &place.file("creatures.toml"))
+        let combat = Combat::from_content(c, &place.file("creatures.toml"), place.home)
             .map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
-        let day = Note::C;
+        harmony.enter(place.home);
+        let day = place.home.key.tonic();
         let late = n.time.begin_in_garden;
         let mut play = Play {
             n,
@@ -89,12 +90,13 @@ impl Play {
         }
         self.harmony.renew(c);
         self.place.renew(c, &self.harmony.kinds);
+        self.harmony.home = self.place.home;
         if let Ok(ev) = Evening::from_content(c) {
             self.evening = ev;
         }
         if let Ok(cv) = Cave::from_content(c) {
             self.cave = cv;
         }
-        self.combat.renew(c);
+        self.combat.renew(c, self.place.home);
     }
 }

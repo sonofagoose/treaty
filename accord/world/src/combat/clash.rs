@@ -140,7 +140,7 @@ impl Combat {
             s.cooldown
         };
         self.strike_ready = t.now + (gap * crate::RATE as f32) as u64;
-        let note = crate::harmony::arpeggio(t.cell, t.third)[self.arp % 4];
+        let note = crate::harmony::arpeggio(t.home.chord_on(t.cell), t.third)[self.arp % 4];
         self.arp += 1;
         let (_, off) = t.clock.nearest(t.now);
         let on_tick = off <= t.window;

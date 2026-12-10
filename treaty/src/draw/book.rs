@@ -238,7 +238,7 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
             let w = Draw::text_width(size, letter);
             let at = s.at(cx, y - 60.0);
             d.text([at[0] - w * 0.5, at[1]], size, c, letter);
-            let number = book::numeral(cell);
+            let number = book::numeral(o.harmony.home, cell);
             let w = Draw::text_width(size, number);
             let at = s.at(cx, y + 42.0);
             d.text([at[0] - w * 0.5, at[1]], size, alpha(HUM, 0.85), number);

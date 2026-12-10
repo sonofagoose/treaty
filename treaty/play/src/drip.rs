@@ -1,7 +1,7 @@
 //! Drip: when he sings with Hum, when he ticks, where he is. He is the only metronome there is:
 //! nothing else in the play ticks.
 
-use sonido_theory::{Key, Note, Role, Voicing};
+use sonido_theory::{Note, Role, Voicing};
 
 use crate::{Act, Here, Opening, Play, Sound, secs};
 
@@ -69,7 +69,7 @@ impl Play {
     #[must_use]
     pub fn count_note(&self, k: u64) -> Option<Note> {
         let count = self.combat.count_at(k)?;
-        let chord = Key::C.chord_on(count.cell);
+        let chord = self.harmony.home.chord_on(count.cell);
         let root = chord.root;
         let members = chord.plain(Voicing::TRIAD);
         let of = |role: Role| {

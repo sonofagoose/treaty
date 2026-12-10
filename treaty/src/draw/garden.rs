@@ -5,7 +5,7 @@ use accord_sound::Levels;
 use accord_world::RATE;
 use treaty_play::Play;
 
-use super::{m_ground, with};
+use super::{chord_colour, m_ground, with};
 use treaty_play::Source;
 
 /// Above ground: the asters, the spigot and its handle, the groove and the water, the pool and its
@@ -65,7 +65,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         + 10.0 * pipe_level
         + 12.0 * knock_level)
         .min(1.0);
-    let brass = with(colour_of(0), lit * dusk.max(0.3));
+    let brass = with(chord_colour(o.harmony.home.cell()), lit * dusk.max(0.3));
     let at = |h: f32| [f[0], tall * h, f[2]];
     let spout_end = [f[0], tall * 0.78, f[2] + spigot.spout_out];
     let spout_low = [f[0], tall * 0.45, f[2] + spigot.spout_out];
@@ -169,7 +169,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [island[0], 0.0, island[1]],
             [island[0], 6.0, island[1]],
             0.2,
-            with(colour_of(0), post_lit),
+            with(chord_colour(o.harmony.home.cell()), post_lit),
         );
     }
     if night > 0.0 {

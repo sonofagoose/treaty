@@ -21,16 +21,15 @@ mod round_up;
 #[cfg(test)]
 mod tests;
 
-pub use crate::harmony::arpeggio;
 pub use creature::{Creature, Kind, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 
-use sonido_theory::{Cell, Key, Note};
+use sonido_theory::{Cell, Note};
 
 use crate::content::{Content, rows};
+use crate::home::Home;
 use crate::pulse::Clock;
 use creature::CreatureFile;
-use creature::cell_of;
 use motion::near;
 use numbers::{File, PackFile};
 
@@ -51,6 +50,7 @@ pub struct Turn<'a> {
     /// found.
     pub hum: [f32; 3],
     pub untouchable: bool,
+    pub home: Home,
     pub cell: Cell,
     pub third: bool,
     /// The hands: a strike, a dodge that went, the hum held.
@@ -169,7 +169,7 @@ pub struct Combat {
 
 impl Combat {
     /// The fight, with the creatures of the content file `pack`.
-    pub fn from_content(c: &Content, pack: &str) -> Result<Combat, String> {
+    pub fn from_content(c: &Content, pack: &str, home: Home) -> Result<Combat, String> {
         let f: File = c.file(FIGHT)?;
         let mut kinds: Vec<Kind> = Vec::new();
         for (name, mut k) in rows::<Kind>(KINDS, "kind", c.file(KINDS)?)? {
@@ -186,7 +186,7 @@ impl Combat {
                 .ok_or_else(|| format!("{pack}: creature {name} is of no kind: {}", cf.kind))?;
             creatures.push(Creature {
                 kind,
-                cell: cell_of(cf.cell),
+                cell: home.written(cf.chord),
                 group: cf.group,
                 home: cf.home,
                 at: cf.home,
@@ -225,8 +225,8 @@ impl Combat {
     }
 
     /// New numbers while the game runs; the creatures where and as they are.
-    pub fn renew(&mut self, c: &Content) {
-        if let Ok(n) = Combat::from_content(c, &self.pack) {
+    pub fn renew(&mut self, c: &Content, home: Home) {
+        if let Ok(n) = Combat::from_content(c, &self.pack, home) {
             self.n = n.n;
         }
     }
@@ -382,7 +382,7 @@ impl Combat {
                 id,
                 at,
                 land_at: t.clock.at(land),
-                note: Key::C.chord_on(c.cell).root,
+                note: t.home.chord_on(c.cell).root,
             });
             // one new wind-up a beat
             break;

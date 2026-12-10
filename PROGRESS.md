@@ -40,11 +40,11 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     opening's `Scene`, `Dusk`, `Under`); `Act` in place of the flat list of phases; the drawing asks
     the play (`shows.rs`); the Garden as a folder of named rows (`content/places/garden/`), read as
     a `Place`.
-  - Left: the key and home read from the place, its chords written from the key (`Key::C` and
-    `Cell::major(0)` are still in the code); rooms by name, and the palette's "drip" as a second
-    voice; the fight's numbers and a place's creatures apart; then the one change he can feel, the
-    cave as a place like any other with the well as the door both ways; then the map in
-    `docs/engine.md`.
+  - Done too: the key and home from the place (`accord_world::Home`), and every chord in a place's
+    files written from its key, so a layout can stand in any key.
+  - Left: rooms by name, and the palette's "drip" as a second voice; the fight's numbers and a
+    place's creatures apart; then the one change he can feel, the cave as a place like any other
+    with the well as the door both ways; then the map in `docs/engine.md`.
   - How a pure move is looked at: the bot's log, WAV and frames before and after
     (`./dev.sh bot`, `target/bot/`) are the same bytes.
 - **Next:** the rest of step 2, then step 3, rhythm everywhere.

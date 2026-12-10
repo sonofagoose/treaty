@@ -33,7 +33,7 @@ impl Play {
     /// The step's moves, as sounds.
     pub(crate) fn sound_moves(&mut self, now: u64, out: &mut Vec<Sound>) {
         let m = self.n.moves;
-        let notes = arpeggio(self.harmony.cell, self.harmony.third);
+        let notes = arpeggio(self.harmony.chord(), self.harmony.third);
         // on Drip's tick, while he ticks
         let bloom = self.drip.awake && self.clock.nearest(now).1 <= self.window();
         let (gain, ring) = if bloom {
@@ -114,7 +114,7 @@ mod tests {
             ..run
         };
         o.step(&jump, 600 * u64::from(STEP), &mut out);
-        let notes = arpeggio(o.harmony.cell, o.harmony.third);
+        let notes = arpeggio(o.harmony.chord(), o.harmony.third);
         let heard = moves(&out);
         assert_eq!(heard.len(), 1, "{heard:?}");
         let Sound::Strike(s) = heard[0] else {

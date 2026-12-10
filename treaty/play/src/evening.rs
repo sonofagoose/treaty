@@ -1,7 +1,5 @@
 //! The evening's end: the pool, the river to the island as night falls, the day sung back.
 
-use sonido_theory::Key;
-
 use crate::{Act, Here, Play, Sound, ease, secs};
 
 /// Where the evening's end stands.
@@ -90,7 +88,7 @@ impl Play {
     /// the last bar home, warm with the third once it is found.
     pub fn song_chords(&self) -> Vec<sonido_theory::Cell> {
         let bars = self.evening.bars.max(1) as usize;
-        let home = sonido_theory::Cell::major(0);
+        let home = self.harmony.home.cell();
         let played: Vec<sonido_theory::Cell> = self.chords.played.to_vec();
         let mut out = Vec::with_capacity(bars);
         for b in 0..bars - 1 {
@@ -129,7 +127,7 @@ impl Play {
                 for b in 0..bars {
                     let at = self.dusk.song_from + b * 4 * self.clock.beat();
                     let cell = chords[b as usize];
-                    let chord = Key::C.chord_on(cell);
+                    let chord = self.harmony.home.chord_on(cell);
                     out.push(Sound::Chord {
                         at,
                         chord: Some(chord),

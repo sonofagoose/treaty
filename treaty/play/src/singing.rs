@@ -2,7 +2,6 @@
 //! singer's entrance is; a bar of calls on Drip's beat earns the hum.
 
 use accord_world::harmony::Call;
-use sonido_theory::{Degree, Key};
 
 use crate::{ANSWERS, Act, Hands, Here, Opening, Play, Sound, samples, secs};
 
@@ -166,8 +165,8 @@ impl Play {
     /// beat if Hum came in just before it and with him if just after, and they are in.
     pub(crate) fn join(&mut self, k: u64, at: u64, now: u64, out: &mut Vec<Sound>) {
         self.drip_joins(k, at, out);
-        let home = Key::C.chord(Degree::Tonic);
-        self.harmony.cell = sonido_theory::Cell::major(0);
+        self.harmony.cell = self.harmony.home.cell();
+        let home = self.harmony.chord();
         out.push(Sound::Chord {
             at: self.clock.at(k).max(at),
             chord: Some(home),

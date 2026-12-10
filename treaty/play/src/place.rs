@@ -3,9 +3,9 @@
 //! `place.toml` (the instrument, the pool, the well), `terrain.toml`, `things.toml`,
 //! `creatures.toml`.
 
-use accord_world::Content;
 use accord_world::harmony::{Kind, Things};
 use accord_world::terrain::Terrain;
+use accord_world::{Content, Home};
 use serde::Deserialize;
 
 use crate::spigot::{self, Spigot};
@@ -33,14 +33,26 @@ pub struct Well {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
+    /// Its key, in fifths from C; and the chord it comes home to: the key's own major chord (0),
+    /// or its relative minor (1).
+    key: i8,
+    home: u8,
     spigot: spigot::Numbers,
     pool: Pool,
     well: Well,
 }
 
+impl File {
+    fn home(&self) -> Home {
+        Home::new(self.key, self.home != 0)
+    }
+}
+
 /// A place, as it is now.
 pub struct Place {
     name: String,
+    /// Its key, and the chord it comes home to.
+    pub home: Home,
     /// Its height: platforms, gaps, channels and the basin.
     pub terrain: Terrain,
     /// Its things, which answer the chord under Hum.
@@ -67,8 +79,9 @@ impl Place {
             ));
         }
         Ok(Place {
-            terrain: Terrain::from_content(c, &file("terrain.toml"))?,
-            things: Things::from_content(c, &file("things.toml"), kinds)?,
+            home: f.home(),
+            terrain: Terrain::from_content(c, &file("terrain.toml"), f.home())?,
+            things: Things::from_content(c, &file("things.toml"), kinds, f.home())?,
             spigot: Spigot::new(f.spigot),
             pool: f.pool,
             well: f.well,
@@ -82,12 +95,13 @@ impl Place {
         if let Ok(f) = c.file::<File>(&self.file("place.toml"))
             && !f.spigot.lit.is_empty()
         {
+            self.home = f.home();
             self.spigot.n = f.spigot;
             self.pool = f.pool;
             self.well = f.well;
         }
-        self.terrain.renew(c);
-        self.things.renew(c, kinds);
+        self.terrain.renew(c, self.home);
+        self.things.renew(c, kinds, self.home);
     }
 
     /// The name of one of its files, such as `places/garden/creatures.toml`.

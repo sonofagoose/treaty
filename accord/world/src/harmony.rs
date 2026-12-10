@@ -5,12 +5,13 @@
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
 
 use serde::Deserialize;
-use sonido_theory::{Cell, Chord, Degree, Key, Note, Role, Voicing};
+use sonido_theory::{Cell, Chord, Degree, Note, Role, Voicing};
 
 use crate::RATE;
 use crate::body::Feel;
 use crate::content::{Content, rows};
 use crate::event::Family;
+use crate::home::Home;
 
 /// A kind: data made of the shared reactions.
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -156,6 +157,8 @@ fn family_of(n: u8) -> Family {
 pub struct Harmony {
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
+    /// The home the chord is heard from: the place's Hum is in.
+    pub home: Home,
     /// The chord under Hum.
     pub cell: Cell,
     /// Whether Hum's voice has found the third.
@@ -168,6 +171,7 @@ impl Things {
         c: &Content,
         file: &str,
         kinds: &[(String, Kind)],
+        home: Home,
     ) -> Result<Things, String> {
         let placed: ThingsFile = c.file(file)?;
         let placed: Vec<(String, ThingFile)> = rows(file, "thing", placed.thing)?;
@@ -186,8 +190,9 @@ impl Things {
             t.z.push(th.at[1]);
             t.tall.push(th.tall);
             t.head.push(th.head);
-            t.note.push(note_of_cell(th.fifths));
-            t.cell.push(th.fifths.rem_euclid(12) as u8);
+            let note = home.note(th.fifths);
+            t.note.push(note);
+            t.cell.push(note.cell());
             t.light.push(kinds[k].1.resting_light);
             t.rise.push(0.0);
             t.rang.push(0);
@@ -196,8 +201,8 @@ impl Things {
     }
 
     /// Takes new numbers, each thing keeping what it was doing, by its name.
-    pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)]) {
-        if let Ok(mut t) = Things::from_content(c, &self.file, kinds) {
+    pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)], home: Home) {
+        if let Ok(mut t) = Things::from_content(c, &self.file, kinds, home) {
             for (i, name) in t.names.iter().enumerate() {
                 if let Some(o) = self.names.iter().position(|n| n == name) {
                     t.light[i] = self.light[o];
@@ -218,14 +223,22 @@ impl Harmony {
         Ok(Harmony {
             kinds,
             faces: chords.faces,
-            cell: Cell::major(0),
+            home: Home::default(),
+            cell: Home::default().cell(),
             third: false,
         })
+    }
+
+    /// Into a place whose home is `home`: the chord under Hum is its own.
+    pub fn enter(&mut self, home: Home) {
+        self.home = home;
+        self.cell = home.cell();
     }
 
     /// Takes new numbers, keeping the chord and what the voice has found.
     pub fn renew(&mut self, c: &Content) {
         if let Ok(mut g) = Harmony::from_content(c) {
+            g.home = self.home;
             g.cell = self.cell;
             g.third = self.third;
             *self = g;
@@ -234,7 +247,7 @@ impl Harmony {
 
     /// The chord under Hum.
     pub fn chord(&self) -> Chord {
-        Key::C.chord_on(self.cell)
+        self.home.chord_on(self.cell)
     }
 
     /// What the chord makes of Hum's body: Gameguy's six bodies, and outside the day, its axis.
@@ -246,7 +259,7 @@ impl Harmony {
     #[must_use]
     pub fn feel_of(&self, cell: Cell) -> Feel {
         let f = self.faces;
-        match Key::C.chord_degree(cell) {
+        match self.home.degree(cell) {
             Some(Degree::Subdominant) => Feel {
                 pull: f.lift_pull,
                 ..Feel::default()
@@ -334,11 +347,10 @@ impl Harmony {
     }
 }
 
-/// The chord's arpeggio under `cell`: root, third, fifth, octave once the third is found; before,
+/// A chord's arpeggio: root, third, fifth, octave once the third is found; before,
 /// root, fifth, octave, and the fifth over it.
 #[must_use]
-pub fn arpeggio(cell: Cell, third: bool) -> [Note; 4] {
-    let chord = Key::C.chord_on(cell);
+pub fn arpeggio(chord: Chord, third: bool) -> [Note; 4] {
     let root = chord.root;
     let members = chord.plain(Voicing::TRIAD);
     let of = |role: Role| {
@@ -364,7 +376,7 @@ mod tests {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
         let c = Content::load(dir).unwrap();
         let g = Harmony::from_content(&c).unwrap();
-        let t = Things::from_content(&c, "places/garden/things.toml", &g.kinds).unwrap();
+        let t = Things::from_content(&c, "places/garden/things.toml", &g.kinds, g.home).unwrap();
         (g, t)
     }
 

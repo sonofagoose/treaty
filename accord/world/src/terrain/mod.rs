@@ -8,6 +8,7 @@ use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
 
 use crate::content::{Content, rows};
+use crate::home::Home;
 use crate::solid::{self, Solid};
 
 mod edges;
@@ -137,8 +138,8 @@ struct PlatformFile {
     yaw: f32,
     top: f32,
     thickness: f32,
-    /// The chord it lifts on, as the wheel numbers it (fifths from C), and the ring: 0 major.
-    lift: Option<[u8; 2]>,
+    /// The chord it lifts on, written from the place's key (`Home::written`).
+    lift: Option<[i8; 2]>,
     #[serde(default)]
     lift_height: f32,
     #[serde(default)]
@@ -203,7 +204,7 @@ pub struct Terrain {
 
 impl Terrain {
     /// A place's ground from the content file `file`.
-    pub fn from_content(c: &Content, file: &str) -> Result<Terrain, String> {
+    pub fn from_content(c: &Content, file: &str, home: Home) -> Result<Terrain, String> {
         let f: TerrainFile = c.file(file)?;
         let rows_p: Vec<(String, PlatformFile)> = rows(file, "platform", f.platform)?;
         let voids: Vec<(String, Void)> = rows(file, "void", f.voids)?;
@@ -229,11 +230,7 @@ impl Terrain {
                     return Err(format!("{file}: platform {name} wants a radius or a half"));
                 }
             };
-            let lift = match p.lift {
-                Some([at, 0]) => Some((Cell::major(at % 12), p.lift_height)),
-                Some([at, _]) => Some((Cell::minor(at % 12), p.lift_height)),
-                None => None,
-            };
+            let lift = p.lift.map(|chord| (home.written(chord), p.lift_height));
             platforms.push(Platform {
                 shape,
                 base_top: p.top,
@@ -270,8 +267,8 @@ impl Terrain {
 
     /// New numbers while the game runs: the shapes and heights again, what moves kept where it
     /// is, each platform by its name, and every channel's water kept.
-    pub fn renew(&mut self, c: &Content) {
-        if let Ok(mut t) = Terrain::from_content(c, &self.file) {
+    pub fn renew(&mut self, c: &Content, home: Home) {
+        if let Ok(mut t) = Terrain::from_content(c, &self.file, home) {
             for (n, name) in t.platforms.iter_mut().zip(&t.names) {
                 if let Some(i) = self.names.iter().position(|o| o == name) {
                     let o = &self.platforms[i];

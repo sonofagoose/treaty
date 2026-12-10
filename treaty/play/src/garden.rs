@@ -1,6 +1,6 @@
 //! The Garden's play: the chords under Hum, the wheel, the spigot, and its beats.
 
-use sonido_theory::{Degree, Key};
+use sonido_theory::Degree;
 
 use crate::spigot::Lights;
 use crate::{Act, Ending, Hands, Here, Play, Sound, samples, secs};
@@ -76,7 +76,7 @@ impl Play {
         // (under A minor, or F, the chord's A a whole tone above him)
         if self.drip.singing
             && !matches!(
-                Key::C.chord_degree(self.harmony.cell),
+                self.harmony.home.degree(self.harmony.cell),
                 Some(Degree::Dominant | Degree::Tonic)
             )
         {
@@ -143,7 +143,7 @@ impl Play {
         self.act == Act::Free(Here::Above)
             && self.in_well()
             && hands.under
-            && self.harmony.cell == sonido_theory::Cell::minor(0)
+            && self.harmony.cell == self.harmony.home.cell().relative()
     }
 
     /// Whether the whole wheel is open: R1 held long enough, in the Garden.

@@ -7,7 +7,7 @@ use accord_world::body::stick_to_world;
 use accord_world::combat::{Out, Turn};
 use accord_world::harmony::Strike;
 use accord_world::pulse::{AudioFeel, TimeFeel};
-use sonido_theory::{Key, Note};
+use sonido_theory::Note;
 
 use crate::{Hands, Play, RATE, Sound, Source, secs};
 
@@ -67,6 +67,7 @@ impl Play {
             window,
             hum: [self.hum.body.x, self.hum.body.y, self.hum.body.z],
             untouchable: self.hum.body.iframes > 0.0,
+            home: self.harmony.home,
             cell: self.harmony.cell,
             third: self.harmony.third,
             strike: hands.strike,
@@ -94,7 +95,8 @@ impl Play {
                 ring: 0.0,
             })
         };
-        let root_of = |p: &Play, id: usize| Key::C.chord_on(p.combat.creatures[id].cell).root;
+        let root_of =
+            |p: &Play, id: usize| p.harmony.home.chord_on(p.combat.creatures[id].cell).root;
         match o {
             Out::WindUp {
                 id,

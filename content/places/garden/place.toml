@@ -2,6 +2,10 @@
 # its things things.toml and its creatures creatures.toml, beside this file. The staging is
 # Claude's; every number is a bet for the bench. Distances in metres; up the page is -z.
 
+key = 0                   # its key, in fifths from C: sharpward up, flatward down
+home = 0                  # the chord it comes home to: the key's own major chord (0), or its relative
+                          # minor (1)
+
 # The Garden's instrument: the spigot (treaty_play::spigot). Once every landmark's water is in the
 # basin round its foot, it lights and calls; Hum walks to it, and there it sounds the third the open
 # fifths lack, the chords turn warm, and the water comes. A stopped pipe sounds its odd overtones,

@@ -113,18 +113,8 @@ impl Creature {
 #[serde(deny_unknown_fields)]
 pub struct CreatureFile {
     pub kind: String,
-    /// Its chord: fifths from C, and the ring (0 major, 1 minor).
-    pub cell: [u8; 2],
+    /// Its chord, written from the place's key (`Home::written`).
+    pub chord: [i8; 2],
     pub group: u8,
     pub home: [f32; 3],
-}
-
-/// A cell from content's two numbers.
-#[must_use]
-pub fn cell_of(c: [u8; 2]) -> Cell {
-    if c[1] == 0 {
-        Cell::major(c[0] % 12)
-    } else {
-        Cell::minor(c[0] % 12)
-    }
 }

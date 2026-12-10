@@ -94,7 +94,7 @@ impl Play {
                 self.hum.follow.snap([core::f32::consts::PI, 0.0]);
                 self.hum.steer.reset(core::f32::consts::PI);
                 self.under.second = true;
-                self.harmony.cell = sonido_theory::Cell::major(0);
+                self.harmony.cell = self.harmony.home.cell();
                 out.push(Sound::Chord {
                     at: now,
                     chord: Some(self.harmony.chord()),
@@ -125,7 +125,7 @@ impl Play {
                     }
                 }
                 self.tick_drip(now, out);
-                self.harmony.cell = sonido_theory::Cell::major(0);
+                self.harmony.cell = self.harmony.home.cell();
                 out.push(Sound::Chord {
                     at: now,
                     chord: Some(self.harmony.chord()),

@@ -2,7 +2,12 @@ use super::*;
 
 fn combat() -> Combat {
     let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-    Combat::from_content(&Content::load(dir).unwrap(), "places/garden/creatures.toml").unwrap()
+    Combat::from_content(
+        &Content::load(dir).unwrap(),
+        "places/garden/creatures.toml",
+        Home::default(),
+    )
+    .unwrap()
 }
 
 /// Hum a few metres off the nipper, on its level.
@@ -15,6 +20,7 @@ fn turn<'a>(clock: &'a Clock, now: u64, c: &Combat) -> Turn<'a> {
         window: 0.175,
         hum: [home[0] + 3.0, home[1], home[2]],
         untouchable: true,
+        home: Home::default(),
         cell: Cell::major(0),
         third: false,
         strike: false,

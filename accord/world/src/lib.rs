@@ -11,6 +11,7 @@ pub mod event;
 pub mod eye;
 pub mod figure;
 pub mod harmony;
+pub mod home;
 pub mod pulse;
 pub mod solid;
 pub mod steer;
@@ -18,6 +19,7 @@ pub mod terrain;
 
 pub use content::Content;
 pub use event::{Event, Family, What};
+pub use home::Home;
 pub use sonido_theory::Note;
 
 /// Samples a second.

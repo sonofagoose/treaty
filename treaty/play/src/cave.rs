@@ -14,17 +14,30 @@ pub struct Yesterday {
     pub calls: Vec<(u64, [f32; 2])>,
 }
 
+/// The second evening, as far as it has come.
+#[derive(Clone, Debug, Default)]
+pub struct Under {
+    /// The first evening, kept.
+    pub yesterday: Yesterday,
+    /// When the cave was entered; 0 before.
+    pub since: u64,
+    /// The second evening: the water runs down the well.
+    pub second: bool,
+    /// Where Hum stood when he went under.
+    pub(crate) from: [f32; 2],
+}
+
 impl Play {
     /// The first evening, kept as it is played.
     pub(crate) fn keep_yesterday(&mut self, now: u64) {
-        if self.phase == Phase::Garden && !self.second {
+        if self.phase == Phase::Garden && !self.under.second {
             let (x, z, cell) = (self.hum.body.x, self.hum.body.z, self.harmony.cell);
-            let keep = self.yesterday.path.last().is_none_or(|&(at, p, c)| {
+            let keep = self.under.yesterday.path.last().is_none_or(|&(at, p, c)| {
                 let (dx, dz) = (x - p[0], z - p[1]);
                 dx * dx + dz * dz >= 0.25 || c != cell || now >= at + u64::from(RATE)
             });
             if keep {
-                self.yesterday.path.push((now, [x, z], cell));
+                self.under.yesterday.path.push((now, [x, z], cell));
             }
         }
     }
@@ -41,8 +54,8 @@ impl Play {
             let k = ease(t / self.cave.descend.max(0.1));
             let p = self.pool();
             if self.phase == Phase::Descend {
-                self.hum.body.x = self.descend_from[0] + (p[0] - self.descend_from[0]) * k;
-                self.hum.body.z = self.descend_from[1] + (p[1] - self.descend_from[1]) * k;
+                self.hum.body.x = self.under.from[0] + (p[0] - self.under.from[0]) * k;
+                self.hum.body.z = self.under.from[1] + (p[1] - self.under.from[1]) * k;
                 self.hum.body.y = -self.cave.well_depth * k * k;
             } else {
                 self.hum.body.x = p[0];
@@ -57,14 +70,14 @@ impl Play {
     /// One of the cave's ground notes, in the day's register.
     pub fn cave_note(&self, i: usize) -> Option<Note> {
         let g = self.cave.ground.get(i)?;
-        Note::from_ratio(g[0], g[1]).and_then(|r| self.day.checked_up(r))
+        Note::from_ratio(g[0], g[1]).and_then(|r| self.chords.day.checked_up(r))
     }
 
     /// Whether Hum stands in the well, in the pool, on the second evening.
     pub fn in_well(&self) -> bool {
         let p = self.pool();
         let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
-        self.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
+        self.under.second && (dx * dx + dz * dz).sqrt() < self.cave.well_radius
     }
 
     /// The second evening's beats: dawn, down the well, the cave, back up.
@@ -80,7 +93,7 @@ impl Play {
                 self.hum.body.face = core::f32::consts::PI;
                 self.hum.follow.snap([core::f32::consts::PI, 0.0]);
                 self.hum.steer.reset(core::f32::consts::PI);
-                self.second = true;
+                self.under.second = true;
                 self.harmony.cell = sonido_theory::Cell::major(0);
                 out.push(Sound::Chord {
                     at: now,
@@ -96,7 +109,7 @@ impl Play {
                 self.hum.body.face = 0.0;
                 self.hum.follow.snap([0.0, 0.0]);
                 self.hum.steer.reset(0.0);
-                self.cave_since = now;
+                self.under.since = now;
                 self.go(Phase::Cave, now);
             }
             Phase::Cave if hands.over => {

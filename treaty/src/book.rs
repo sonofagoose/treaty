@@ -51,7 +51,7 @@ pub fn leaves(o: &Play) -> Vec<Leaf> {
         .filter(|&p| !moment(p) || book::learned(o, p) || needed == Some(p))
         .map(Leaf::Hands)
         .collect();
-    if o.song_from > 0 {
+    if o.dusk.song_from > 0 {
         out.push(Leaf::Song);
     }
     out

@@ -28,7 +28,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         } else {
             0.0
         };
-        let light = (t.light[i] + 1.2 * flash).min(1.6) * (0.06 + 0.94 * o.stand) * dusk;
+        let light = (t.light[i] + 1.2 * flash).min(1.6) * (0.06 + 0.94 * o.scene.stand) * dusk;
         let c = with(colour_of(i32::from(t.cell[i])), light);
         let top_y = t.tall[i] + t.rise[i];
         let foot = [t.x[i], 0.0, t.z[i]];
@@ -61,7 +61,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let lit = (0.08
         + 0.55 * near * awake
         + 1.5 * call_level
-        + 0.9 * o.stand
+        + 0.9 * o.scene.stand
         + 10.0 * pipe_level
         + 12.0 * knock_level)
         .min(1.0);
@@ -69,7 +69,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let at = |h: f32| [f[0], tall * h, f[2]];
     let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];
     let spout_low = [f[0], tall * 0.45, f[2] + page.spout_out];
-    if o.stand > 0.02 {
+    if o.scene.stand > 0.02 {
         solid::stalk(d, at(0.0), at(0.7), 0.9, 12, &lay);
         solid::stalk(d, at(0.7), at(0.86), 1.7, 14, &lay);
         solid::stalk(d, at(0.86), at(1.0), 0.18, 8, &lay);
@@ -112,7 +112,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let pool = o.pool();
     let island = o.island_at();
     let flowing = o.spigot.flowing;
-    if o.second {
+    if o.under.second {
         // the water now runs down the well in the pool: rings drawing in and falling down the
         // shaft, and the shaft's stone going down into the dark
         let tt = now as f32 / RATE as f32;
@@ -135,7 +135,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(HUM, 0.1));
         }
     }
-    if o.stand > 0.5 {
+    if o.scene.stand > 0.5 {
         d.ground_ring(
             [pool[0], 0.02, pool[1]],
             ev.pool_radius,
@@ -249,7 +249,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     ring(d, spout_low, 0.35, brass);
     // the drops: a spark falling from the mouth, landing on the beat with a ring
     let m = o.mouth();
-    for drop in &o.drops {
+    for drop in &o.scene.drops {
         if now < drop.born {
             continue;
         }

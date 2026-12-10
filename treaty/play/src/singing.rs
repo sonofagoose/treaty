@@ -32,8 +32,9 @@ impl Play {
                 .rings
                 .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
             if self.phase == Phase::Garden {
-                if !self.second {
-                    self.yesterday
+                if !self.under.second {
+                    self.under
+                        .yesterday
                         .calls
                         .push((now, [self.hum.body.x, self.hum.body.z]));
                 }
@@ -70,12 +71,12 @@ impl Play {
         // that any four calls earn the hum
         if self.phase == Phase::Bar
             && !self.bar_free(now)
-            && let Some(b) = self.last_beat
+            && let Some(b) = self.scene.last_beat
         {
             let next = self.clock.at(b + 1) + samples(self.bar_window(now));
             if now > next {
-                self.count = 0;
-                self.last_beat = None;
+                self.scene.count = 0;
+                self.scene.last_beat = None;
             }
         }
     }
@@ -176,25 +177,26 @@ impl Play {
     pub fn marks(&self) -> Option<(u32, u32)> {
         let tm = self.n.time;
         match self.phase {
-            Phase::Bar => Some((self.count.min(tm.bar), tm.bar)),
+            Phase::Bar => Some((self.scene.count.min(tm.bar), tm.bar)),
             _ => None,
         }
     }
 
     pub(crate) fn count_call(&mut self, now: u64) {
         let (k, off) = self.clock.nearest(now);
-        if off > self.bar_window(now) || self.last_beat == Some(k) {
+        if off > self.bar_window(now) || self.scene.last_beat == Some(k) {
             return;
         }
-        self.count = if self.last_beat.is_some_and(|b| b + 1 == k) || self.bar_free(now) {
-            self.count + 1
+        self.scene.count = if self.scene.last_beat.is_some_and(|b| b + 1 == k) || self.bar_free(now)
+        {
+            self.scene.count + 1
         } else {
             1
         };
-        if self.count == 1 {
+        if self.scene.count == 1 {
             self.clock.set_one(k);
         }
-        self.last_beat = Some(k);
+        self.scene.last_beat = Some(k);
     }
 }
 
@@ -209,7 +211,7 @@ mod tests {
         // humming still as the page stood, Drip with him: turned under to A minor, he lets go
         let mut o = play();
         o.phase = Phase::Garden;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.voice.humming = true;
         o.drip.singing = true;
@@ -360,7 +362,7 @@ mod tests {
                 assert_eq!(o.marks(), Some((k as u32, o.n.time.bar)), "beat {k}");
             }
         }
-        assert_eq!(o.count, 4);
+        assert_eq!(o.scene.count, 4);
     }
 
     /// The bar of calls, asked from sample 0, with a call every `every` beats from `first` beats in:

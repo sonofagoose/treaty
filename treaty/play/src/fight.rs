@@ -11,18 +11,41 @@ use sonido_theory::{Key, Note};
 
 use crate::{Hands, Play, RATE, Sound, Source, secs};
 
+/// Hum's side of the fight, for the light and the sound.
+#[derive(Clone, Copy, Debug)]
+pub struct Fight {
+    /// How time moves now: the world, the beat, Hum, the sound's warmth.
+    pub feel: TimeFeel,
+    /// When Hum last took a blow (0: never), and where and when he last dodged.
+    pub hit_at: u64,
+    pub dodged: Option<([f32; 3], u64)>,
+    /// When Hum last struck, and the chord he struck in.
+    pub struck: Option<(u64, sonido_theory::Cell)>,
+}
+
+impl Default for Fight {
+    fn default() -> Fight {
+        Fight {
+            feel: TimeFeel::still(),
+            hit_at: 0,
+            dodged: None,
+            struck: None,
+        }
+    }
+}
+
 /// The first held-tone slot a creature's swell sounds in: the cave's ground has 1 and 2.
 const SWELL_SLOT: u8 = 4;
 
 impl Play {
     /// A step of the fight in the Garden.
-    pub(crate) fn fight(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+    pub(crate) fn fight_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let dodge = self.combat.n.dodge;
         let way = stick_to_world(hands.stick, self.hum.steer.yaw());
         let dodged = hands.dodge && !self.combat.down(now) && self.hum.body.dodge(way, &dodge);
         if dodged {
             self.done.dodges += 1;
-            self.dodged = Some(([self.hum.body.x, self.hum.body.y, self.hum.body.z], now));
+            self.fight.dodged = Some(([self.hum.body.x, self.hum.body.y, self.hum.body.z], now));
             // a dodge is a move like any other: a note of the chord under him, breathed
             let n = self.n.fight;
             let root = self.harmony.chord().root;
@@ -39,7 +62,7 @@ impl Play {
         let window = self.window();
         let turn = Turn {
             now,
-            dt: STEP as f32 / RATE as f32 * self.feel.world_scale,
+            dt: STEP as f32 / RATE as f32 * self.fight.feel.world_scale,
             clock: &self.clock,
             window,
             hum: [self.hum.body.x, self.hum.body.y, self.hum.body.z],
@@ -110,7 +133,7 @@ impl Play {
                 self.tell(format!("the fight: Hum takes a blow, at {:.1} s", secs(at)));
                 self.drip.wobble = true;
                 self.hum.body.knock(way, self.combat.n.hit.knockback);
-                self.hit_at = at.max(1);
+                self.fight.hit_at = at.max(1);
                 let low = self
                     .place_root()
                     .checked_down(Note::OCTAVE)
@@ -154,7 +177,7 @@ impl Play {
                 ..
             } => {
                 self.done.strikes += 1;
-                self.struck = Some((at, self.harmony.cell));
+                self.fight.struck = Some((at, self.harmony.cell));
                 let (family, dull) = if in_chord {
                     (Family::Bell, 0.0)
                 } else {
@@ -262,10 +285,10 @@ impl Play {
                 ..TimeFeel::still()
             },
         };
-        if (feel.audio.depth - self.feel.audio.depth).abs() > 1e-3 {
+        if (feel.audio.depth - self.fight.feel.audio.depth).abs() > 1e-3 {
             out.push(Sound::Feel(feel.audio));
         }
-        self.feel = feel;
+        self.fight.feel = feel;
     }
 }
 
@@ -282,7 +305,7 @@ mod tests {
     fn on_the_terrace() -> Play {
         let mut o = play();
         o.phase = Phase::Garden;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         let home = o.combat.creatures[0].home;
         o.hum.body.x = home[0] + 3.0;

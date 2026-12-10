@@ -12,8 +12,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     // the pocket: warm arcs in the corners while time is thick, and where the dodge was, a ring
     // left behind
     if o.combat.in_pocket(now) {
-        let depth = o.feel.audio.depth;
-        if let Some((at, when)) = o.dodged {
+        let depth = o.fight.feel.audio.depth;
+        if let Some((at, when)) = o.fight.dodged {
             let t = now.saturating_sub(when) as f32 / RATE as f32;
             d.ground_ring(
                 [at[0], at[1] + 0.03, at[2]],
@@ -50,7 +50,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         lit.extend([0u8, 1, 11].iter().map(|&a| (12 + a as usize, 0.3)));
         lit.push((usize::from(g.cell.index()), 1.0));
         accord_draw::hud::wheel(d, centre, radius, &lit);
-        if let Some(p) = o.pointing {
+        if let Some(p) = o.chords.pointing {
             let at = accord_draw::hud::cell_centre(centre, radius, usize::from(p.index()));
             d.ring(at, radius * 0.2, 2.5, HUM);
         }
@@ -60,7 +60,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     // glowing to be held), and under him the marks of the bar being made
     let (w, h) = d.size();
     let (w, h) = (w as f32, h as f32);
-    let by_drip = if o.drip_shown() && o.stand < 0.01 {
+    let by_drip = if o.drip_shown() && o.scene.stand < 0.01 {
         d.project(o.lay(o.drip_at(now)))
     } else {
         None
@@ -72,7 +72,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         ]
     });
     d.set_camera(None);
-    if let Some((text, since)) = &o.caption {
+    if let Some((text, since)) = &o.scene.caption {
         let s = (now.saturating_sub(*since)) as f32 / RATE as f32;
         let fade = (s / 0.3).min(1.0) * ((o.n.captions.seconds - s) / 0.4).clamp(0.0, 1.0);
         let size = 17.0;

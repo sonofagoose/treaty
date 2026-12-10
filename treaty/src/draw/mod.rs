@@ -67,8 +67,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     if o.drip_shown() {
         let mut p = o.drip_at(now);
         // the beat after a blow he wobbles on Hum's head
-        if o.hit_at > 0 && now >= o.hit_at && now < o.hit_at + o.clock.beat() {
-            let t = (now - o.hit_at) as f32 / RATE as f32;
+        if o.fight.hit_at > 0 && now >= o.fight.hit_at && now < o.fight.hit_at + o.clock.beat() {
+            let t = (now - o.fight.hit_at) as f32 / RATE as f32;
             p[0] += 0.12 * (t * 40.0).sin() * (1.0 - t / o.clock.beat_s());
         }
         let pulse = if matches!(o.phase, Phase::Bar | Phase::AskHum | Phase::Humming) {
@@ -173,8 +173,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     }
     // Hum: bone-white, his light breathing with his sound
     // a blow shakes his rings, and each point of composure lost takes a step of his light
-    let shaken = if o.hit_at > 0 && now >= o.hit_at {
-        let t = (now - o.hit_at) as f32 / RATE as f32;
+    let shaken = if o.fight.hit_at > 0 && now >= o.fight.hit_at {
+        let t = (now - o.fight.hit_at) as f32 / RATE as f32;
         (0.18 * (1.0 - t / 0.45).max(0.0)) * (t * 70.0).sin()
     } else {
         0.0
@@ -222,7 +222,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         with(HUM, 0.12 * awake),
     );
     // a strike: a brief arc of the chord's colour before him
-    if let Some((at, cell)) = o.struck {
+    if let Some((at, cell)) = o.fight.struck {
         let t = now.saturating_sub(at) as f32 / RATE as f32;
         if now >= at && t < 0.18 {
             let fade = 1.0 - t / 0.18;
@@ -238,7 +238,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     // humming together: the shape of the fifth they sing, three by two, blooming on the page between
     // them over half a beat from the moment Drip comes in
     let through = o.hum_through(now);
-    if through > 0.0 && o.stand < 0.5 && o.drip_shown() {
+    if through > 0.0 && o.scene.stand < 0.5 && o.drip_shown() {
         let a = o.lay(o.drip_at(now));
         let c = [(a[0] + bx) * 0.5, 0.02, (a[2] + bz) * 0.5];
         let span = ((a[2] - bz).abs() * 0.3).max(0.6);

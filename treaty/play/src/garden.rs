@@ -10,8 +10,8 @@ impl Play {
     pub(crate) fn garden_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let before = self.harmony.cell;
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
-        if hands.wheel && self.wheel_since.is_none() {
-            self.wheel_since = Some(now);
+        if hands.wheel && self.chords.wheel_since.is_none() {
+            self.chords.wheel_since = Some(now);
         }
         let open = self.wheel_open(now);
         if open {
@@ -20,7 +20,7 @@ impl Play {
             if r > 0.5 {
                 let a = libm::atan2f(x, -y).rem_euclid(core::f32::consts::TAU);
                 let at = ((a / core::f32::consts::TAU * 12.0).round() as i32).rem_euclid(12) as u8;
-                self.pointing = Some(if r > 0.85 {
+                self.chords.pointing = Some(if r > 0.85 {
                     sonido_theory::Cell::major(at)
                 } else {
                     sonido_theory::Cell::minor(at)
@@ -30,12 +30,12 @@ impl Play {
         if hands.wheel_up {
             if open {
                 self.done.wheels += 1;
-                if let Some(c) = self.pointing.take() {
+                if let Some(c) = self.chords.pointing.take() {
                     self.harmony.cell = c;
                 }
             }
-            self.wheel_since = None;
-            self.pointing = None;
+            self.chords.wheel_since = None;
+            self.chords.pointing = None;
         }
         if hands.flat {
             self.harmony.cell = self.harmony.cell.turned(-1);
@@ -59,8 +59,8 @@ impl Play {
                 at: now,
                 chord: Some(self.harmony.chord()),
             });
-            if !self.second {
-                self.day_chords.push(self.harmony.cell);
+            if !self.under.second {
+                self.chords.played.push(self.harmony.cell);
             }
             // the band answers a change of chord, once; not as he goes under with the water,
             // where the chord falls quiet
@@ -69,8 +69,8 @@ impl Play {
             }
         }
         // dusk falls once the spigot lights
-        if self.spigot.lit() && self.dusk_since.is_none() {
-            self.dusk_since = Some(now);
+        if self.spigot.lit() && self.dusk.since.is_none() {
+            self.dusk.since = Some(now);
         }
         // Drip sings with Hum only over home and the lean: turned anywhere else his G would rub
         // (under A minor, or F, the chord's A a whole tone above him)
@@ -122,9 +122,9 @@ impl Play {
             }
         }
         // the ground moves with the chord, at the world's speed, and the fight goes on
-        let dt = accord_world::STEP as f32 / crate::RATE as f32 * self.feel.world_scale;
+        let dt = accord_world::STEP as f32 / crate::RATE as f32 * self.fight.feel.world_scale;
         self.terrain.step(self.harmony.cell, dt);
-        self.fight(hands, now, out);
+        self.fight_step(hands, now, out);
         // Drip, the only metronome, awake or asleep as drip.rs says
         self.tick_drip(now, out);
         self.walk(hands, now, out);
@@ -150,6 +150,7 @@ impl Play {
     pub fn wheel_open(&self, now: u64) -> bool {
         self.phase == Phase::Garden
             && self
+                .chords
                 .wheel_since
                 .is_some_and(|t| secs(now.saturating_sub(t)) >= self.n.view.wheel_after)
     }
@@ -160,7 +161,7 @@ impl Play {
             Phase::Garden if self.goes_down(hands) => {
                 // standing in the well, going under home takes Hum down with the water: the
                 // chord falls quiet, the ground's open fifth rises to meet him, the room turns to stone
-                self.descend_from = [self.hum.body.x, self.hum.body.z];
+                self.under.from = [self.hum.body.x, self.hum.body.z];
                 out.push(Sound::Chord {
                     at: now,
                     chord: None,
@@ -181,7 +182,7 @@ impl Play {
                 out.push(Sound::Room { which: 3 });
                 self.go(Phase::Descend, now);
             }
-            Phase::Garden if self.spigot.flowing && !self.second => {
+            Phase::Garden if self.spigot.flowing && !self.under.second => {
                 // the water reached the pool: lying down in it
                 let p = self.pool();
                 let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
@@ -193,7 +194,7 @@ impl Play {
                     if self.drip.singing {
                         self.drip_lets_go(now, out);
                     }
-                    self.river_from = [self.hum.body.x, self.hum.body.z];
+                    self.dusk.river_from = [self.hum.body.x, self.hum.body.z];
                     self.done.lay = true;
                     self.go(Phase::Lie, now);
                 }

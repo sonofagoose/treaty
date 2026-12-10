@@ -28,6 +28,7 @@
 mod band;
 pub mod bot;
 mod cave;
+mod chords;
 pub mod done;
 mod drip;
 mod evening;
@@ -49,12 +50,16 @@ pub(crate) mod testing;
 mod view;
 
 pub use accord_world::eye::Eye;
-pub use cave::Yesterday;
+pub use cave::{Under, Yesterday};
+pub use chords::Chords;
 pub use done::Done;
 pub use drip::Drip;
+pub use evening::Dusk;
+pub use fight::Fight;
 pub use hands::Hands;
 pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
+pub use opening::Scene;
 pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
 
@@ -62,7 +67,7 @@ use accord_world::body::Moves;
 use accord_world::combat::Combat;
 use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
-use accord_world::pulse::{Clock, PulseNumbers, TimeFeel};
+use accord_world::pulse::{Clock, PulseNumbers};
 use accord_world::terrain::Terrain;
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
@@ -131,69 +136,32 @@ pub struct Play {
     pub pulse: PulseNumbers,
     /// The last step's first sample.
     now: u64,
-    pub drops: Vec<Drop>,
-    next_drop: u64,
-    /// The page standing: 0 lying flat, 1 standing.
-    pub stand: f32,
-    /// Calls on the beat in a row, and the beat of the last.
-    pub count: u32,
-    last_beat: Option<u64>,
-    /// "Oh, you're in." has been said.
-    said_inside: bool,
-    /// Where Hum stood as the frame began to close on Drip.
-    close_from: [f32; 2],
+    /// The opening's scene: the drops, the page standing, the bar of calls, the caption.
+    pub scene: Scene,
     /// Hum's call and hum.
     pub voice: Singing,
     /// Drip: singing with Hum, ticking, falling to his head.
     pub drip: Drip,
-    /// The caption showing, and since when.
-    pub caption: Option<(String, u64)>,
-    /// The soft line asking for a button.
-    pub prompt: Option<String>,
-    /// The day's note.
-    pub day: Note,
+    /// The day's note, the wheel held open, and the chords played through the day.
+    pub chords: Chords,
     /// The chord under Hum and the things that answer it: the Garden's, waiting under the page
     /// until it stands.
     pub harmony: Harmony,
     /// The Garden's instrument.
     pub spigot: Spigot,
-    /// The evening's end.
+    /// The evening's end: its numbers, and how far it has come.
     pub evening: Evening,
-    /// When dusk began to fall: the pipe's first sound.
-    pub dusk_since: Option<u64>,
-    /// The second evening.
+    pub dusk: Dusk,
+    /// The second evening: its numbers, and what is kept of the first.
     pub cave: Cave,
-    /// The first evening, kept.
-    pub yesterday: Yesterday,
-    /// When the cave was entered.
-    pub cave_since: u64,
-    /// The second evening: the water runs down the well.
-    pub second: bool,
+    pub under: Under,
     /// What Hum has done, for the songbook.
     pub done: Done,
-    /// Where Hum stood when he went under.
-    descend_from: [f32; 2],
-    /// R1 held since this sample, if it is; and the cell the right stick points at on the wheel.
-    pub wheel_since: Option<u64>,
-    pub pointing: Option<sonido_theory::Cell>,
-    /// The chords Hum played through the day, in order, for the song.
-    pub day_chords: Vec<sonido_theory::Cell>,
-    /// Where the river took him from.
-    river_from: [f32; 2],
-    /// The song's first bar.
-    /// When the song of the day began; 0 before it is sung.
-    pub song_from: u64,
     /// The Garden's height: its platforms, gaps and channels.
     pub terrain: Terrain,
-    /// The fight.
+    /// The fight, and Hum's side of it for the light and the sound.
     pub combat: Combat,
-    /// How time moves now: the world, the beat, Hum, the sound's warmth.
-    pub feel: TimeFeel,
-    /// When Hum last took a blow (0: never), and where and when he last dodged.
-    pub hit_at: u64,
-    pub dodged: Option<([f32; 3], u64)>,
-    /// When Hum last struck, and the chord he struck in.
-    pub struck: Option<(u64, sonido_theory::Cell)>,
+    pub fight: Fight,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
     /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the
@@ -217,7 +185,7 @@ impl Play {
         if matches!(self.phase, Phase::Garden) {
             self.harmony.chord().root
         } else {
-            self.day
+            self.chords.day
         }
     }
 
@@ -225,7 +193,7 @@ impl Play {
         self.phase = phase;
         self.since = now;
         if phase == Phase::Close {
-            self.close_from = [self.hum.body.x, self.hum.body.z];
+            self.scene.close_from = [self.hum.body.x, self.hum.body.z];
         }
         let say = |s: &str| {
             if s.is_empty() {
@@ -235,19 +203,13 @@ impl Play {
             }
         };
         match phase {
-            Phase::Hello => self.caption = say(&self.n.captions.hello),
-            Phase::Who => self.caption = say(&self.n.captions.who),
-            Phase::What => self.caption = say(&self.n.captions.what),
+            Phase::Hello => self.scene.caption = say(&self.n.captions.hello),
+            Phase::Who => self.scene.caption = say(&self.n.captions.who),
+            Phase::What => self.scene.caption = say(&self.n.captions.what),
 
-            Phase::Garden => self.caption = say(&self.n.captions.help),
+            Phase::Garden => self.scene.caption = say(&self.n.captions.help),
             _ => {}
         }
-        self.prompt = match phase {
-            Phase::AskCall => Some(self.n.prompt.call.clone()),
-            Phase::Bar => Some(self.n.prompt.bar.clone()),
-            Phase::AskHum => Some(self.n.prompt.hum.clone()),
-            _ => None,
-        };
     }
 
     /// How near a beat a press is on it, in seconds, at the tempo now.
@@ -273,7 +235,7 @@ impl Play {
 
     /// Lays a point flat on the page as far as the page lies: its height becomes a way up the page.
     pub fn lay(&self, p: [f32; 3]) -> [f32; 3] {
-        let a = (1.0 - self.stand) * core::f32::consts::FRAC_PI_2;
+        let a = (1.0 - self.scene.stand) * core::f32::consts::FRAC_PI_2;
         [p[0], p[1] * libm::cosf(a), p[2] - p[1] * libm::sinf(a)]
     }
 
@@ -316,10 +278,10 @@ impl Play {
         }
         self.drops(now, out);
         self.theme(now, out);
-        if let Some((_, since)) = &self.caption
+        if let Some((_, since)) = &self.scene.caption
             && secs(now.saturating_sub(*since)) > self.n.captions.seconds
         {
-            self.caption = None;
+            self.scene.caption = None;
         }
         self.close_in(t);
         // the beats of the scene, timed from the phase as it is now: a press above may have begun a
@@ -352,16 +314,16 @@ impl Play {
     /// as far below as the cave does.
     pub fn place_root(&self) -> Note {
         if self.phase != Phase::Cave {
-            return self.day;
+            return self.chords.day;
         }
         let Some(n) = self.cave_note(0) else {
-            return self.day;
+            return self.chords.day;
         };
-        n.checked_down(self.day)
+        n.checked_down(self.chords.day)
             .and_then(|r| r.checked_in_octave())
-            .and_then(|r| self.day.checked_up(r))
+            .and_then(|r| self.chords.day.checked_up(r))
             .and_then(|n| n.checked_down(Note::OCTAVE))
-            .unwrap_or(self.day)
+            .unwrap_or(self.chords.day)
     }
 
     /// Where Hum's feet are.

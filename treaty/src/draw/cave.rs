@@ -13,7 +13,7 @@ use treaty_play::Source;
 /// as it was played. It comes up out of the dark.
 pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let c = &o.cave;
-    let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
+    let since = now.saturating_sub(o.under.since) as f32 / RATE as f32;
     let fade = (since / 1.5).min(1.0);
     let fade = fade * fade * (3.0 - 2.0 * fade);
     let tt = now as f32 / RATE as f32;
@@ -92,12 +92,15 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [bx, 0.02, bz],
             2.9,
             0.09,
-            with(colour_of(ring_of(Some(o.day))), (8.0 * hum).min(1.0) * fade),
+            with(
+                colour_of(ring_of(Some(o.chords.day))),
+                (8.0 * hum).min(1.0) * fade,
+            ),
         );
     }
     // the pools: still water keeping yesterday, played as it was, each from a third of the way
     // further on; the last few seconds of Hum's path behind him bright, the rest faint
-    let y = &o.yesterday;
+    let y = &o.under.yesterday;
     let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
     for (_, p, _) in &y.path {
         lo = [lo[0].min(p[0]), lo[1].min(p[1])];
@@ -128,7 +131,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let (first, last) = (y.path[0].0, y.path[y.path.len() - 1].0);
         let span = (last - first).max(1);
         let ghost = first
-            + (now.saturating_sub(o.cave_since) + i as u64 * span / c.pools.len().max(1) as u64)
+            + (now.saturating_sub(o.under.since) + i as u64 * span / c.pools.len().max(1) as u64)
                 % span;
         let stride = (y.path.len() / 150).max(1);
         let mut j = 0;

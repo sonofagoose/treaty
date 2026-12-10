@@ -36,13 +36,13 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         Phase::Inside if (now - o.since) as f32 / RATE as f32 > 1.0 && o.voice.humming => {
             h.hum_up = true
         }
-        Phase::Garden if o.second => {
+        Phase::Garden if o.under.second => {
             // the second evening: walk into the well and go under; once back up, walk out of the pool
             let p = o.pool();
             let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
             let since = now.saturating_sub(o.since) as f32 / RATE as f32;
-            if o.cave_since == 0 {
+            if o.under.since == 0 {
                 if since < 2.5 {
                 } else if l > o.cave.well_radius * 0.5 {
                     h.stick = steer(o, p, 0.45);
@@ -81,7 +81,7 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
         }
         Phase::Cave => {
             // walk to the first pool and watch yesterday in it, hum the third, call, then go back up
-            let since = now.saturating_sub(o.cave_since) as f32 / RATE as f32;
+            let since = now.saturating_sub(o.under.since) as f32 / RATE as f32;
             let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
             let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
@@ -233,7 +233,7 @@ mod tests {
             if seen.last() != Some(&o.phase) {
                 seen.push(o.phase);
             }
-            if o.second && o.cave_since > 0 && o.phase == Phase::Garden {
+            if o.under.second && o.under.since > 0 && o.phase == Phase::Garden {
                 break;
             }
         }

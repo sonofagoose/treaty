@@ -8,7 +8,7 @@ use treaty_play::{Play, Sound};
 
 /// What the opening asked for, as Sonido's messages. A room changes the palette itself.
 pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Message>) {
-    let day = o.day;
+    let day = o.chords.day;
     for s in asked {
         match *s {
             Sound::Call { at, root } => {

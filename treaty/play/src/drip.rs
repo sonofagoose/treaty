@@ -50,7 +50,7 @@ impl Play {
     /// spigot once it is lit; the pool once the water runs to it. None before, and none after.
     #[must_use]
     pub fn beckons(&self) -> Option<[f32; 3]> {
-        if self.phase != Phase::Garden || self.second {
+        if self.phase != Phase::Garden || self.under.second {
             return None;
         }
         if self.spigot.flowing {
@@ -204,7 +204,7 @@ mod tests {
         let ticks = |cell: sonido_theory::Cell, metres_off: f32| {
             let mut o = play();
             o.phase = Phase::Garden;
-            o.stand = 1.0;
+            o.scene.stand = 1.0;
             o.clock = Clock::new(o.clock.bpm(), 0);
             let f = o.foot();
             o.hum.body.x = f[0] + metres_off;
@@ -238,7 +238,7 @@ mod tests {
     fn drip_points_to_the_spigot_once_it_is_lit_and_then_to_the_pool() {
         let mut o = play();
         o.phase = Phase::Garden;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         assert_eq!(o.beckons(), None, "nothing to show yet");
         o.spigot.lit_since = Some(0);
         assert_eq!(o.beckons(), Some(o.foot()));

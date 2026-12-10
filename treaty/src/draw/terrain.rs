@@ -11,12 +11,12 @@ use treaty_play::Play;
 use super::with;
 
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
-    if o.stand <= 0.0 {
+    if o.scene.stand <= 0.0 {
         return;
     }
     let lay = |p: [f32; 3]| o.lay(p);
     let dusk = 1.0 - o.night(now);
-    let up = o.stand * dusk;
+    let up = o.scene.stand * dusk;
     let t = &o.terrain;
     let secs = now as f32 / RATE as f32;
     for p in &t.platforms {

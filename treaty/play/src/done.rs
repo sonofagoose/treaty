@@ -104,7 +104,7 @@ pub fn learned(o: &Play, p: Page) -> bool {
         Page::Under => o.done.unders > 0,
         Page::Wheel => o.done.wheels > 0,
         Page::Pool => o.done.lay,
-        Page::Well => o.cave_since > 0,
+        Page::Well => o.under.since > 0,
         Page::Cave => o.done.hummed_under,
     }
 }
@@ -123,7 +123,7 @@ pub fn needed(o: &Play) -> Option<Page> {
         | Phase::What
         | Phase::Bar => Some(Page::Call),
         Phase::AskHum | Phase::Humming => Some(Page::Hum),
-        Phase::Garden if !o.second => Some(if o.spigot.flowing {
+        Phase::Garden if !o.under.second => Some(if o.spigot.flowing {
             Page::Pool
         } else if o.spigot.lit() {
             Page::Third
@@ -131,7 +131,7 @@ pub fn needed(o: &Play) -> Option<Page> {
             // the landmark first: its steps rise on the lift
             Page::Chords
         }),
-        Phase::Garden if o.cave_since == 0 => Some(Page::Well),
+        Phase::Garden if o.under.since == 0 => Some(Page::Well),
         Phase::Cave => Some(Page::Cave),
         _ => None,
     }

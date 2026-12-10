@@ -4,6 +4,17 @@ use sonido_theory::Key;
 
 use crate::{Phase, Play, Sound, ease, secs};
 
+/// The evening's end, as far as it has come.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Dusk {
+    /// When dusk began to fall: the pipe's first sound.
+    pub since: Option<u64>,
+    /// Where the river took Hum from.
+    pub(crate) river_from: [f32; 2],
+    /// When the song of the day began; 0 before it is sung.
+    pub song_from: u64,
+}
+
 impl Play {
     /// The pool, where the groove ends: x and z.
     pub fn pool(&self) -> [f32; 2] {
@@ -31,7 +42,7 @@ impl Play {
             Phase::Descend => 0.25 + 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Ascend => 0.95 - 0.7 * ease(t / self.cave.descend.max(0.1)),
             Phase::Cave => 0.0,
-            Phase::Garden => match self.dusk_since {
+            Phase::Garden => match self.dusk.since {
                 Some(since) => self.evening.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
                 None => 0.0,
             },
@@ -41,8 +52,8 @@ impl Play {
 
     /// The bar of the song playing now, if it is playing.
     pub fn song_bar(&self, now: u64) -> Option<u64> {
-        (matches!(self.phase, Phase::Song) && now >= self.song_from)
-            .then(|| (now - self.song_from) / (4 * self.clock.beat()))
+        (matches!(self.phase, Phase::Song) && now >= self.dusk.song_from)
+            .then(|| (now - self.dusk.song_from) / (4 * self.clock.beat()))
     }
 
     /// The day's chords as eight bars: the chords he played, in order, spread over the bars, and
@@ -50,7 +61,7 @@ impl Play {
     pub fn song_chords(&self) -> Vec<sonido_theory::Cell> {
         let bars = self.evening.bars.max(1) as usize;
         let home = sonido_theory::Cell::major(0);
-        let played: Vec<sonido_theory::Cell> = self.day_chords.to_vec();
+        let played: Vec<sonido_theory::Cell> = self.chords.played.to_vec();
         let mut out = Vec::with_capacity(bars);
         for b in 0..bars - 1 {
             out.push(if played.is_empty() {
@@ -70,8 +81,8 @@ impl Play {
             Phase::River => {
                 let k = ease(t / self.evening.river.max(0.1));
                 let to = self.island_at();
-                self.hum.body.x = self.river_from[0] + (to[0] - self.river_from[0]) * k;
-                self.hum.body.z = self.river_from[1] + (to[1] - self.river_from[1]) * k;
+                self.hum.body.x = self.dusk.river_from[0] + (to[0] - self.dusk.river_from[0]) * k;
+                self.hum.body.z = self.dusk.river_from[1] + (to[1] - self.dusk.river_from[1]) * k;
                 self.hum.body.face = 0.0;
                 if t >= self.evening.river {
                     self.go(Phase::Island, now);
@@ -80,11 +91,11 @@ impl Play {
             Phase::Island if t >= self.evening.arrive => {
                 // the song begins on the next one
                 let k = self.clock.next(now);
-                self.song_from = self.clock.at(k.div_ceil(4) * 4);
+                self.dusk.song_from = self.clock.at(k.div_ceil(4) * 4);
                 let bars = self.evening.bars.max(1) as u64;
                 let chords = self.song_chords();
                 for b in 0..bars {
-                    let at = self.song_from + b * 4 * self.clock.beat();
+                    let at = self.dusk.song_from + b * 4 * self.clock.beat();
                     let cell = chords[b as usize];
                     let chord = Key::C.chord_on(cell);
                     out.push(Sound::Chord {
@@ -111,14 +122,14 @@ impl Play {
                     }
                 }
                 out.push(Sound::Chord {
-                    at: self.song_from + (bars * 4 + 2) * self.clock.beat(),
+                    at: self.dusk.song_from + (bars * 4 + 2) * self.clock.beat(),
                     chord: None,
                 });
                 self.go(Phase::Song, now);
             }
             Phase::Song
                 if now
-                    >= self.song_from
+                    >= self.dusk.song_from
                         + (self.evening.bars.max(1) as u64 * 4 + 2) * self.clock.beat() =>
             {
                 self.go(Phase::Night, now)
@@ -140,7 +151,7 @@ mod tests {
     fn lying_down_in_the_pool_lets_drip_go() {
         let mut o = play();
         o.phase = Phase::Garden;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
         o.spigot.flowing = true;
         o.voice.humming = true;

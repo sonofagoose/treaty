@@ -67,7 +67,7 @@ impl Play {
             up: [0.0, 0.0, -1.0],
             fov_deg: page.fov,
         };
-        if self.stand <= 0.0 {
+        if self.scene.stand <= 0.0 {
             return above;
         }
         if matches!(
@@ -90,8 +90,8 @@ impl Play {
         let v = &self.n.view;
         // the reveal: as the page stands the eye looks up at the asters' heads, then settles
         let gaze = match self.phase {
-            Phase::Rise => v.reveal_look * self.stand,
-            Phase::Garden if !self.second => {
+            Phase::Rise => v.reveal_look * self.scene.stand,
+            Phase::Garden if !self.under.second => {
                 v.reveal_look
                     * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1)))
             }
@@ -105,7 +105,7 @@ impl Play {
             &self.solids(),
             self.hum.figure.middle,
         );
-        let k = self.stand;
+        let k = self.scene.stand;
         let mix = |a: [f32; 3], b: [f32; 3]| {
             [
                 a[0] + (b[0] - a[0]) * k,

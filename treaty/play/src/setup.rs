@@ -28,39 +28,20 @@ impl Play {
             clock: Clock::new(pulse.default_bpm, now),
             pulse,
             now,
-            drops: Vec::new(),
-            next_drop: 0,
-            stand: 0.0,
-            count: 0,
-            last_beat: None,
-            said_inside: false,
-            close_from: [0.0; 2],
+            scene: Scene::default(),
             voice: Singing::default(),
             drip: Drip::default(),
-            caption: None,
-            prompt: None,
-            day,
+            chords: Chords::new(day),
             harmony,
             spigot,
             evening,
-            dusk_since: None,
+            dusk: Dusk::default(),
             cave,
-            yesterday: Yesterday::default(),
-            cave_since: 0,
-            second: false,
+            under: Under::default(),
             done: Done::default(),
-            descend_from: [0.0; 2],
-            wheel_since: None,
-            pointing: None,
-            day_chords: Vec::new(),
-            river_from: [0.0, 0.0],
-            song_from: 0,
             terrain,
             combat,
-            feel: TimeFeel::still(),
-            hit_at: 0,
-            dodged: None,
-            struck: None,
+            fight: Fight::default(),
             told: Vec::new(),
             begun_late: false,
         };
@@ -78,10 +59,10 @@ impl Play {
         self.hum.body.x = m[0];
         self.hum.body.z = m[2] + self.n.page.before_drip;
         self.hum.body.face = 0.0;
-        self.stand = 1.0;
+        self.scene.stand = 1.0;
         self.done.walked = true;
         self.done.sung_in = true;
-        self.said_inside = true;
+        self.scene.said_inside = true;
         self.drip.fall = Some(now);
         self.phase = Phase::Garden;
         self.since = now;

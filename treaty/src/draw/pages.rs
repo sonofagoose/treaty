@@ -382,7 +382,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 me,
                 75.0,
                 2.4 + 1.0 * g,
-                alpha(colour_of(i32::from(o.day.cell())), g * drawn),
+                alpha(colour_of(i32::from(o.chords.day.cell())), g * drawn),
             );
             hum(d, s, me, 10.0 + 3.0 * g, g, drawn);
             ticks(d, s, 4.0, beat_s, t, drawn);

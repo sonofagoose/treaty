@@ -248,7 +248,7 @@ impl Play {
                     y1: self.cave.pillar_height,
                 })
                 .collect(),
-            Phase::Garden if self.stand >= 0.99 => {
+            Phase::Garden if self.scene.stand >= 0.99 => {
                 let f = self.foot();
                 let tall = self.n.page.tall;
                 vec![
@@ -300,7 +300,7 @@ mod tests {
     fn under_the_garden_a_pillar_stops_hum_and_the_eye() {
         let mut o = play();
         o.phase = Phase::Cave;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         o.hum.follow.look = [0.0, 0.0];
         let p = o.cave.pillars[0];
         o.hum.body.x = p[0] + 5.0;
@@ -344,7 +344,7 @@ mod tests {
     fn hum_rides_a_lift_up_on_f_and_the_eye_keeps_out_of_the_terrace() {
         let mut o = play();
         o.phase = Phase::Garden;
-        o.stand = 1.0;
+        o.scene.stand = 1.0;
         // on the second disc, a lift on F
         let lift = o
             .terrain

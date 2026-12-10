@@ -12,7 +12,7 @@ pub fn play() -> Play {
 pub fn in_the_garden() -> Play {
     let mut o = play();
     o.phase = Phase::Garden;
-    o.stand = 1.0;
+    o.scene.stand = 1.0;
     o.clock = Clock::new(o.clock.bpm(), 0);
     let f = o.foot();
     o.hum.body.x = f[0] + 3.0;

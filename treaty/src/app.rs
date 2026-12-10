@@ -199,7 +199,7 @@ impl Game {
     /// The root and the day, for the hands' own sounds.
     pub fn root_day(&self) -> (Note, Note) {
         match &self.opening {
-            Some(o) => (o.call_root(), o.day),
+            Some(o) => (o.call_root(), o.chords.day),
             None => (self.shell.chord().root, self.shell.day()),
         }
     }
@@ -427,7 +427,8 @@ impl Game {
                 && !self.bot
             {
                 self.pending.hum_up |= o.voice.humming && !input.held.has(Buttons::R2);
-                self.pending.wheel_up |= o.wheel_since.is_some() && !input.held.has(Buttons::R1);
+                self.pending.wheel_up |=
+                    o.chords.wheel_since.is_some() && !input.held.has(Buttons::R1);
             }
         }
     }

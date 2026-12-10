@@ -3,32 +3,45 @@
 What Morgan's hands or ears said yes to. Morgan, 2026-12-06: "if I say something feels good then
 just don't change that code without being asked to". So nothing here changes unless he asks.
 
-- In the move to Accord each one is carried across by reading its numbers in Gameguy (`game/`,
-  frozen at the tag `zig-reference`), and then he plays it again.
 - When he says a thing feels good, it is added here, in his words, the same day. A value he sets by
   hand on the bench counts too.
+- Each row says where the thing lived in Gameguy (`game/`, frozen at the tag `zig-reference`) and
+  where it lives in Treaty. A row that is not in Treaty's build yet says so, with the step of
+  `ROADMAP.md` that brings it back: it is carried across by reading the behaviour in Gameguy's
+  code, not only its number, and then he plays it again.
 - Everything not here is a playground.
 
-| what | his words, and when | where it lives in Gameguy |
-|---|---|---|
-| lines of light on black, colour by fifths | 2026-11-17, after the page toy: "the style and feel of the gameguypage so far is VASTLY cooler than tha meadow... scrap the meadow style" | `game/src/draw/`; `archive/design/drawn-in-light.md` |
-| the music and the beat at the centre, and the little "oh" | 2026-11-14, the page toy on the black: "the moments in the music and everything ... and the beat ... it was all feeling really good"; "really liked the little 'oh' moment" | `toys/page/` |
-| rhythm as the first thing taught, through Drip | 2026-11-25: "the first meeting with drip being the exposure to rhythm as the first musical concept.. love it.." | `archive/design/the-pulse.md` |
-| Drip rides on Hum, the game's companion | 2026-11-25: "drip as the "Tael" of this game - love it" | `archive/design/the-pulse.md` |
-| Drip asleep while things are simple, awake to tick | 2026-11-22 (`archive/SCRATCH.md`): "absolutely perfect" | `game/src/world/drip.zig` |
-| the older opening: the dark, the call, Drip, humming together, "Oh. You're in.", the page standing up | his hands, in the room; recorded as tested in `archive/design/the-pulse.md`, its table of bets | `game/src/world/drip.zig`, `game/src/world/world.zig` |
-| letting go on the tick | his hands, in the room: it "felt like landing" | `game/src/world/world.zig` |
-| one note meaning different things over different chords | his ears: yes to clips 4 and 26 | `archive/design/the-game.md` |
-| the four ways home, as four landings | his ears: yes to clips 17, 18, 19 and 36 | `archive/design/the-game.md` |
-| open fifths | his ears: "ANCIENT AND STRONG YES" | `game/src/music/`, `game/src/world/harmony.zig` |
-| Hum's level, 0.34 against 0.70 | said to another model between 2026-11-27 and 12-05: "the new 'voice' setting was better for sure" | `hum_volume` = 0.34, `game/src/feel.zig` |
-| the camera close, a little to the right of Hum | the same days: "I like the way the camera moves for the most part right now but hey tears of the Kingdom did it best" | `cam_zoom` = 1.0 and `cam_shoulder` = 0.42 m, `game/src/feel.zig` |
-| both tempos tried, 72 and 90 | the same days: "both tempo's felt good" (and he asked for tempo designed "dynamically and musically") | `bpm` = 72, `game/src/feel.zig`; `archive/design/the-pulse.md`, part four's answer |
-| 96 a minute, the default tempo | 2026-12-07: "96 is good default tempo." | Treaty: `default_bpm` = 96, `content/pulse.toml` |
-| the right stick free to look while R2 sings; pause confirms on A and cancels on B | after playing them: "#2 - All good." | Gameguy's input handling (`game/src/dark.zig`) |
-| B jumps, A sprints | 2026-12-04: the layout "is NOT to be changed to match any other game's defaults, and no dual-layout toggle is to be built" | Gameguy's input handling (`game/src/dark.zig`) |
-| the jump's heights: 3.0 m, and 1.55 m on a tap | 2026-11-23, after playing them: "heights are perfect... maybe the amount of time before button release that dictates the shortest hop could be extended just a TINY bit" | `jump_height` 3.0 and `jump_tap_height` 1.55, `game/src/world/world.zig`; in Treaty from slice B2, the single at a run, which the chain builds on |
-| Drip speaks in captions, and every word Drip says is his | "drip speaks with captions." | `material/the-opening.md` |
+| what | his words, and when | in Gameguy | in Treaty |
+|---|---|---|---|
+| lines of light on black, colour by fifths | 2026-11-17, after the page toy: "the style and feel of the gameguypage so far is VASTLY cooler than tha meadow... scrap the meadow style" | `game/src/draw/`; `archive/design/drawn-in-light.md` | `accord/draw/` (the hues in `accord/draw/src/lib.rs`) |
+| the music and the beat at the centre, and the little "oh" | 2026-11-14, the page toy on the black: "the moments in the music and everything ... and the beat ... it was all feeling really good"; "really liked the little 'oh' moment" | `toys/page/` | the opening's "Oh, you're in." (`content/opening.toml`, `treaty/play/src/opening.rs`) |
+| rhythm as the first thing taught, through Drip | 2026-11-25: "the first meeting with drip being the exposure to rhythm as the first musical concept.. love it.." | `archive/design/the-pulse.md` | the opening's drops and its bar of calls (`treaty/play/src/opening.rs`, `singing.rs`) |
+| Drip rides on Hum, the game's companion | 2026-11-25: "drip as the "Tael" of this game - love it" | `archive/design/the-pulse.md` | `content/figure.toml` `perch`; `treaty/play/src/drip.rs` |
+| Drip asleep while things are simple, awake to tick | 2026-11-22 (`archive/SCRATCH.md`): "absolutely perfect" | `game/src/world/drip.zig`: awake for a held R2, the open wheel or a threat; asleep after 8 peaceful beats | in part: he wakes only for a fight (`treaty/play/src/drip.rs`, `drip_wakes`). Waking for a held R2 and the wheel: step 3 |
+| the older opening: the dark, the call, Drip, humming together, "Oh. You're in.", the page standing up | his hands, in the room; recorded as tested in `archive/design/the-pulse.md`, its table of bets | `game/src/world/drip.zig`, `game/src/world/world.zig` | the opening as he told it later (`material/the-opening.md`), every beat of it: `treaty/play/src/opening.rs` |
+| letting go on the tick | his hands, in the room: it "felt like landing" | `game/src/world/world.zig`, `landCadenceSub` (about line 2875) | not in the build: a let-go stops the hum and no more (`treaty/play/src/singing.rs`). Step 3. On 2026-12-06 he also asked whether the press should be what is rewarded; step 3 keeps both, the press to come in and the let-go to land |
+| one note meaning different things over different chords | his ears: yes to clips 4 and 26 | `archive/design/the-game.md` | the hum stays on the day's note while the chord steps (`treaty/src/voice.rs`) |
+| the four ways home, as four landings | his ears: yes to clips 17, 18, 19 and 36 (`archive/design/listen/`) | `game/src/music/change.zig`, `game/src/law/react.zig` | the table is `sonido_theory::change::cadence`; the game does not call it. Step 3 |
+| open fifths | his ears: "ANCIENT AND STRONG YES" | `game/src/music/`, `game/src/world/harmony.zig` | `accord/world/src/harmony.rs`; `content/sound/palette.toml` `[open]`; the third is found at the spigot |
+| Hum's level, 0.34 against 0.70 | said to another model between 2026-11-27 and 12-05: "the new 'voice' setting was better for sure" | `hum_volume` = 0.34, `game/src/feel.zig` | `content/sound/palette.toml` `[levels]` `hum = 0.34` |
+| the camera close, a little to the right of Hum | the same days: "I like the way the camera moves for the most part right now but hey tears of the Kingdom did it best" | `cam_zoom` = 1.0 and `cam_shoulder` = 0.42 m, `game/src/feel.zig` | `content/opening.toml` `[view]` `back = 6.5`, `shoulder = 0.42` |
+| both tempos tried, 72 and 90 | the same days: "both tempo's felt good" (and he asked for tempo designed "dynamically and musically") | `bpm` = 72, `game/src/feel.zig` | answered by the next row |
+| 96 a minute, the default tempo | 2026-12-07: "96 is good default tempo." | | `default_bpm` = 96, `content/pulse.toml` |
+| the right stick free to look while R2 sings; pause confirms on A and cancels on B | after playing them: "#2 - All good." | Gameguy's input handling (`game/src/dark.zig`) | `treaty/play/src/lib.rs` (the eye follows while he hums); `treaty/src/bench.rs`, `treaty/src/book.rs` |
+| B jumps, A sprints | 2026-12-04: the layout "is NOT to be changed to match any other game's defaults, and no dual-layout toggle is to be built" | Gameguy's input handling (`game/src/dark.zig`) | `treaty/src/input.rs` |
+| the jump's heights: 3.0 m, and 1.55 m on a tap | 2026-11-23, after playing them: "heights are perfect... maybe the amount of time before button release that dictates the shortest hop could be extended just a TINY bit" | `jump_height` 3.0 and `jump_tap_height` 1.55, `game/src/world/world.zig`, with a float near the top (the pull times 0.75) and a faster fall (times 1.25) | `content/body.toml`: the single at a run, which the chain builds on, and `tap = 0.52`. The arc is a plain one since slice B2; the float and the fall are bench numbers from step 4 |
+| Drip speaks in captions, and every word Drip says is his | "drip speaks with captions." | `material/the-opening.md` | `content/opening.toml` `[captions]`; an empty line shows nothing |
+| slice B2 as he first played it: the camera, the legs and the jumps, the strike and the round-up | 2026-12-08, after his first take on the black (build `c803107`): "feeling pretty good! i did get confused on what to do after i 'rounded in' the first 'enemy' though... check out my latest run." | | `content/opening.toml` `[view]`; `content/body.toml`; `content/combat.toml` `[strike]`, `[lasso]`. Not covered by it: the dodge and the pocket, which his take shows he did not use (A was not pressed in the fight) |
+
+Asked for by him, answered in Gameguy, and not yet in Treaty's build. These are his asks, not yet
+his yes to how Treaty does them:
+
+| what | his words | in Gameguy | in Treaty |
+|---|---|---|---|
+| a dash that covers ground | "dashes should actually cover some ground" (quoted in Gameguy's code, undated) | `dash_far` = 6.0 m in 9 steps, `game/src/world/world.zig` | A pressed is the dodge, 3.2 m (`content/combat.toml` `[dodge]`). Step 4 |
+| a strike with range | "is there supposed to be an attack with some range?" (quoted in Gameguy's code, undated) | a reach of 9 m, and the note carrying as a wave to 25 m (`game/src/world/knots.zig`, `world.zig`) | 4.6 m, no wave (`content/combat.toml` `[strike]`). Step 4 |
+| Drip's tick: the one higher, the rest lower | "Ableton does their metronome like the 1 is a higher note and the rest are lower and a bit out of the way"; 2026-11-21: "the metronome could be a bit more mellow and maybe slightly easier to differentiate the 1 from the rest of beats" | the one two octaves over his note, the others one (`game/src/world/world.zig`, about lines 327 and 4591) | one pitch on every beat, the one only louder (`treaty/src/voice.rs`). Step 3 |
+| the wheel never opening on a call | his calls held R1 for up to 19 steps (measured from his takes, in Gameguy's code) | `wheel_after` = 24 steps, 0.40 s | 0.33 s (`content/opening.toml` `[view]`). Step 3 |
 
 Also his, and not a feel: the opening as he told it (`material/the-opening.md`), never retold
 shorter than he did.

@@ -1,66 +1,82 @@
 # Roadmap
 
-The order the game is built in, from 2026-12-07. What the game is: `DESIGN.md`. The road before
-this one, its nine legs and "Treaty on Accord" (A0 to A3, all built), is in `archive/ROADMAP.md`.
+The order the game is built in. What the game is: `DESIGN.md`. The road before the reset, its nine
+legs and "Treaty on Accord" (A0 to A3, all built), is in `archive/ROADMAP.md`.
 
-Every slice reaches the black playable, and starts and ends with a walkthrough for Morgan as a
-player. A slice is done when it is on the black and he has played it, not before.
+Every step reaches the black playable, and starts and ends with a walkthrough for Morgan as a
+player. A step is done when it is on the black and he has played it, not before; the next one does
+not wait for that, and what his hands say can change anything after it. His newest take is read at
+each step's end (`./dev.sh take`, `./dev.sh read`).
 
-## The reset, in four slices
+## Built: the reset's first three slices (2026-12-07 and 12-08)
 
-**A. The ground.** No new play; the build stays playable.
-- The records: `DESIGN.md`; the older documents to `archive/`.
-- Out: the knots, the spout's drops after Drip hangs on, the polyrhythms against the day.
-- The restructure: the engine and the story apart, one concern a file, one command that says the
-  code is clean (`./dev.sh check`); the tools out of the frozen Zig tree.
-- The clock: a free tempo, 96 a minute by default, that can change speed without a jolt.
-- Drip the only metronome, ticking the beat while Hum works the spigot (a bridge until C).
-- Twelve-tone equal temperament in the sound.
+**A. The ground.** The records (`DESIGN.md`, `archive/`); the knots, the spout's later drops and
+the polyrhythms out; the engine and the story apart, one concern a file, `./dev.sh check`; a free
+tempo, 96 a minute; Drip the only metronome; twelve-tone equal temperament in the sound.
 
-**B. Landmark 1 in his hands.**
-- Real height: platforms, voids, channels; jumps with coyote time and a buffer; a void rescues.
-- The High Terrace: steps that rise on F, one nipper.
-- The fight's core: Drip faces the danger and counts it in; the dodge and the pocket; strikes as
-  arpeggios; R2's tether and the bloom home; hits without death.
-- The pocket's warm, muffled sound.
-- The gate, his hands: the dodge on A beside the sprint; F's lift; the pocket; the hum on the beat.
+**B. Landmark 1 in his hands.** Real height (platforms, gaps, channels); the High Terrace, whose
+steps rise on F, and one nipper; the fight's core (Drip faces the danger and counts it in, the
+dodge and the pocket, strikes as arpeggios, R2's tether and the bloom home, blows without death);
+the pocket's warm, muffled sound.
 
-**B2. TotK's camera and hands, Sunshine's legs, a body ready to be a person** (at B's gate, his
-words of 2026-12-07).
-- Takes: his hands on the handheld kept, played back here.
-- Hum's figure in content: every size of his, the lantern drawn from it.
-- The eye as Tears of the Kingdom's and Gameguy's: by the hand, R3, the trail; the dial; riding
-  the ground; walls in at once and out only with the hand; the stick's frame held.
-- The run and skid as Sunshine's; the jumps as rows of data on his heights; the catch; Landmark 1
-  at 12 m, and a test that it needs F.
-- The lantern turning over, leaning and squashing as the moves do; each move a note of the chord.
-- After his first take (2026-12-08): the spigot lights once every landmark's water is in the basin
-  and Hum walks to it for the third (C's climax, brought forward for the one landmark there is; the
-  strokes retired); Drip points the way on and R3 turns to it; takes keep the sticks exactly; the
-  band no longer plays the bars it missed under the Garden all at once.
+**B2. Tears of the Kingdom's camera and hands, Super Mario Sunshine's legs, a body ready to be a
+person.** Takes; Hum's figure in content; the eye by the hand, R3 and the trail; the run, the skid
+and the jumps as rows of data on his heights; the catch; the lantern posed by his moves, each move
+a note of the chord. After his first take: the spigot lights once every landmark's water is in the
+basin, Drip points to it and R3 turns to it.
 
-**C. The whole first Garden.** Built as data on the primitives slice B made (rule 12 of
-`docs/engine.md`): a kind's attack is a field (a lunge, a ring that grows to be jumped, a line on
-the ground that telegraphs), a landmark is platforms, gaps and creatures in content, so that later
-lands are authored on the bench rather than coded.
-- The Broken Chasm (the cadence leap) and the Sunken Hollow (bridges under).
-- The charger and the heavy; the conductor, never two landings on one beat.
-- The wheel in the fight: time at a quarter, the creatures on their wedges.
-- The climax: three channels fill the basin, the spigot lights, the third is found (as built in
-  B2 for one landmark, with three).
+## The road from 2026-12-09
 
-**D. The count-in, the book, the whole run, JJ.**
-- Tap tempo: four taps of R2 and Drip comes in on the five.
-- The songbook's pages for the dodge, the strike, the tether and the count-in.
-- The whole run on the bot and on the black, measured at its worst moments.
-- JJ plays for three minutes with no instructions. It passes if within 30 seconds she sees a
-  landmark, climbs or leaps toward it, brings a creature home, sees the water, and wants the next.
+After an audit of the build against `DESIGN.md`, `HELD.md`, Gameguy and his one take. The steps'
+own detail, with Gameguy's numbers and the files each touches, is in the plan of that day; this is
+its order.
 
-**H. Hum as a person** (when he says). A skeleton of lines in `figure.toml`, a pose solver (a walk
-and run cycle from the distance gone, feet on the terrain, a pose per move) and its drawing. The
-legs, the camera and the play stay as they are.
+**1. The gate.** The records true (`HELD.md` says where each row lives in Treaty). Three of his
+rules kept: the band keeps no time of its own; the opening's bar of calls lets everyone through; a
+dodge and a knock-down sound. `begin_in_garden` on the bench. `./dev.sh read` says what a take
+holds.
 
-## After the reset
+**2. The structure.** The play in parts (Hum, the singing, Drip, the chords, the fight, the place,
+each scene), in place of one object with every field. A place is a folder of data
+(`content/places/<name>/`), its rows named, its chords written from its key; rooms by name; the
+engine names nothing of the story. Then the cave under the Garden is a place like any other, and
+the well is the door both ways.
 
-The other lands, each its own instrument, idea and river; the island and the lake rising; the band
-growing; Hum's overtones opening one by one. Planned when the first Garden is in his hands.
+**3. Rhythm everywhere.** Drip wakes when Hum makes music (R2 held, the wheel open, a fight) and
+sleeps after two bars of peace; his tick with the one an octave higher. R2 held swells bar by bar,
+and let go on his tick it lands. The four ways home (the full close, the amen, the turn, the long
+way), each with what it does to Hum and the world. The compass. The wheel thickening time to a
+quarter.
+
+**4. The feel.** The dash that covers ground and the strike with range, as he asked for them.
+Every cue a sound and a light. Hum's body breathing with his sound. Solid asters that ring when
+brushed. The page at the top of the dial.
+
+**5. The Garden shows itself.** The reveal ends on the landmark. Each landmark has a spring that
+reads from anywhere, a dry channel, a dark ring in the basin. A call sounds the whole place, and
+what is wild or dry answers so. Drip points the way when Hum has made no progress. Asks appear by
+need and go when the thing is learned. The songbook's pages for the strike, the dodge, the tether,
+the landing.
+
+**6. The band on Sonido.** Each creature home is a voice on Sonido's patch synth, measured on the
+black first. Asleep, the band answers a change of chord once; while Drip ticks, each kind plays on
+the beats it lands on when wild. Sonido gains a block render, a benchmark and a test that it never
+asks for memory.
+
+**7. The whole first Garden** (the reset's slice C), as content: the Broken Chasm (a way home in
+the air) and the Sunken Hollow (bridges under); the charger and the heavy, how a kind attacks being
+a field; the conductor, never two landings on one beat; three channels, the spigot, the third.
+
+**8. The count-in, the book, the save, the whole run, JJ** (slice D). Four taps of R2 and Drip
+comes in on the five. A save. The whole run measured at its worst on the black. JJ plays for three
+minutes with no instructions: it passes if within 30 seconds she sees a landmark and climbs or
+leaps toward it, then brings a creature home, sees the water, and wants the next.
+
+**9. The whole world small** (his rule 11). Twelve places round the lake, each small, each with
+its key, its instrument as a Sonido patch, its river. Planned in full when step 8's gate has
+spoken.
+
+**H. Hum as a person** (when he says). A skeleton of lines in `figure.toml`, a pose solver and its
+drawing. The legs, the camera and the play stay as they are.
+
+Parked until the game is fun: the consoles' base and the screen without SDL (`../handy/PLAN.md`).

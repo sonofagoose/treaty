@@ -12,7 +12,7 @@
 //! 130 stick 0.85 -0.1234567  the left stick from this step on (x right, y down), exactly: the
 //!                           shortest number that reads back as the same f32
 //! 140 look -0.5 0           the right stick
-//! 0 set body.toml:run_speed 12.5   a number, as the content had it (the bench, hand.toml, a reload)
+//! 0 set body.toml:run.run_speed 12.5   a number, by its key on the bench, as the content had it
 //! 900 mark                  L3 pressed: a moment asked to be looked at
 //! 0 kernel                  R1 and R2 were read by the sound thread: their presses are the stamped
 //!                           lines, and the frame's own R1 and R2 only say what is held (the wheel,

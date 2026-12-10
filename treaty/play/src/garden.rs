@@ -69,7 +69,7 @@ impl Play {
             }
         }
         // dusk falls once the spigot lights
-        if self.spigot.lit() && self.dusk.since.is_none() {
+        if self.place.spigot.lit() && self.dusk.since.is_none() {
             self.dusk.since = Some(now);
         }
         // Drip sings with Hum only over home and the lean: turned anywhere else his G would rub
@@ -85,9 +85,9 @@ impl Play {
         // the spigot: lit once every landmark's water is in the basin, the third found at it
         {
             let mut said = Vec::new();
-            self.spigot.step(
+            self.place.spigot.step(
                 Lights {
-                    filled: self.terrain.filled(now),
+                    filled: self.place.terrain.filled(now),
                     near: self.near_spigot(),
                     chord: self.harmony.chord(),
                     changed: self.harmony.cell != before,
@@ -123,7 +123,7 @@ impl Play {
         }
         // the ground moves with the chord, at the world's speed, and the fight goes on
         let dt = accord_world::STEP as f32 / crate::RATE as f32 * self.fight.feel.world_scale;
-        self.terrain.step(self.harmony.cell, dt);
+        self.place.terrain.step(self.harmony.cell, dt);
         self.fight_step(hands, now, out);
         // Drip, the only metronome, awake or asleep as drip.rs says
         self.tick_drip(now, out);
@@ -135,7 +135,7 @@ impl Play {
     pub fn near_spigot(&self) -> bool {
         let foot = self.foot();
         let (dx, dz) = (self.hum.body.x - foot[0], self.hum.body.z - foot[2]);
-        (dx * dx + dz * dz).sqrt() < self.spigot.n.near
+        (dx * dx + dz * dz).sqrt() < self.place.spigot.n.near
     }
 
     /// Whether these hands take Hum down the well: standing in it, going under home.
@@ -168,7 +168,7 @@ impl Play {
                 });
                 // the ground's fifth rises to meet him from halfway down, once the Garden's room has
                 // mostly rung out (its C and the ground's E's twelfth, a B, rubbed a semitone apart)
-                let halfway = now + samples(self.cave.descend * 0.5);
+                let halfway = now + samples(self.place.well.seconds * 0.5);
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
                         out.push(Sound::Held {
@@ -182,11 +182,11 @@ impl Play {
                 out.push(Sound::Room { which: 3 });
                 self.go(Act::Down, now);
             }
-            Act::Free(Here::Above) if self.spigot.flowing && !self.under.second => {
+            Act::Free(Here::Above) if self.place.spigot.flowing && !self.under.second => {
                 // the water reached the pool: lying down in it
                 let p = self.pool();
                 let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
-                if (dx * dx + dz * dz).sqrt() < self.evening.pool_radius && self.hum.body.y <= 0.0 {
+                if (dx * dx + dz * dz).sqrt() < self.place.pool.radius && self.hum.body.y <= 0.0 {
                     if self.voice.humming {
                         out.push(Sound::Hum { at: now, on: false });
                         self.voice.humming = false;

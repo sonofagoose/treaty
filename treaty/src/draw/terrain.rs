@@ -17,7 +17,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     let lay = |p: [f32; 3]| o.lay(p);
     let dusk = 1.0 - o.night(now);
     let up = o.scene.stand * dusk;
-    let t = &o.terrain;
+    let t = &o.place.terrain;
     let secs = now as f32 / RATE as f32;
     for p in &t.platforms {
         let (colour, lit) = match (p.lift, p.under) {

@@ -240,7 +240,7 @@ impl Play {
                 ));
             }
             Out::GroupHealed { group, at } => {
-                self.terrain.flow(group, at);
+                self.place.terrain.flow(group, at);
                 self.tell(format!(
                     "landmark {} won: its channel runs, at {:.1} s",
                     group + 1,
@@ -364,7 +364,8 @@ mod tests {
         );
         assert!(o.combat.creatures[0].healed());
         assert!(
-            o.terrain
+            o.place
+                .terrain
                 .channels
                 .iter()
                 .any(|c| c.group == 0 && c.flowing_since.is_some())

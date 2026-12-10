@@ -90,7 +90,8 @@ impl Play {
         // solid as it begins, as hard as he came
         let asked = [self.hum.body.x - x0, self.hum.body.z - z0];
         let (go, side) = if garden {
-            self.terrain
+            self.place
+                .terrain
                 .walls([x0, z0], asked, self.hum.body.y, self.hum.figure.solid())
         } else {
             (asked, None)
@@ -130,7 +131,7 @@ impl Play {
         }
         self.hum.touching = walled;
         let support = if garden {
-            self.terrain.support(
+            self.place.terrain.support(
                 self.hum.body.x,
                 self.hum.body.z,
                 self.hum.body.y,
@@ -147,8 +148,11 @@ impl Play {
         // a ledge just missed, or the one he holds
         let ledge = if garden {
             match self.hum.body.hanging() {
-                Some(i) => self.terrain.ledge_of(i, self.hum.body.x, self.hum.body.z),
-                None => self.terrain.ledge(
+                Some(i) => self
+                    .place
+                    .terrain
+                    .ledge_of(i, self.hum.body.x, self.hum.body.z),
+                None => self.place.terrain.ledge(
                     self.hum.body.x,
                     self.hum.body.z,
                     self.hum.body.y,
@@ -219,7 +223,8 @@ impl Play {
     #[must_use]
     pub fn footing(&self) -> f32 {
         if self.act == Act::Free(Here::Above) {
-            self.terrain
+            self.place
+                .terrain
                 .support(
                     self.hum.body.x,
                     self.hum.body.z,
@@ -250,7 +255,7 @@ impl Play {
                 .collect(),
             Act::Free(Here::Above) if self.scene.stand >= 0.99 => {
                 let f = self.foot();
-                let tall = self.n.page.tall;
+                let tall = self.place.spigot.n.tall;
                 vec![
                     Solid {
                         x: f[0],
@@ -275,7 +280,7 @@ impl Play {
                     },
                     Solid {
                         x: f[0],
-                        z: f[2] + self.n.page.spout_out,
+                        z: f[2] + self.place.spigot.n.spout_out,
                         r: 0.35,
                         y0: 0.45 * tall,
                         y1: 0.78 * tall,
@@ -283,7 +288,7 @@ impl Play {
                 ]
                 .into_iter()
                 // and the platforms he cannot step onto from where his feet are
-                .chain(self.terrain.solids(self.hum.body.y))
+                .chain(self.place.terrain.solids(self.hum.body.y))
                 .collect()
             }
             _ => Vec::new(),
@@ -347,13 +352,14 @@ mod tests {
         o.scene.stand = 1.0;
         // on the second disc, a lift on F
         let lift = o
+            .place
             .terrain
             .platforms
             .iter()
             .position(|p| p.lift.is_some())
             .unwrap();
-        let m = o.terrain.platforms[lift].shape.middle();
-        let rest = o.terrain.platforms[lift].top;
+        let m = o.place.terrain.platforms[lift].shape.middle();
+        let rest = o.place.terrain.platforms[lift].top;
         o.hum.body.x = m[0];
         o.hum.body.z = m[1];
         o.hum.body.y = rest;
@@ -363,8 +369,8 @@ mod tests {
             o.step(&Hands::default(), 1_000_000 + k * 800, &mut out);
         }
         let (h, top) = (
-            o.terrain.platforms[lift].lift.unwrap().1,
-            o.terrain.platforms[lift].top,
+            o.place.terrain.platforms[lift].lift.unwrap().1,
+            o.place.terrain.platforms[lift].top,
         );
         assert!((top - (rest + h)).abs() < 0.05, "{top}");
         assert!(
@@ -375,6 +381,7 @@ mod tests {
         // by the terrace's foot, the view looking away from it (east, a bearing of a quarter turn),
         // the eye would stand inside it: it does not
         let terrace = o
+            .place
             .terrain
             .platforms
             .iter()

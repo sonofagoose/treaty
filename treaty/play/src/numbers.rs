@@ -27,9 +27,6 @@ pub struct Prompt {
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Page {
-    pub spigot: [f32; 2],
-    pub tall: f32,
-    pub spout_out: f32,
     pub frame: f32,
     pub close: f32,
     pub fov: f32,
@@ -107,8 +104,6 @@ impl Numbers {
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Evening {
-    pub pool: f32,
-    pub pool_radius: f32,
     pub lake: f32,
     pub island: f32,
     pub island_radius: f32,
@@ -133,9 +128,6 @@ impl Evening {
 #[serde(deny_unknown_fields)]
 pub struct Cave {
     pub dawn: f32,
-    pub well_radius: f32,
-    pub well_depth: f32,
-    pub descend: f32,
     pub ground: [[u32; 2]; 2],
     pub ground_gain: f32,
     pub pool_radius: f32,

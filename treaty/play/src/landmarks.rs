@@ -12,7 +12,8 @@ use crate::testing::play;
 /// The tops of landmark `group`'s platforms as they stand under `cell`: lifts risen on their
 /// chord, bridges only under a minor one.
 fn tops(o: &Play, group: u8, cell: Cell) -> Vec<f32> {
-    o.terrain
+    o.place
+        .terrain
         .platforms
         .iter()
         .filter(|p| p.group == Some(group) && (!p.under || cell.ring == Ring::Minor))
@@ -45,6 +46,7 @@ fn the_terrace_needs_f_under_every_other_chord_and_on_f_plain_jumps_climb_it() {
     let home = Cell::major(0);
     let terrace = tops(&o, 0, home).into_iter().fold(0.0, f32::max);
     let lifts: Vec<Cell> = o
+        .place
         .terrain
         .platforms
         .iter()

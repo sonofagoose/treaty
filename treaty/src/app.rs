@@ -238,7 +238,7 @@ impl Game {
         self.pending = self.pending.then(hands);
         let due = now / u64::from(STEP) + 1;
         let before = o.act;
-        let (flowing_before, cell_before) = (o.spigot.flowing, o.harmony.cell);
+        let (flowing_before, cell_before) = (o.place.spigot.flowing, o.harmony.cell);
         let mut asked = Vec::new();
         while self.step < due {
             // the bot plays, and hands still count: a press of a person's or a script's is taken with its
@@ -269,7 +269,7 @@ impl Game {
                 now as f64 / f64::from(RATE)
             ));
         }
-        if o.spigot.flowing && !flowing_before {
+        if o.place.spigot.flowing && !flowing_before {
             self.log.line(&format!(
                 "the spigot: the third is found and the water comes, at {:.1} s",
                 now as f64 / f64::from(RATE)

@@ -168,7 +168,7 @@ pub(super) fn aster(
 
 /// The basin under a spigot on a page: a line for each landmark's ring, lit once its water is in.
 pub(super) fn basin(d: &mut Draw, s: &Sheet, o: &Play, foot: [f32; 2], drawn: f32) {
-    let channels = &o.terrain.channels;
+    let channels = &o.place.terrain.channels;
     let won = channels
         .iter()
         .filter(|c| c.flowing_since.is_some())

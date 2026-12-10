@@ -2,10 +2,9 @@
 # told again"): the water runs to the pool and on down the dry channel toward the lake; Hum lies
 # down in it, the river carries him to the island as night falls, and the day comes back as eight
 # bars, the last with a third in it. The staging is Claude's; every number is a bet for the bench.
-# Distances in metres from where the drops landed, down the page (+z).
+# Distances in metres from where the drops landed, down the page (+z). The pool is the Garden's
+# (places/garden/place.toml).
 
-pool = 26.0               # the pool, where the groove ends
-pool_radius = 4.0
 lake = 110.0              # the lake's shore, down the dry channel
 island = 140.0            # the island, out in the lake
 island_radius = 7.0

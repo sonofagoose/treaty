@@ -16,12 +16,12 @@ this folder is all rights reserved (`NOTICE`).
 | `fight.toml` | the fight: the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |
 | `kinds/things.toml` | the kinds of thing, as data made of the shared reactions, each a table by its name | `accord_world::harmony::Harmony` |
 | `kinds/creatures.toml` | the kinds of creature, each a table by its name: its wind-up, the beats it lands on, how it moves and looks | `accord_world::combat::Combat` |
+| `places/garden/place.toml` | the Garden's instrument, the spigot (where it stands, how near Hum comes to it, its pipe, the overtones it calls once every landmark's water is in), the pool its water runs to, and the well in the pool | `treaty_play::Place` |
 | `places/garden/terrain.toml` | the Garden's height, each row by its name: its platforms (the High Terrace and the discs that rise on F), its gaps, the channels from each landmark, and the basin they run into (how long the water takes) | `accord_world::terrain::Terrain` |
 | `places/garden/things.toml` | the Garden's things, each by its name | `accord_world::harmony::Harmony` |
 | `places/garden/creatures.toml` | the Garden's creatures, each by its name: its kind, its chord, its landmark, its home | `accord_world::combat::Combat` |
 | `opening.toml` | the opening: Drip's captions (his words), the asks, the page, its times (and how the bar of calls lets everyone through; `begin_in_garden`, for the bench), Drip's theme, the moves' sounds, the fight's sounds that are the play's (`[fight]`), the eye (`[view]`) | `treaty_play::Numbers`; `[view]` is `accord_world::eye::View` |
-| `spigot.toml` | the Garden's instrument: how near Hum comes to it, its pipe, the overtones it calls once every landmark's water is in, how loud and how long | `treaty_play::spigot::Numbers` |
-| `evening.toml` | the evening's end: the pool, the river, the island, the day's song, dusk and night | `treaty_play::Evening` |
-| `cave.toml` | the second evening: the well, the cave's ground, its pools and pillars | `treaty_play::Cave` |
+| `evening.toml` | the evening's end: the river, the island, the day's song, dusk and night | `treaty_play::Evening` |
+| `cave.toml` | the second evening: dawn, the cave's ground, its pools and pillars | `treaty_play::Cave` |
 | `shell.toml` | the shell, the wheel alone (`--shell`) | `treaty/src/shell.rs` |
 | `sound/palette.toml` | every sound: tuning, levels, instruments, voices, the chord, rooms, cues | `accord_sound::Palette` |

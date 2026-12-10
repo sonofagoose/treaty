@@ -9,16 +9,18 @@
 //! down, `pipe`); found, the chord's own third two octaves over that, which at home is the pipe's
 //! fifth overtone, the pure third. A tone lets go when the chord leaves the one it rang in.
 //!
-//! Its numbers are `content/spigot.toml`.
+//! Its numbers are the `[spigot]` table of its place's `place.toml`.
 
 use serde::Deserialize;
 use sonido_theory::{Chord, Note, Quality};
 
-use accord_world::Content;
-
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
+    /// Where it stands; how tall; and how far its spout reaches before it bends down.
+    pub at: [f32; 2],
+    pub tall: f32,
+    pub spout_out: f32,
     /// Hum is at it this near its foot, in metres.
     pub near: f32,
     /// Its note against the chord's root: 1/2, an octave down.
@@ -28,16 +30,6 @@ pub struct Numbers {
     /// How loud it sounds, and how long a tone rings, in seconds.
     pub gain: f32,
     pub ring: f32,
-}
-
-impl Numbers {
-    pub fn from_content(c: &Content) -> Result<Numbers, String> {
-        let n: Numbers = c.file("spigot.toml")?;
-        if n.lit.is_empty() {
-            return Err("spigot.toml: lit, it calls one overtone at least".into());
-        }
-        Ok(n)
-    }
 }
 
 /// What a step of the spigot finds: when the basin filled, if it has; whether Hum is near; the
@@ -174,8 +166,7 @@ mod tests {
     use sonido_theory::Key;
 
     fn spigot() -> Spigot {
-        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-        Spigot::new(Numbers::from_content(&Content::load(dir).unwrap()).unwrap())
+        crate::testing::play().place.spigot
     }
 
     fn lights(filled: Option<u64>, near: bool, cell: sonido_theory::Cell, now: u64) -> Lights {

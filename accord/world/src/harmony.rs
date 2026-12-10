@@ -1,5 +1,5 @@
-//! The chord under Hum and what answers it: things as columns, kinds as data, and the one way they
-//! answer the chord
+//! The chord under Hum and what answers it: a place's things as columns, kinds as data, and the
+//! one way they answer the chord
 //! (docs/engine.md, "What holds", 4). What is in the chord is awake; the chord's root shines; an
 //! awake head lifts. A call travels out at the speed of sound, and each thing it reaches answers in
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
@@ -7,6 +7,7 @@
 use serde::Deserialize;
 use sonido_theory::{Cell, Chord, Degree, Key, Note, Role, Voicing};
 
+use crate::RATE;
 use crate::body::Feel;
 use crate::content::{Content, rows};
 use crate::event::Family;
@@ -84,9 +85,21 @@ pub struct Strike {
     pub ring: f32,
 }
 
-/// Every thing, a column each.
+/// A call going out over a place: the sample it rang on, where from (x and z), and the source its
+/// first thing answers as, each thing after it the next.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Call {
+    pub at: u64,
+    pub from: [f32; 2],
+    pub source: u32,
+}
+
+/// A place's things, a column each.
 #[derive(Clone, Debug, Default)]
 pub struct Things {
+    /// The file they were read from, to be read again while the game runs; and their names.
+    file: String,
+    names: Vec<String>,
     pub kind: Vec<usize>,
     pub x: Vec<f32>,
     pub z: Vec<f32>,
@@ -141,29 +154,29 @@ fn family_of(n: u8) -> Family {
 
 /// The chord under Hum, whether the third is found, and the things that answer it.
 pub struct Harmony {
-    /// The file its things were read from, to be read again while the game runs; and their names.
-    file: String,
-    names: Vec<String>,
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
-    pub things: Things,
     /// The chord under Hum.
     pub cell: Cell,
     /// Whether Hum's voice has found the third.
     pub third: bool,
 }
 
-impl Harmony {
-    /// The chord under the body, with the things of the content file `file`.
-    pub fn from_content(c: &Content, file: &str) -> Result<Harmony, String> {
-        let kinds: Vec<(String, Kind)> = rows(KINDS, "kind", c.file(KINDS)?)?;
-        let chords: ChordsFile = c.file(CHORDS)?;
+impl Things {
+    /// A place's things from the content file `file`, each of one of `kinds`.
+    pub fn from_content(
+        c: &Content,
+        file: &str,
+        kinds: &[(String, Kind)],
+    ) -> Result<Things, String> {
         let placed: ThingsFile = c.file(file)?;
         let placed: Vec<(String, ThingFile)> = rows(file, "thing", placed.thing)?;
-        let mut t = Things::default();
-        let mut names = Vec::with_capacity(placed.len());
+        let mut t = Things {
+            file: file.to_string(),
+            ..Things::default()
+        };
         for (name, th) in &placed {
-            names.push(name.clone());
+            t.names.push(name.clone());
             let k = kinds
                 .iter()
                 .position(|(n, _)| *n == th.kind)
@@ -179,28 +192,40 @@ impl Harmony {
             t.rise.push(0.0);
             t.rang.push(0);
         }
+        Ok(t)
+    }
+
+    /// Takes new numbers, each thing keeping what it was doing, by its name.
+    pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)]) {
+        if let Ok(mut t) = Things::from_content(c, &self.file, kinds) {
+            for (i, name) in t.names.iter().enumerate() {
+                if let Some(o) = self.names.iter().position(|n| n == name) {
+                    t.light[i] = self.light[o];
+                    t.rise[i] = self.rise[o];
+                    t.rang[i] = self.rang[o];
+                }
+            }
+            *self = t;
+        }
+    }
+}
+
+impl Harmony {
+    /// The chord under the body: the kinds of thing, and what each chord makes of the body.
+    pub fn from_content(c: &Content) -> Result<Harmony, String> {
+        let kinds: Vec<(String, Kind)> = rows(KINDS, "kind", c.file(KINDS)?)?;
+        let chords: ChordsFile = c.file(CHORDS)?;
         Ok(Harmony {
-            file: file.to_string(),
-            names,
             kinds,
             faces: chords.faces,
-            things: t,
             cell: Cell::major(0),
             third: false,
         })
     }
 
-    /// Takes new numbers, keeping what the things are doing.
+    /// Takes new numbers, keeping the chord and what the voice has found.
     pub fn renew(&mut self, c: &Content) {
-        if let Ok(mut g) = Harmony::from_content(c, &self.file) {
-            // each thing keeps what it was doing, by its name
-            for (i, name) in g.names.iter().enumerate() {
-                if let Some(o) = self.names.iter().position(|n| n == name) {
-                    g.things.light[i] = self.things.light[o];
-                    g.things.rise[i] = self.things.rise[o];
-                    g.things.rang[i] = self.things.rang[o];
-                }
-            }
+        if let Ok(mut g) = Harmony::from_content(c) {
             g.cell = self.cell;
             g.third = self.third;
             *self = g;
@@ -249,7 +274,7 @@ impl Harmony {
     }
 
     /// The one way things answer the chord, each step.
-    pub fn react(&mut self) {
+    pub fn react(&self, t: &mut Things) {
         let chord = self.chord();
         let members = chord.plain(if self.third {
             Voicing::TRIAD
@@ -258,7 +283,6 @@ impl Harmony {
         });
         let cells = members.cells();
         let root = chord.root.cell();
-        let t = &mut self.things;
         for i in 0..t.x.len() {
             let k = self.kinds[t.kind[i]].1;
             let cell = t.note[i].cell();
@@ -274,17 +298,9 @@ impl Harmony {
         }
     }
 
-    /// A call from where Hum stands: each thing in reach answers when the call reaches it, in its
-    /// own sound, louder if awake and nearer, duller further off.
-    pub fn answer(
-        &mut self,
-        at: u64,
-        x: f32,
-        z: f32,
-        rate: u32,
-        source: u32,
-        out: &mut Vec<Strike>,
-    ) {
+    /// A call over the things `t`: each in reach answers when the call reaches it, in its own
+    /// sound, louder if awake and nearer, duller further off.
+    pub fn answer(&self, t: &mut Things, call: Call, out: &mut Vec<Strike>) {
         let chord = self.chord();
         let cells = chord
             .plain(if self.third {
@@ -293,15 +309,14 @@ impl Harmony {
                 Voicing::OPEN_FIFTH
             })
             .cells();
-        let t = &mut self.things;
         for i in 0..t.x.len() {
             let k = self.kinds[t.kind[i]].1;
-            let (dx, dz) = (t.x[i] - x, t.z[i] - z);
+            let (dx, dz) = (t.x[i] - call.from[0], t.z[i] - call.from[1]);
             let d = (dx * dx + dz * dz).sqrt();
             if d > k.reach {
                 continue;
             }
-            let when = at + (d / self.faces.sound_speed * rate as f32) as u64;
+            let when = call.at + (d / self.faces.sound_speed * RATE as f32) as u64;
             let awake = cells.has(t.note[i].cell());
             let near = 1.0 - d / k.reach;
             let gain = k.answer * near * near * if awake { 1.0 } else { k.resting_answer };
@@ -312,7 +327,7 @@ impl Harmony {
                 note: t.note[i],
                 gain,
                 dull: d / (k.reach * 4.0),
-                source: source + i as u32,
+                source: call.source + i as u32,
                 ring: 0.0,
             });
         }
@@ -344,32 +359,31 @@ pub fn arpeggio(cell: Cell, third: bool) -> [Note; 4] {
 mod tests {
     use super::*;
 
-    fn harmony() -> Harmony {
+    /// The chord's law and the Garden's things, from the repository's own content.
+    fn harmony() -> (Harmony, Things) {
         let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-        Harmony::from_content(&Content::load(dir).unwrap(), "places/garden/things.toml").unwrap()
+        let c = Content::load(dir).unwrap();
+        let g = Harmony::from_content(&c).unwrap();
+        let t = Things::from_content(&c, "places/garden/things.toml", &g.kinds).unwrap();
+        (g, t)
     }
 
     #[test]
     fn what_is_in_the_chord_wakes() {
-        let mut g = harmony();
+        let (mut g, mut t) = harmony();
         g.cell = Cell::major(0);
         for _ in 0..200 {
-            g.react();
+            g.react(&mut t);
         }
-        for i in 0..g.things.len() {
-            let in_c = matches!(g.things.cell[i], 0 | 1);
-            assert_eq!(
-                g.things.light[i] > 0.5,
-                in_c,
-                "thing {i} at cell {}",
-                g.things.cell[i]
-            );
+        for i in 0..t.len() {
+            let in_c = matches!(t.cell[i], 0 | 1);
+            assert_eq!(t.light[i] > 0.5, in_c, "thing {i} at cell {}", t.cell[i]);
         }
     }
 
     #[test]
     fn the_lift_leaps_and_the_lean_runs() {
-        let mut g = harmony();
+        let (mut g, _) = harmony();
         g.cell = Cell::major(11);
         assert!(g.feel().pull < 1.0, "F lifts");
         g.cell = Cell::major(1);
@@ -380,9 +394,14 @@ mod tests {
 
     #[test]
     fn a_call_reaches_the_near_first() {
-        let mut g = harmony();
+        let (g, mut t) = harmony();
         let mut out = Vec::new();
-        g.answer(0, 0.0, 0.0, 48_000, 100, &mut out);
+        let call = Call {
+            at: 0,
+            from: [0.0, 0.0],
+            source: 100,
+        };
+        g.answer(&mut t, call, &mut out);
         assert!(!out.is_empty());
         let near = out.iter().min_by_key(|s| s.at).unwrap();
         let far = out.iter().max_by_key(|s| s.at).unwrap();

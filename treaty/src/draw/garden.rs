@@ -20,7 +20,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     // the asters: dark on the page, as tall as cathedrals once it stands, awake when their note
     // is in the chord, flashing when a call reaches them
     let g = &o.harmony;
-    let t = &g.things;
+    let t = &o.place.things;
     for i in 0..t.len() {
         let kind = g.kinds[t.kind[i]].1;
         let flash = if now >= t.rang[i] && t.rang[i] > 0 {
@@ -47,9 +47,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         }
     }
     // the spigot: a solid, outlined where Hum's light, his call or the drops reach it
-    let page = o.n.page;
+    let spigot = &o.place.spigot.n;
     let f = o.foot();
-    let tall = page.tall;
+    let tall = spigot.tall;
     let near = {
         let m = o.mouth();
         let (dx, dz) = (bx - m[0], bz - m[2]);
@@ -67,8 +67,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         .min(1.0);
     let brass = with(colour_of(0), lit * dusk.max(0.3));
     let at = |h: f32| [f[0], tall * h, f[2]];
-    let spout_end = [f[0], tall * 0.78, f[2] + page.spout_out];
-    let spout_low = [f[0], tall * 0.45, f[2] + page.spout_out];
+    let spout_end = [f[0], tall * 0.78, f[2] + spigot.spout_out];
+    let spout_low = [f[0], tall * 0.45, f[2] + spigot.spout_out];
     if o.scene.stand > 0.02 {
         solid::stalk(d, at(0.0), at(0.7), 0.9, 12, &lay);
         solid::stalk(d, at(0.7), at(0.86), 1.7, 14, &lay);
@@ -95,7 +95,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     d.line3(lay(at(0.86)), lay(wheel), 0.1, brass);
     // lit, once every landmark's water is in the basin: it glows with the water's light, at its
     // spout and round its foot, and holds it steady (it never ticks)
-    if o.spigot.lit() {
+    if o.place.spigot.lit() {
         let water = with(DRIP, 0.95 * dusk.max(0.5));
         for (h, r) in [(0.0, 0.9), (0.7, 1.7), (0.86, 1.7)] {
             ring(d, at(h), r * 1.12, water);
@@ -105,23 +105,23 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     }
     // the dry bed down to the pool, which the water runs in once it comes
     let landing = [m_ground(o)[0], 0.02, m_ground(o)[1]];
-    let end = [landing[0], 0.02, landing[2] + 26.0];
+    let end = [landing[0], 0.02, o.pool()[1]];
     d.line3(lay(landing), lay(end), 0.5, with(DRIP, 0.12));
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
     let pool = o.pool();
     let island = o.island_at();
-    let flowing = o.spigot.flowing;
+    let flowing = o.place.spigot.flowing;
     if o.under.second {
         // the water now runs down the well in the pool: rings drawing in and falling down the
         // shaft, and the shaft's stone going down into the dark
         let tt = now as f32 / RATE as f32;
-        let depth = o.cave.well_depth;
+        let depth = o.place.well.depth;
         for k in 0..12 {
             let f = (tt * 0.35 + k as f32 / 12.0) % 1.0;
             d.ground_ring(
                 [pool[0], -0.2 - depth * f, pool[1]],
-                o.cave.well_radius * (1.0 - 0.45 * f.sqrt()),
+                o.place.well.radius * (1.0 - 0.45 * f.sqrt()),
                 0.08,
                 with(DRIP, 0.8 * (1.0 - f) * dusk.max(0.3)),
             );
@@ -129,8 +129,8 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         for k in 0..10 {
             let a = k as f32 / 10.0 * std::f32::consts::TAU;
             let (x, z) = (
-                pool[0] + 1.08 * o.cave.well_radius * a.cos(),
-                pool[1] + 1.08 * o.cave.well_radius * a.sin(),
+                pool[0] + 1.08 * o.place.well.radius * a.cos(),
+                pool[1] + 1.08 * o.place.well.radius * a.sin(),
             );
             d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(HUM, 0.1));
         }
@@ -138,12 +138,12 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     if o.scene.stand > 0.5 {
         d.ground_ring(
             [pool[0], 0.02, pool[1]],
-            ev.pool_radius,
+            o.place.pool.radius,
             0.15,
             with(DRIP, if flowing { 0.7 } else { 0.1 }),
         );
         d.line3(
-            lay([pool[0], 0.02, pool[1] + ev.pool_radius]),
+            lay([pool[0], 0.02, pool[1] + o.place.pool.radius]),
             lay([pool[0], 0.02, landing[2] + ev.lake]),
             0.4,
             with(DRIP, if flowing { 0.25 } else { 0.06 }),
@@ -185,7 +185,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         }
     }
     if flowing {
-        let t = now.saturating_sub(o.spigot.flowing_since) as f32 / RATE as f32;
+        let t = now.saturating_sub(o.place.spigot.flowing_since) as f32 / RATE as f32;
         let reach = (t * 4.0).min(ev.lake);
         let mut z = (t * 3.0) % 1.5;
         while z < reach {

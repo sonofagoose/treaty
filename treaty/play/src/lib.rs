@@ -41,6 +41,7 @@ mod landmarks;
 pub mod moves;
 pub mod numbers;
 pub mod opening;
+pub mod place;
 mod setup;
 mod shows;
 mod singing;
@@ -61,6 +62,7 @@ pub use hands::Hands;
 pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers};
 pub use opening::{Opening, Scene};
+pub use place::Place;
 pub use shows::Ask;
 pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
@@ -70,11 +72,8 @@ use accord_world::combat::Combat;
 use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
 use accord_world::pulse::{Clock, PulseNumbers};
-use accord_world::terrain::Terrain;
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
-
-use crate::spigot::Spigot;
 
 /// Where the story stands: in one of its scenes, or with Hum free in a place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,11 +148,10 @@ pub struct Play {
     pub drip: Drip,
     /// The day's note, the wheel held open, and the chords played through the day.
     pub chords: Chords,
-    /// The chord under Hum and the things that answer it: the Garden's, waiting under the page
-    /// until it stands.
+    /// The chord under Hum, and what each chord makes of him.
     pub harmony: Harmony,
-    /// The Garden's instrument.
-    pub spigot: Spigot,
+    /// The place Hum is in: its ground, its things, its instrument, its pool and well.
+    pub place: Place,
     /// The evening's end: its numbers, and how far it has come.
     pub evening: Evening,
     pub dusk: Dusk,
@@ -162,8 +160,6 @@ pub struct Play {
     pub under: Under,
     /// What Hum has done, for the songbook.
     pub done: Done,
-    /// The Garden's height: its platforms, gaps and channels.
-    pub terrain: Terrain,
     /// The fight, and Hum's side of it for the light and the sound.
     pub combat: Combat,
     pub fight: Fight,
@@ -225,7 +221,8 @@ impl Play {
 
     /// Where the spigot stands.
     pub fn foot(&self) -> [f32; 3] {
-        [self.n.page.spigot[0], 0.0, self.n.page.spigot[1]]
+        let at = self.place.spigot.n.at;
+        [at[0], 0.0, at[1]]
     }
 
     /// The spout's mouth, where the drops leave and Drip hangs.
@@ -233,8 +230,8 @@ impl Play {
         let f = self.foot();
         [
             f[0],
-            self.n.page.tall * 0.45 - 0.35,
-            f[2] + self.n.page.spout_out,
+            self.place.spigot.n.tall * 0.45 - 0.35,
+            f[2] + self.place.spigot.n.spout_out,
         ]
     }
 
@@ -268,7 +265,7 @@ impl Play {
             self.act,
             Act::Opening(Opening::Rise) | Act::Free(Here::Above)
         ) {
-            self.harmony.react();
+            self.harmony.react(&mut self.place.things);
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view

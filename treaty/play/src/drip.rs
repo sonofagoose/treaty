@@ -54,10 +54,10 @@ impl Play {
         if self.act != Act::Free(Here::Above) || self.under.second {
             return None;
         }
-        if self.spigot.flowing {
+        if self.place.spigot.flowing {
             let p = self.pool();
             Some([p[0], 0.0, p[1]])
-        } else if self.spigot.lit() {
+        } else if self.place.spigot.lit() {
             Some(self.foot())
         } else {
             None
@@ -249,9 +249,9 @@ mod tests {
         o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         assert_eq!(o.beckons(), None, "nothing to show yet");
-        o.spigot.lit_since = Some(0);
+        o.place.spigot.lit_since = Some(0);
         assert_eq!(o.beckons(), Some(o.foot()));
-        o.spigot.flowing = true;
+        o.place.spigot.flowing = true;
         let p = o.pool();
         assert_eq!(o.beckons(), Some([p[0], 0.0, p[1]]));
     }

@@ -10,15 +10,12 @@ impl Play {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
         let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
-        let harmony = Harmony::from_content(c, "places/garden/things.toml")
+        let harmony = Harmony::from_content(c).map_err(|e| format!("the chords: {e}"))?;
+        let place = Place::from_content(c, place::GARDEN, &harmony.kinds)
             .map_err(|e| format!("the Garden: {e}"))?;
-        let spigot =
-            Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
-        let terrain = Terrain::from_content(c, "places/garden/terrain.toml")
-            .map_err(|e| format!("the terrain: {e}"))?;
-        let combat = Combat::from_content(c, "places/garden/creatures.toml")
+        let combat = Combat::from_content(c, &place.file("creatures.toml"))
             .map_err(|e| format!("the fight: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         let day = Note::C;
@@ -36,13 +33,12 @@ impl Play {
             drip: Drip::default(),
             chords: Chords::new(day),
             harmony,
-            spigot,
+            place,
             evening,
             dusk: Dusk::default(),
             cave,
             under: Under::default(),
             done: Done::default(),
-            terrain,
             combat,
             fight: Fight::default(),
             told: Vec::new(),
@@ -92,16 +88,13 @@ impl Play {
             self.hum.figure = f;
         }
         self.harmony.renew(c);
-        if let Ok(sn) = spigot::Numbers::from_content(c) {
-            self.spigot.n = sn;
-        }
+        self.place.renew(c, &self.harmony.kinds);
         if let Ok(ev) = Evening::from_content(c) {
             self.evening = ev;
         }
         if let Ok(cv) = Cave::from_content(c) {
             self.cave = cv;
         }
-        self.terrain.renew(c);
         self.combat.renew(c);
     }
 }

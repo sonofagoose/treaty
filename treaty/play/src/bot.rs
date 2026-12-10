@@ -48,22 +48,22 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             let since = now.saturating_sub(o.since) as f32 / RATE as f32;
             if o.under.since == 0 {
                 if since < 2.5 {
-                } else if l > o.cave.well_radius * 0.5 {
+                } else if l > o.place.well.radius * 0.5 {
                     h.stick = steer(o, p, 0.45);
                 } else {
                     h.under = true;
                 }
-            } else if l < o.evening.pool_radius + 4.0 && since > 1.5 {
+            } else if l < o.place.pool.radius + 4.0 && since > 1.5 {
                 h.stick = steer(o, p, -0.5);
             }
         }
-        Act::Free(Here::Above) if !o.spigot.flowing && landmark_one(o, now).is_some() => {
+        Act::Free(Here::Above) if !o.place.spigot.flowing && landmark_one(o, now).is_some() => {
             h = landmark_one(o, now).unwrap_or_default();
         }
         Act::Free(Here::Above) => {
             // by the spigot again once the landmark is won: it lights when the water is in, and
             // there the third is found; then follow the water
-            let s = &o.spigot;
+            let s = &o.place.spigot;
             if s.flowing {
                 // let the hum go once the water comes; turn the view round to the water with the
                 // right stick, then walk to the pool
@@ -121,6 +121,7 @@ fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
 fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     let mut h = Hands::default();
     let won = o
+        .place
         .terrain
         .channels
         .iter()
@@ -159,6 +160,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     }
     // the landmark's top, as the terrain has it
     let top = o
+        .place
         .terrain
         .platforms
         .iter()
@@ -169,6 +171,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         // the next platform up of the landmark's, and a jump when near enough, B held for its
         // whole height
         let next = o
+            .place
             .terrain
             .platforms
             .iter()
@@ -252,7 +255,7 @@ mod tests {
         ] {
             assert!(seen.contains(&p), "never reached {p:?}: {seen:?}");
         }
-        assert!(o.spigot.flowing, "the third was found");
+        assert!(o.place.spigot.flowing, "the third was found");
         assert_eq!(
             o.act,
             Act::Free(Here::Above),

@@ -1,9 +1,10 @@
 //! Hum's call and hum: a call rings whenever he is awake; a hum is judged where it comes in, as a
 //! singer's entrance is; a bar of calls on Drip's beat earns the hum.
 
+use accord_world::harmony::Call;
 use sonido_theory::{Degree, Key};
 
-use crate::{ANSWERS, Act, Hands, Here, Opening, Play, RATE, Sound, samples, secs};
+use crate::{ANSWERS, Act, Hands, Here, Opening, Play, Sound, samples, secs};
 
 /// Hum's call and hum, as they are now.
 #[derive(Clone, Debug, Default)]
@@ -39,14 +40,13 @@ impl Play {
                         .push((now, [self.hum.body.x, self.hum.body.z]));
                 }
                 let mut answers = Vec::new();
-                self.harmony.answer(
-                    now,
-                    self.hum.body.x,
-                    self.hum.body.z,
-                    RATE,
-                    ANSWERS,
-                    &mut answers,
-                );
+                let call = Call {
+                    at: now,
+                    from: [self.hum.body.x, self.hum.body.z],
+                    source: ANSWERS,
+                };
+                self.harmony
+                    .answer(&mut self.place.things, call, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.act {
@@ -208,6 +208,7 @@ impl Play {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::RATE;
     use crate::testing::*;
     use accord_world::pulse::Clock;
 

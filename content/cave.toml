@@ -7,10 +7,8 @@
 # played. Who first sings the third with Hum stays Morgan's: nothing here sings it. The staging is
 # Claude's; every number is a bet for the bench.
 
-dawn = 4.0                # the night lifting, in seconds
-well_depth = 16.0         # how far down the well goes, in metres
-well_radius = 2.5         # the well in the pool, where the water now runs down
-descend = 3.5             # going down the well, and coming back up it, in seconds
+dawn = 4.0                # the night lifting, in seconds; the well is the Garden's
+                          # (places/garden/place.toml)
 
 # The ground's A and E, as ratios of the day's note: A2 and E4, a twelfth apart, with the day's C4
 # between them. Measured by the ears while Hum hummed: as A3 and E4 his C4 rubbed against the E

@@ -97,10 +97,22 @@ impl Asks {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Shown<'a> {
     pub need: Need,
-    /// Never `Toward`: the trigger or the cross it stands for now.
+    /// Never `Toward`: the trigger or the cross it stands for now; or, where that would take the
+    /// ground from under Hum, B first, so that the chord is taken in the air.
     pub button: Button,
     pub lit: Lit,
     pub words: &'a str,
+}
+
+/// The chord a press of `b` steps `from` to: L1 flatward, L2 sharpward, the cross to the relative.
+#[must_use]
+pub fn after(from: Cell, b: Button) -> Cell {
+    match b {
+        Button::L1 => from.turned(-1),
+        Button::L2 => from.turned(1),
+        Button::Down | Button::Up => from.relative(),
+        _ => from,
+    }
 }
 
 /// The trigger, or the cross for under and over, that steps the chord from `from` toward `to`.
@@ -131,7 +143,16 @@ impl Play {
             }
             let wants = self.need_up(r)?;
             let button = match r.button {
-                Button::Toward => toward(self.harmony.cell, wants?)?,
+                Button::Toward => {
+                    let b = toward(self.harmony.cell, wants?)?;
+                    // a chord the ground under him would not hold is taken in the air: B first
+                    // (Claude's: as the chasm and the hollow are rounded up)
+                    if self.would_drop(after(self.harmony.cell, b)) {
+                        Button::Bottom
+                    } else {
+                        b
+                    }
+                }
                 b => b,
             };
             Some(Shown {
@@ -221,6 +242,22 @@ impl Play {
             }
             Need::Swelling => up(self.drip.awake && self.voice.swell.is_some_and(|s| s.bars >= 1)),
         }
+    }
+
+    /// Whether Hum stands on ground that holds now and that `cell` would not hold: a platform held
+    /// by a chord, with nothing else under him.
+    fn would_drop(&self, cell: Cell) -> bool {
+        let b = &self.hum.body;
+        let t = &self.here().terrain;
+        let under: Vec<usize> = (0..t.platforms.len())
+            .filter(|&p| {
+                let q = &t.platforms[p];
+                q.shape.holds(b.x, b.z, 0.0)
+                    && (q.top - b.y).abs() < 0.3
+                    && t.holds_on(p, self.harmony.cell)
+            })
+            .collect();
+        b.grounded && !under.is_empty() && under.iter().all(|&p| !t.holds_on(p, cell))
     }
 
     /// Whether creature `id` of `pack` comes down with a ring.
@@ -324,6 +361,46 @@ mod tests {
         assert_eq!((a.need, a.button), (Need::Tethered, Button::L2));
         o.done.healed = 1;
         assert_eq!(o.ask(), None, "gone once one is home");
+    }
+
+    #[test]
+    fn a_round_up_on_ground_its_chord_would_not_hold_asks_for_the_jump_first() {
+        let mut o = in_the_garden();
+        let home = o.harmony.home.cell();
+        // the chasm's far side, which holds only on home, and one of its creatures, in G
+        let t = &o.garden.terrain;
+        let p = (0..t.platforms.len())
+            .find(|&p| t.platforms[p].solid_on == Some(home))
+            .expect("a platform holding only on home");
+        let (m, top, group) = {
+            let q = &t.platforms[p];
+            (q.shape.middle(), q.top, q.group)
+        };
+        let id = o
+            .garden
+            .pack
+            .creatures
+            .iter()
+            .position(|c| Some(c.group) == group)
+            .expect("one of its creatures");
+        for c in &mut o.garden.pack.creatures {
+            if Some(c.group) == group {
+                c.state = State::Lassoed { locked: false };
+            }
+        }
+        let want = o.garden.pack.creatures[id].cell;
+        assert_eq!(after(home, toward(home, want).unwrap()), want, "one step");
+        let b = &mut o.hum.body;
+        (b.x, b.y, b.z, b.grounded) = (m[0], top, m[1], true);
+        let a = o.ask().expect("tethered, on ground G would not hold");
+        assert_eq!((a.need, a.button), (Need::Tethered, Button::Bottom));
+        o.hum.body.grounded = false;
+        let a = o.ask().expect("tethered, in the air");
+        assert_eq!((a.need, a.button), (Need::Tethered, Button::L2));
+        // on ground that holds on every chord, the trigger at once
+        let b = &mut o.hum.body;
+        (b.x, b.y, b.z, b.grounded) = (0.0, 0.0, -4.0, true);
+        assert_eq!(o.ask().map(|a| a.button), Some(Button::L2));
     }
 
     #[test]

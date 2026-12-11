@@ -55,9 +55,10 @@ control lit, flashing on his tick for what is judged there and glowing for what 
 on another chord, the trigger toward its chord (and the lift shows faintly where it would stand); a
 creature winding up on Hum, A; a ring coming, B, to be in the air as it passes; one in reach, the
 strike; one calm and listening, R2; creatures tethered, the trigger toward the chord they lock on,
-then home; a hum held a bar, R2 let go. Each ask goes for good once its thing has been done a few
-times. The songbook has a page for each thing Hum can do, drawn without words, and opens on the page
-of what is needed now.
+then home; a hum held a bar, R2 let go. Where the chord it asks for would take the ground from under
+Hum, it asks for B first, and the chord in the air (Claude's). Each ask goes for good once its thing
+has been done a few times. The songbook has a page for each thing Hum can do, drawn without words,
+and opens on the page of what is needed now.
 
 **Moving.** Moving feels and works as Super Mario Sunshine's (its decompiled numbers, scaled to
 Hum): a quick start that eases near the top, turns that stay tight at speed, a skid, and the jumps

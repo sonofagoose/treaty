@@ -1,0 +1,91 @@
+clocks: cpu performance at 1248000 kHz, memory performance
+band_cost: 3750 buffers of 128 frames, 2667 us each; notes struck every beat at 96
+ 0 JUNO WARM      0 notes: middle    35 us, 99th    59, slowest   100
+ 0 JUNO WARM      1 notes: middle   341 us, 99th   484, slowest   568
+ 0 JUNO WARM      2 notes: middle   342 us, 99th   510, slowest   572
+ 0 JUNO WARM      4 notes: middle   340 us, 99th   490, slowest   574
+ 1 ACID SQUELCH   0 notes: middle    35 us, 99th    60, slowest   115
+ 1 ACID SQUELCH   1 notes: middle   178 us, 99th   300, slowest   372
+ 1 ACID SQUELCH   2 notes: middle   222 us, 99th   348, slowest   437
+ 1 ACID SQUELCH   4 notes: middle   219 us, 99th   345, slowest   379
+ 2 SUPERSAW       0 notes: middle    35 us, 99th    62, slowest   129
+ 2 SUPERSAW       1 notes: middle   377 us, 99th   556, slowest   626
+ 2 SUPERSAW       2 notes: middle   379 us, 99th   531, slowest   625
+ 2 SUPERSAW       4 notes: middle   377 us, 99th   528, slowest   646
+ 3 SUB VELVET     0 notes: middle    35 us, 99th    59, slowest   103
+ 3 SUB VELVET     1 notes: middle   243 us, 99th   347, slowest   432
+ 3 SUB VELVET     2 notes: middle   243 us, 99th   374, slowest   415
+ 3 SUB VELVET     4 notes: middle   240 us, 99th   375, slowest   427
+ 4 DX GLASS EP    0 notes: middle    12 us, 99th    25, slowest   121
+ 4 DX GLASS EP    1 notes: middle    62 us, 99th    92, slowest   194
+ 4 DX GLASS EP    2 notes: middle   114 us, 99th   167, slowest   200
+ 4 DX GLASS EP    4 notes: middle   217 us, 99th   317, slowest   379
+ 5 IRON BELL      0 notes: middle    12 us, 99th    25, slowest    62
+ 5 IRON BELL      1 notes: middle    62 us, 99th    99, slowest   138
+ 5 IRON BELL      2 notes: middle   115 us, 99th   172, slowest   220
+ 5 IRON BELL      4 notes: middle   221 us, 99th   337, slowest   457
+ 6 FM PLUCK BASS  0 notes: middle    12 us, 99th    25, slowest    62
+ 6 FM PLUCK BASS  1 notes: middle    61 us, 99th    99, slowest   130
+ 6 FM PLUCK BASS  2 notes: middle   112 us, 99th   172, slowest   238
+ 6 FM PLUCK BASS  4 notes: middle   215 us, 99th   301, slowest   387
+ 7 VIBRAPHONE     0 notes: middle    13 us, 99th    27, slowest    88
+ 7 VIBRAPHONE     1 notes: middle    27 us, 99th    44, slowest   103
+ 7 VIBRAPHONE     2 notes: middle    42 us, 99th    70, slowest   128
+ 7 VIBRAPHONE     4 notes: middle    71 us, 99th   108, slowest   227
+ 8 CRYSTAL BOWL   0 notes: middle    13 us, 99th    27, slowest    90
+ 8 CRYSTAL BOWL   1 notes: middle    36 us, 99th    61, slowest   161
+ 8 CRYSTAL BOWL   2 notes: middle    59 us, 99th    97, slowest   144
+ 8 CRYSTAL BOWL   4 notes: middle   106 us, 99th   159, slowest   191
+ 9 KALIMBA        0 notes: middle    13 us, 99th    27, slowest   131
+ 9 KALIMBA        1 notes: middle    27 us, 99th    44, slowest   156
+ 9 KALIMBA        2 notes: middle    42 us, 99th    69, slowest   119
+ 9 KALIMBA        4 notes: middle    71 us, 99th   105, slowest   167
+10 VOCAL MORPH    0 notes: middle    10 us, 99th    23, slowest    55
+10 VOCAL MORPH    1 notes: middle    65 us, 99th   101, slowest   184
+10 VOCAL MORPH    2 notes: middle   149 us, 99th   228, slowest   252
+10 VOCAL MORPH    4 notes: middle   316 us, 99th   456, slowest   581
+11 SILK HARP      0 notes: middle    16 us, 99th    30, slowest   144
+11 SILK HARP      1 notes: middle    48 us, 99th    77, slowest   128
+11 SILK HARP      2 notes: middle    81 us, 99th   133, slowest   187
+11 SILK HARP      4 notes: middle   147 us, 99th   232, slowest   264
+(the sum of every sample: 187.264)
+clocks put back: cpu ondemand, gpu simple_ondemand, memory dmc_ondemand
+
+# Before (Sonido main, d02504e: process_stereo once a sample, each voice's pan worked out with
+# sincosf every sample, the voices counted again every sample), the same run with notes 1, 2, 4:
+#  0 JUNO WARM      1 notes: middle   348 us, 99th   524, slowest   629
+#  0 JUNO WARM      2 notes: middle   348 us, 99th   554, slowest   625
+#  0 JUNO WARM      4 notes: middle   345 us, 99th   536, slowest   626
+#  1 ACID SQUELCH   1 notes: middle   181 us, 99th   320, slowest   412
+#  1 ACID SQUELCH   2 notes: middle   225 us, 99th   360, slowest   407
+#  1 ACID SQUELCH   4 notes: middle   221 us, 99th   360, slowest   447
+#  2 SUPERSAW       1 notes: middle   385 us, 99th   600, slowest   700
+#  2 SUPERSAW       2 notes: middle   386 us, 99th   598, slowest   694
+#  2 SUPERSAW       4 notes: middle   384 us, 99th   584, slowest   722
+#  3 SUB VELVET     1 notes: middle   245 us, 99th   376, slowest   432
+#  3 SUB VELVET     2 notes: middle   244 us, 99th   386, slowest   494
+#  3 SUB VELVET     4 notes: middle   241 us, 99th   386, slowest   477
+#  4 DX GLASS EP    1 notes: middle    76 us, 99th   117, slowest   197
+#  4 DX GLASS EP    2 notes: middle   141 us, 99th   233, slowest   298
+#  4 DX GLASS EP    4 notes: middle   270 us, 99th   413, slowest   479
+#  5 IRON BELL      1 notes: middle    76 us, 99th   118, slowest   194
+#  5 IRON BELL      2 notes: middle   142 us, 99th   233, slowest   305
+#  5 IRON BELL      4 notes: middle   271 us, 99th   422, slowest   522
+#  6 FM PLUCK BASS  1 notes: middle    74 us, 99th   127, slowest   218
+#  6 FM PLUCK BASS  2 notes: middle   137 us, 99th   221, slowest   296
+#  6 FM PLUCK BASS  4 notes: middle   262 us, 99th   407, slowest   522
+#  7 VIBRAPHONE     1 notes: middle    39 us, 99th    67, slowest   129
+#  7 VIBRAPHONE     2 notes: middle    64 us, 99th   107, slowest   200
+#  7 VIBRAPHONE     4 notes: middle   114 us, 99th   187, slowest   262
+#  8 CRYSTAL BOWL   1 notes: middle    47 us, 99th    78, slowest   164
+#  8 CRYSTAL BOWL   2 notes: middle    81 us, 99th   132, slowest   215
+#  8 CRYSTAL BOWL   4 notes: middle   147 us, 99th   234, slowest   362
+#  9 KALIMBA        1 notes: middle    39 us, 99th    66, slowest   164
+#  9 KALIMBA        2 notes: middle    64 us, 99th   104, slowest   185
+#  9 KALIMBA        4 notes: middle   114 us, 99th   185, slowest   246
+# 10 VOCAL MORPH    1 notes: middle    69 us, 99th   118, slowest   216
+# 10 VOCAL MORPH    2 notes: middle   154 us, 99th   244, slowest   353
+# 10 VOCAL MORPH    4 notes: middle   320 us, 99th   489, slowest   604
+# 11 SILK HARP      1 notes: middle    56 us, 99th    94, slowest   192
+# 11 SILK HARP      2 notes: middle    96 us, 99th   156, slowest   298
+# 11 SILK HARP      4 notes: middle   181 us, 99th   290, slowest   394

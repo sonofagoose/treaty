@@ -30,40 +30,51 @@ which needs X11 or Wayland, and the black's system has neither).
 accord/                the engine: systems and data; it knows nothing of Treaty's story
   plat/   lib.rs (Plat: the screen, the frame clock), buttons.rs, audio.rs (the sound thread's
           callback), window.rs, presses.rs (R1 and R2 from the kernel), keys.rs, jack.rs, sdl.rs
-  draw/   lib.rs (Draw: lines of light, the afterglow, the frame), space.rs (the camera, drawing in
-          3D, Round: every ring and arc of light), solid.rs (black solids), shaders.rs, font.rs,
-          hud.rs (the wheel, the handheld)
-  sound/  engine/ (mod.rs: Control and Voice; voices.rs; play.rs: what each message plays; mix.rs),
-          palette/ (mod.rs: Palette; file.rs: the file's form; shape.rs; build.rs), message.rs,
-          partials.rs, struck.rs
+  draw/   lib.rs (Draw: lines of light, the afterglow, the frame; the colours, BONE and TEAL among
+          them), space.rs (the camera, drawing in 3D, Round: every ring and arc of light), solid.rs
+          (black solids), shaders.rs, font.rs, hud.rs (the wheel, the handheld)
+  sound/  engine/ (mod.rs: Control and Voice; voices.rs; play.rs: what each message plays; mix.rs;
+          warmth.rs), palette/ (mod.rs: Palette, its rooms by name; file.rs: the file's form;
+          shape.rs; build.rs), message.rs, partials.rs, struck.rs
   world/  lib.rs (RATE, STEP, ease), content.rs (strict TOML, the bench's numbers, true and false
-          too), event.rs, body/ (Hum's body after Super Mario Sunshine: mod.rs the body, its Act
-          and Moved, the stick's way in the world; run.rs the run and skid; jump.rs the jumps as
-          rows of data, picked by what the body does, and the air; fall.rs the exact fall, the
-          tap, the wall slide, the ledge caught; reach.rs how high each jump goes; tests/),
-          steer.rs (the stick's frame, held while it holds its way), figure.rs (Hum's sizes and
-          what he is made of for the light; Pose and Poser, the moves shown), solid.rs (upright
-          rounds: against, sight), eye/ (the eye as Tears of the Kingdom's and Gameguy's: mod.rs
-          the follow, hand.rs the right stick, dial.rs the dial, tests.rs), harmony.rs (the chord
-          under Hum, its arpeggio, and the things that answer it), pulse.rs (the beat, its window,
-          the time feel), terrain/ (platforms, gaps, channels; edges.rs the ledges), combat/ (the
-          fight: numbers, creatures, motion, clash, round-up)
+          too; rows: a table of named rows), event.rs, home.rs (Home: a place's key and the chord it
+          comes home to; a chord written from the key), body/ (Hum's body after Super Mario
+          Sunshine: mod.rs the body, its Act and Moved, the stick's way in the world; run.rs the run
+          and skid; jump.rs the jumps as rows of data, picked by what the body does, and the air;
+          fall.rs the exact fall, the tap, the wall slide, the ledge caught; reach.rs how high each
+          jump goes; tests/), steer.rs (the stick's frame, held while it holds its way), figure.rs
+          (Hum's sizes and what he is made of for the light; Pose and Poser, the moves shown),
+          solid.rs (upright rounds: against, sight), eye/ (the eye as Tears of the Kingdom's and
+          Gameguy's: mod.rs the follow, hand.rs the right stick, dial.rs the dial, tests.rs),
+          harmony.rs (Harmony: the chord under Hum and what each chord makes of his body, heard
+          from a home; Things: a place's things and the one way they answer the chord; Call; the
+          arpeggio), pulse.rs (the beat, its window, the time feel), terrain/ (a place's ground:
+          platforms, gaps, channels, the basin; edges.rs the ledges), combat/ (the fight: numbers,
+          creatures and their kinds, pack.rs a place's creatures, motion, clash, round-up; the
+          band, the creatures brought home, which travel with Hum)
 treaty/                the game
   play/   crate treaty-play: the rules and the story. It depends on accord-world and
           sonido-theory only, so the compiler keeps drawing, sound and the platform out of it.
-          lib.rs (Play, its step), setup.rs (from content, renewed), numbers.rs, hands.rs, sound.rs
-          (Sound, Source), drip.rs (Drip, the only metronome), singing.rs (the call and the hum),
-          opening.rs, garden.rs, evening.rs, cave.rs, hum.rs (Hum's body and the eye), moves.rs
-          (the moves sounded), spigot.rs, done.rs (what Hum has done, the songbook's pages),
+          lib.rs (Play, its parts and its step; Act: in a scene, or free in a place), setup.rs (from
+          content, renewed), numbers.rs (the story's numbers: the opening, the evening, the
+          Garden's water, the still pools under it), place.rs (Place: a place's room, home, ground,
+          things and creatures), hum.rs (Hum: his body among the solids), view.rs (the eye on him),
+          singing.rs (Singing: the call and the hum), drip.rs (Drip, the only metronome), chords.rs
+          (Chords: the day's note, the wheel, the chords played), fight.rs (Fight: Hum's side of the
+          fight, and what it sounds like), band.rs (the band), opening.rs (Opening, Scene),
+          garden.rs (a step free in a place; the Garden's beats), evening.rs (Ending, Dusk),
+          cave.rs (Under: the second evening, the well), spigot.rs (the Garden's instrument),
+          moves.rs (the moves sounded), shows.rs (what the play says of itself to the drawing),
+          done.rs (what Hum has done, the songbook's pages), hands.rs, sound.rs (Sound, Source),
           bot.rs (the scripted player), landmarks.rs (the test that each landmark needs its chord)
   src/    crate treaty: the program. main.rs, app.rs (the Game a frame works on), run.rs (the live
           and headless loops), files.rs, input.rs, script.rs (hands as lines, scripted or taken),
           record.rs (a take of his hands on the handheld), voice.rs (the play's sounds as Sonido's
           messages), draw/ (the scene, Hum's figure, the Garden, the cave, the words, the
           songbook's leaves and pages), book.rs, bench.rs, shell.rs
-tools/    ears/ (roughness, loudness and balance of a sound), zig-cc-aarch64.sh (the handhelds'
-          linker), wrapmd.py
-content/  every number (content/README.md)
+tools/    ears/ (roughness, loudness and balance of a sound), read_take.py (what a take holds),
+          zig-cc-aarch64.sh (the handhelds' linker), wrapmd.py
+content/  every number (content/README.md); a place is a folder, places/<name>/
 results/  what the black measured
 ```
 
@@ -88,7 +99,10 @@ results/  what the black measured
    `renew(&Content)` on a live reload keeping its state, and stepped by `step(...)`, which returns
    what it asks for. Parts never hold references to each other: `Play::step` orders them and
    passes each what it needs. `Play::from_content` and `Play::renew` are the only setup and reload,
-   so a new part is one line in each.
+   so a new part is one line in each. In the play each part owns its state (`Hum`, `Singing`,
+   `Drip`, `Chords`, `Fight`, `Scene`, `Dusk`, `Under`, each `Place`); many of its rules are still
+   methods on `Play`, and each moves into its part as the road rewrites it (Claude's call,
+   2026-12-10).
 4. No `#[allow(clippy::too_many_arguments)]`: values that travel together become a struct (`Motion`,
    `Blow`, `Fall`, `Lights`).
 5. Every number is in `content/`, read by a strict struct (`deny_unknown_fields`), and each file has
@@ -120,6 +134,13 @@ results/  what the black measured
     special case.
 13. **A short audit at each gate.** At each slice's gate its code is read once against these rules,
     and what is found is fixed before his hands and before the next slice.
+14. **A place is a folder, and everything in it is written from its key.** `places/<name>/` has
+    `place.toml` (its room by name, its key, its home), `terrain.toml`, and `things.toml` and
+    `creatures.toml` if it has any; what the story puts in a place has its own file there. A chord
+    a place names (a lift's, a creature's) is written as fifths from its key and a ring
+    (`accord_world::Home::written`), so a layout can stand in any key; no key or home chord is
+    written in the code. A row that a hand may set has a name, not a number (`[platform.terrace]`),
+    so that a value set by hand stays with its row when rows are added.
 
 ## Checking a change
 
@@ -134,5 +155,5 @@ results/  what the black measured
 ```
 
 On the black, read the frame (16.74 ms, the screen's 59.73 Hz), the work a frame takes, and the
-slowest sound buffer of its 2,667 µs. Last measured 2026-12-06: at most 1.94 ms of work a frame,
-the slowest buffer 932 µs (`results/a3-black-whole-2026-12-06.txt`).
+slowest sound buffer of its 2,667 µs. Last measured 2026-12-10: at most 2.26 ms of work a frame
+on average, the slowest buffer 804 µs (`results/step1-black-2026-12-10.txt`).

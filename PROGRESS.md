@@ -32,25 +32,25 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   (`results/step1-black-2026-12-10.txt`).
 - **Still his, at the gate, from slice B2:** the lit spigot's ending, which he has not played; a
   dodge on A inside a fight, on Drip's tick; the camera, the legs, the terrace at 12 m.
-- **Step 2, the structure, is under way here** (the black still holds step 1; nothing in step 2 so
-  far changes what is played). The plan's order is in
-  `~/.claude/plans/all-right-i-plan-sharded-papert-of-8c552447-97e3-4022-a7e2-80bd407dc601.md`,
-  "Step 2".
-  - Done, each a pure move: the play in parts (`Hum`, `Singing`, `Drip`, `Chords`, `Fight`, the
-    opening's `Scene`, `Dusk`, `Under`); `Act` in place of the flat list of phases; the drawing asks
-    the play (`shows.rs`); the Garden as a folder of named rows (`content/places/garden/`), read as
-    a `Place`.
-  - Done too: the key and home from the place (`accord_world::Home`), and every chord in a place's
-    files written from its key, so a layout can stand in any key.
-  - Left: rooms by name, and the palette's "drip" as a second voice; the fight's numbers and a
-    place's creatures apart; then the one change he can feel, the cave as a place like any other
-    with the well as the door both ways; then the map in `docs/engine.md`.
-  - How a pure move is looked at: the bot's log, WAV and frames before and after
-    (`./dev.sh bot`, `target/bot/`) are the same bytes.
-- **Next:** the rest of step 2, then step 3, rhythm everywhere.
+- **Step 2, the structure, is built** (on the laptop; the black is next). What it gives:
+  - the play in parts that own their state (`Hum`, `Singing`, `Drip`, `Chords`, `Fight`, the
+    opening's `Scene`, `Dusk`, `Under`), an `Act` in place of the flat list of phases, and the
+    drawing asking the play rather than reading its moments (`shows.rs`);
+  - a place as a folder (`content/places/garden/`, `content/places/garden-under/`): its room by
+    name, its key and home, its ground, things and creatures, each row by name, every chord written
+    from its key (`accord_world::Home`); what the story puts in it in its own files;
+  - a creature brought home leaves its place for Hum's band, which travels with him;
+  - the engine names nothing of the story: the second sung voice, the rooms, the colours;
+  - the one change he can feel: under the Garden is a place like any other (the chords, the wheel,
+    every move), and the well is the door both ways, so coming up means standing where the water
+    falls and going over home.
+  - Many rules are still methods on `Play`; each moves into its part as the road rewrites it.
+- **Next:** step 2 on the black; then step 3, rhythm everywhere.
 
 ## Log
 
+- **2026-12-10.** Step 2, the structure: the play in parts, places as folders written from their
+  key, Hum's band, under the Garden a place like any other.
 - **2026-12-10.** Step 1, the gate: the band, the bar of calls, the dodge's sound, the take
   reader, `HELD.md` with Treaty's column, the road from 2026-12-09. On the black.
 - **2026-12-08.** After his first take: the spigot lights once every landmark's water is in the

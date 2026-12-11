@@ -31,6 +31,7 @@ pub fn hands(input: &Input, sounded: bool, dodge_on: Face) -> Hands {
         sounded,
         call_at: None,
         hum_at: None,
+        hum_up_at: None,
         hum_held: input.held.has(Buttons::R2),
     }
 }

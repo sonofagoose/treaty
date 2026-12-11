@@ -30,16 +30,17 @@ works off the beat, and on Drip's tick it blooms. A player stuck because a beat 
 **The hands.** The left stick moves; the right stick looks, and stays free while R2 sings: pushed
 left the view turns left, pushed up it looks up, either reversed on the bench as Tears of the
 Kingdom's two options. R3, the right stick pressed, brings the view in behind Hum, or round to face
-what Drip points at. B, the bottom face, jumps, and what Hum is doing picks the jump: landing
-at speed chains a second and a triple, a skid makes a side somersault, the stick spun a spin,
-pulled round from standing a backflip, against a tall wall a kick; let go early, a short hop. A,
-the right face, sprints when held; pressed, it dodges (tried in his hands first; if it fights the
-sprint, the dodge moves to the top face). The left face strikes. The top face names things in the
-songbook. L1 steps the chord a fifth flatward and L2 a fifth sharpward; down and up on the D-pad go
-under, to the relative minor, and back. R1 tapped calls; held, it opens the wheel and time thickens
-to a quarter. R2 held hums, and in a fight it tethers. Start opens the songbook, Select the bench,
-both together quit. L3 marks a moment in the take. Nothing needs the right stick and a face button
-at once.
+what Drip points at. B, the bottom face, jumps, and what Hum is doing picks the jump: landing at
+speed chains a second and a triple, a skid makes a side somersault, the stick spun a spin, pulled
+round from standing a backflip, against a tall wall a kick; let go early, a short hop. A, the right
+face, sprints when held; pressed, it dodges (tried in his hands first; if it fights the sprint, the
+dodge moves to the top face). The left face strikes. The top face names things in the songbook. L1
+steps the chord a fifth flatward and L2 a fifth sharpward; down and up on the D-pad go under, to the
+relative minor, and back. R1 tapped calls; held, it opens the wheel and time thickens to a quarter.
+R2 held hums: each bar held swells, a voice joining on its one, and let go on Drip's tick after a
+bar it lands, the chord ringing out from Hum, fullest on the one; Drip sings along with a hum come
+in on his beat; in a fight R2 tethers. Start opens the songbook, Select the bench, both together
+quit. L3 marks a moment in the take. Nothing needs the right stick and a face button at once.
 
 **Moving.** Moving feels and works as Super Mario Sunshine's (its decompiled numbers, scaled to
 Hum): a quick start that eases near the top, turns that stay tight at speed, a skid, and the jumps

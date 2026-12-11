@@ -40,6 +40,9 @@ pub struct Hands {
     /// when it was made, not when the step took it.
     pub call_at: Option<u64>,
     pub hum_at: Option<u64>,
+    /// When R2 came up, in the world's samples, when that is known better than the step: a hum's
+    /// landing is judged where it was let go.
+    pub hum_up_at: Option<u64>,
     /// R2 is down as of the latest frame: with a press and a let-go in one step, it tells their
     /// order (held: let go, then pressed again).
     pub hum_held: bool,
@@ -72,6 +75,7 @@ impl Hands {
             sounded: self.sounded | later.sounded,
             call_at: self.call_at.or(later.call_at),
             hum_at: self.hum_at.or(later.hum_at),
+            hum_up_at: self.hum_up_at.or(later.hum_up_at),
             hum_held: later.hum_held,
         }
     }

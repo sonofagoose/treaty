@@ -160,13 +160,13 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     } else {
         colour_of(0)
     };
-    for &(at, p) in &o.voice.rings {
+    for &(at, p, strength) in &o.voice.rings {
         if now < at || now - at > span {
             continue;
         }
         let t = (now - at) as f32 / span as f32;
         let r = if garden {
-            0.6 + reach * t
+            0.6 + reach * strength * t
         } else {
             0.6 + 14.0 * t
         };
@@ -174,7 +174,10 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             [p[0], p[1] + 0.02, p[2]],
             r,
             if garden { 0.25 } else { 0.12 },
-            with(colour, (0.3 + 3.0 * call_level).min(1.0) * (1.0 - t)),
+            with(
+                colour,
+                (0.3 + 3.0 * call_level).min(1.0) * strength.min(1.0) * (1.0 - t),
+            ),
         );
     }
     if let Some(b) = o.song_bar(now) {

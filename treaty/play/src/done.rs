@@ -35,6 +35,8 @@ pub struct Done {
     /// Strikes, and creatures brought home.
     pub strikes: u32,
     pub healed: u32,
+    /// Hums let go on Drip's tick, landed.
+    pub landings: u32,
 }
 
 /// A page: one thing Hum can do, in the order the evenings meet them.

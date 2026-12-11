@@ -132,8 +132,9 @@ impl Play {
         };
         here.terrain.step(self.harmony.cell, dt);
         self.fight_step(hands, now, out);
-        // Drip, the only metronome, awake or asleep as drip.rs says
+        // Drip, the only metronome, awake or asleep as drip.rs says; he comes to a hum held a bar
         self.tick_drip(now, out);
+        self.swell_step(now, out);
         self.walk(hands, now, out);
     }
 

@@ -35,6 +35,7 @@ impl Play {
             now,
             scene: Scene::default(),
             voice: Singing::default(),
+            swell: swell::Numbers::from_content(c).map_err(|e| format!("the swell: {e}"))?,
             drip: Drip::new(drip::Numbers::from_content(c).map_err(|e| format!("Drip: {e}"))?),
             chords: Chords::new(day),
             harmony,
@@ -110,6 +111,9 @@ impl Play {
         }
         if let Ok(n) = drip::Numbers::from_content(c) {
             self.drip.n = n;
+        }
+        if let Ok(n) = swell::Numbers::from_content(c) {
+            self.swell = n;
         }
         if let Ok(ev) = Evening::from_content(c) {
             self.evening = ev;

@@ -12,8 +12,10 @@ pub struct Singing {
     pub humming: bool,
     /// The first beat of the bar Hum and Drip are humming together.
     pub(crate) bar_from: Option<u64>,
-    /// Calls, for their rings of light: when, and where Hum stood.
-    pub rings: Vec<(u64, [f32; 3])>,
+    /// Calls and landings, for their rings of light: when, where Hum stood, and how strong.
+    pub rings: Vec<(u64, [f32; 3], f32)>,
+    /// The hum held free in a place, swelling.
+    pub swell: Option<crate::swell::Swell>,
 }
 
 impl Play {
@@ -28,9 +30,11 @@ impl Play {
                     root: self.call_root(),
                 });
             }
-            self.voice
-                .rings
-                .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
+            self.voice.rings.push((
+                now,
+                [self.hum.body.x, self.hum.body.y, self.hum.body.z],
+                1.0,
+            ));
             if self.free() {
                 if self.in_garden() && !self.under.second {
                     self.under
@@ -43,6 +47,7 @@ impl Play {
                     at: now,
                     from: [self.hum.body.x, self.hum.body.z],
                     source: ANSWERS,
+                    strength: 1.0,
                 };
                 let things = if self.in_cave() {
                     &mut self.below.things
@@ -125,6 +130,9 @@ impl Play {
         }
         self.voice.humming = true;
         let press = hands.hum_at.unwrap_or(now);
+        if self.free() {
+            self.swell_begins(press, out);
+        }
         let (k, off) = self.clock.nearest(press);
         let after = self.clock.at_or_after(press);
         if self.act == Act::Opening(Opening::AskHum) {
@@ -158,6 +166,9 @@ impl Play {
             self.drip_lets_go(now, out);
         }
         self.voice.bar_from = None;
+        if self.free() {
+            self.swell_ends(hands.hum_up_at.unwrap_or(now), out);
+        }
         if self.act == Act::Opening(Opening::Humming) {
             // let go before Drip came in: he waits to be asked again
             self.go(Act::Opening(Opening::AskHum), now);

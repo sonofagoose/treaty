@@ -189,6 +189,9 @@ impl Game {
             p.hum_at = p.hum_at.or(Some(at));
         }
         p.hum_up |= b == Buttons::R2 && !down;
+        if b == Buttons::R2 && !down {
+            p.hum_up_at = p.hum_up_at.or(Some(at));
+        }
         if b == Buttons::R2 {
             p.hum_held = down;
         }

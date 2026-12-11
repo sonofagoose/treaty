@@ -86,13 +86,15 @@ pub struct Strike {
     pub ring: f32,
 }
 
-/// A call going out over a place: the sample it rang on, where from (x and z), and the source its
-/// first thing answers as, each thing after it the next.
+/// A call going out over a place: the sample it rang on, where from (x and z), the source its first
+/// thing answers as, each thing after it the next, and how strong it is: 1 a call, reaching as far
+/// as each kind is heard, and as loud.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Call {
     pub at: u64,
     pub from: [f32; 2],
     pub source: u32,
+    pub strength: f32,
 }
 
 /// A place's things, a column each.
@@ -326,20 +328,25 @@ impl Harmony {
             let k = self.kinds[t.kind[i]].1;
             let (dx, dz) = (t.x[i] - call.from[0], t.z[i] - call.from[1]);
             let d = (dx * dx + dz * dz).sqrt();
-            if d > k.reach {
+            let reach = k.reach * call.strength;
+            if d > reach || reach <= 0.0 {
                 continue;
             }
             let when = call.at + (d / self.faces.sound_speed * RATE as f32) as u64;
             let awake = cells.has(t.note[i].cell());
-            let near = 1.0 - d / k.reach;
-            let gain = k.answer * near * near * if awake { 1.0 } else { k.resting_answer };
+            let near = 1.0 - d / reach;
+            let gain = k.answer
+                * near
+                * near
+                * call.strength.min(1.0)
+                * if awake { 1.0 } else { k.resting_answer };
             t.rang[i] = when;
             out.push(Strike {
                 at: when,
                 family: family_of(k.family),
                 note: t.note[i],
                 gain,
-                dull: d / (k.reach * 4.0),
+                dull: d / (reach * 4.0),
                 source: call.source + i as u32,
                 ring: 0.0,
             });
@@ -412,6 +419,7 @@ mod tests {
             at: 0,
             from: [0.0, 0.0],
             source: 100,
+            strength: 1.0,
         };
         g.answer(&mut t, call, &mut out);
         assert!(!out.is_empty());

@@ -47,6 +47,7 @@ mod shows;
 mod singing;
 mod sound;
 pub mod spigot;
+pub mod swell;
 #[cfg(test)]
 pub(crate) mod testing;
 mod view;
@@ -148,6 +149,8 @@ pub struct Play {
     pub voice: Singing,
     /// Drip: singing with Hum, ticking, falling to his head.
     pub drip: Drip,
+    /// The swell's numbers: R2 held free in a place, and its landing.
+    pub swell: swell::Numbers,
     /// The day's note, the wheel held open, and the chords played through the day.
     pub chords: Chords,
     /// The chord under Hum, and what each chord makes of him.

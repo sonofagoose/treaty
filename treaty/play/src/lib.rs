@@ -31,6 +31,7 @@ pub mod bot;
 mod call;
 mod cave;
 mod chords;
+pub mod count;
 pub mod done;
 pub mod drip;
 mod evening;
@@ -155,6 +156,8 @@ pub struct Play {
     pub scene: Scene,
     /// Hum's call and hum.
     pub voice: Singing,
+    /// The count-in: R2 tapped.
+    pub count: count::Count,
     /// Drip: singing with Hum, ticking, falling to his head.
     pub drip: Drip,
     /// The swell's numbers: R2 held free in a place, and its landing.

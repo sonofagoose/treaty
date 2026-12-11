@@ -1,7 +1,8 @@
 //! Drip, drawn: a drop of light facing the eye, at the spout's lip and then on Hum's head. His body
 //! shows the beat (Gameguy's, carried): each tick squashes him, most on the one; asleep he slumps
-//! and breathes; woken he pops up; he leans against the way Hum runs; and a tick rings out from
-//! him. Facing a danger he takes its colour and points at it; with none, he points the way on.
+//! and breathes; counted to, he lifts his head and listens; woken he pops up; he leans against the
+//! way Hum runs; and a tick rings out from him. Facing a danger he takes its colour and points at
+//! it; with none, he points the way on. Each tap of R2 rings at Hum's feet.
 
 use std::f32::consts::TAU;
 
@@ -99,7 +100,23 @@ pub(super) fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels, e: &Eye) {
     let free = o.free();
     let asleep = free && !o.drip.awake;
     let ticking = free && o.drip.awake && now >= o.drip.ticked;
-    let mut tall = if asleep {
+    // a tap of R2 rings at Hum's feet, in his colour
+    for &tap in o.count.rung() {
+        let t = secs(tap) / 0.6;
+        if tap > 0 && now >= tap && t < 1.0 {
+            d.ground_ring(
+                lay([bx, by + 0.03, bz]),
+                0.35 + 1.1 * t,
+                0.07,
+                with(TEAL, 0.8 * (1.0 - t)),
+            );
+        }
+    }
+    let listening = asleep && o.counting(now) >= 2;
+    let mut tall = if listening {
+        // counted to, he lifts his head and listens
+        0.5 * (b.asleep + 1.0)
+    } else if asleep {
         b.asleep + b.breath * (TAU * b.breath_hz * secs(0)).sin()
     } else if ticking {
         let squash = match o.drip.ticked_beat {
@@ -115,7 +132,9 @@ pub(super) fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels, e: &Eye) {
         tall = tall.max(1.0 + (b.pop - 1.0) * (1.0 - secs(o.drip.woke_at) / b.pop_s));
     }
     let wide = 1.0 / tall.max(0.1).sqrt();
-    let glow = if asleep {
+    let glow = if listening {
+        0.55
+    } else if asleep {
         0.35
     } else {
         (0.6 + 6.0 * levels.get(Source::Drip.id()) + 4.0 * levels.get(Source::Theme.id())).min(1.0)

@@ -311,19 +311,20 @@ mod tests {
 
     #[test]
     fn a_hum_let_go_on_drips_tick_lands_fullest_on_the_one_and_never_off_it() {
-        // Drip wakes with the hum on beat 1, which he makes the one: the ones are 1, 5 and 9
-        let (one, joined) = hum(5.0);
+        // pressed on beat 1, the hum is a hum and not a tap a tap's length later, and Drip wakes
+        // on the next beat, which he makes the one: the ones are 2, 6 and 10
+        let (one, joined) = hum(6.0);
         let one = one.expect("on the one, it lands");
         assert!(one.contains("on the one"), "{one}");
         assert_eq!(joined, 2, "a voice joined on each one held through");
-        let beat = hum(6.0).0.expect("on a beat");
+        let beat = hum(7.0).0.expect("on a beat");
         assert!(beat.contains("on a beat"), "{beat}");
-        let half = hum(5.5).0.expect("on the half beat");
+        let half = hum(6.5).0.expect("on the half beat");
         assert!(half.contains("on the half beat"), "{half}");
         assert!(full(&one) > full(&beat) && full(&beat) > full(&half));
         // off the tick it only stops: nothing is lost, and nothing lands
-        assert_eq!(hum(5.3).0, None);
-        // a tap never lands
+        assert_eq!(hum(6.3).0, None);
+        // held less than a bar, it never lands
         assert_eq!(hum(1.9).0, None);
     }
 }

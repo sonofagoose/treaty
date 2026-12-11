@@ -141,8 +141,15 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     1,260 µs of 2,667, as the hollow's three bloom together, the band lands with the hum and the
     spigot lights (`results/step7-black-2026-12-10.txt`). More than half is to spare, so the
     purple was not needed.
-- **Next:** step 8: the count-in, the save, the whole run measured at its worst, JJ's three
-  minutes.
+- **Step 8 is under way.** The count-in is built: R2 let go within half the shortest beat
+  allowed is a tap (a short "mm" and a ring at Hum's feet); Drip lifts his head at the second; four
+  whose gaps agree within 12%, at 60 to 160 a minute with nothing threatening, bring him in on the
+  one where a fifth would land, at their tempo to the nearest whole number, and the band with him.
+  A hum wakes him once it is held longer than a tap, so its first tick, the one, can come a beat
+  later than before. The songbook has its page. The bot counts in at 108 after the reveal, and the
+  rest of its run plays at 108: all three landmarks, the third, both evenings; 12.1% rough, the
+  longest stretch 2.05 s, the peak 0.711 as the hollow's three come home with the hum landing.
+- **Next in step 8:** the save, the whole run measured at its worst, JJ's three minutes.
 
 ## Log
 

@@ -24,6 +24,11 @@ pub struct PulseNumbers {
     pub window_beat_frac: f32,
     pub window_floor_s: f32,
     pub window_ceil_s: f32,
+    /// A count-in: so many taps (R2 let go within half the shortest beat allowed), their gaps
+    /// each within this part of their mean (Morgan, 2026-12-06: "after 4 taps it sets Drip's
+    /// tempo").
+    pub count_taps: u32,
+    pub count_even: f32,
 }
 
 impl PulseNumbers {
@@ -33,6 +38,12 @@ impl PulseNumbers {
             return Err(format!(
                 "pulse.toml: min_bpm {} and max_bpm {} make no range",
                 n.min_bpm, n.max_bpm
+            ));
+        }
+        if !(2..=8).contains(&n.count_taps) {
+            return Err(format!(
+                "pulse.toml: count_taps {} is not from 2 to 8",
+                n.count_taps
             ));
         }
         if !(n.min_bpm..=n.max_bpm).contains(&n.default_bpm) {
@@ -167,6 +178,19 @@ impl Clock {
         self.bar_one = k % 4;
     }
 
+    /// A count-in: from `now` on, `bpm` beats a minute, with a beat at the sample `t` (after `now`)
+    /// that is the one. That beat is numbered past every beat begun by `now`, so that none comes
+    /// twice; it is returned.
+    pub fn count_in(&mut self, now: u64, t: u64, bpm: u32) -> u64 {
+        let k = (self.position(now).floor() + 2.0).max(1.0) as u64;
+        self.anchor_sample = t;
+        self.anchor_beat = k as f64;
+        self.beat_samples = samples_a_beat(bpm);
+        self.bpm = bpm.max(1);
+        self.set_one(k);
+        k
+    }
+
     /// From the sample `t` on, `bpm` beats a minute: the beat's place at `t` is kept, so nothing
     /// jumps.
     pub fn retime(&mut self, t: u64, bpm: u32) {
@@ -276,6 +300,34 @@ mod tests {
         // and the one stays where it was
         c.set_one(2);
         assert!(c.is_one(2) && c.is_one(6) && !c.is_one(4));
+    }
+
+    #[test]
+    fn a_count_in_puts_the_one_where_the_next_tap_would_land_and_no_beat_comes_twice() {
+        // late in beat 10 at 96 and early in it, counted in at 80 (36,000 samples a beat) and at
+        // 150 (19,200), the next tap a little after now
+        for (into, bpm, ahead) in [
+            (29_000u64, 80u32, 30_000u64),
+            (1_000, 80, 30_000),
+            (29_000, 150, 15_000),
+            (15_000, 150, 19_000),
+        ] {
+            let mut c = Clock::new(96, 0);
+            let now = c.at(10) + into;
+            let before = c.position(now);
+            let t = now + ahead;
+            let k = c.count_in(now, t, bpm);
+            assert_eq!(c.at(k), t, "the counted beat where the next tap would land");
+            assert!(c.is_one(k), "and it is the one");
+            assert_eq!(c.bpm(), bpm);
+            assert_eq!(c.at(k + 1) - t, c.beat(), "then on at the counted tempo");
+            assert!(
+                c.position(now) >= before.floor(),
+                "{into} into beat 10 at {bpm}: no beat begun comes again ({} from {before})",
+                c.position(now)
+            );
+            assert!(k > c.index(now), "the one still to come");
+        }
     }
 
     #[test]

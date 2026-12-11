@@ -1,9 +1,9 @@
-//! The songbook's page for the swell and its landing. Drawn without words, as every page is: the
-//! moment drawn small, Drip's beats across its foot, and the handheld with the control lit in the
-//! rhythm the thing wants.
+//! The songbook's pages for R2 alone: the swell and its landing, and the count-in. Drawn without
+//! words, as every page is: the moment drawn small, Drip's beats across its foot, and the handheld
+//! with the control lit in the rhythm the thing wants.
 
 use accord_draw::hud::Control;
-use accord_draw::{Draw, colour_of};
+use accord_draw::{Draw, TEAL, colour_of};
 
 use super::book::{Sheet, alpha, aster, drip, hum, ripple, ticks};
 
@@ -66,4 +66,62 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, t: f32, beat_s: f32, drawn: f32) {
     ticks(d, s, 8.0, beat_s, t, drawn);
     let ctl: &[Control] = if holding { &[Control::R2] } else { &[] };
     s.hands(d, ctl, 1.0, drawn);
+}
+
+/// A press on beat `on` of a phrase now at beat `at`: bright on the beat, fading within it.
+fn flash(at: f32, on: f32) -> f32 {
+    let d = at - on;
+    if (0.0..1.0).contains(&d) {
+        (-d * 6.0).exp()
+    } else {
+        0.0
+    }
+}
+
+/// R2 tapped four times, evenly: each a short "mm" and a ring at Hum's feet. Drip, asleep on his
+/// head, lifts it at the second tap; on the beat where a fifth would land he pops awake and ticks,
+/// and the band's light about Hum falls in on the two and the four.
+pub(super) fn count(d: &mut Draw, s: &Sheet, t: f32, beat_s: f32, drawn: f32) {
+    let at = (t % (8.0 * beat_s)) / beat_s;
+    let me = [150.0, 290.0];
+    let tapping = at < 4.0;
+    for k in 0..4 {
+        let since = at - k as f32;
+        if (0.0..0.8).contains(&since) {
+            s.ring(
+                d,
+                [me[0], me[1] + 12.0],
+                8.0 + 30.0 * since,
+                1.4,
+                alpha(TEAL, (1.0 - since / 0.8) * 0.8 * drawn),
+            );
+        }
+    }
+    let press = if tapping { flash(at, at.floor()) } else { 0.0 };
+    hum(d, s, me, 10.0 + 2.0 * press, 0.5 + 0.5 * press, drawn);
+    // asleep, slumped; his head up from the second tap; awake and ticking from the fifth beat, the
+    // one brightest
+    let (up, glow) = if at < 1.0 {
+        (0.0, 0.25)
+    } else if at < 4.0 {
+        (5.0, 0.5)
+    } else {
+        let tick = flash(at, at.floor());
+        let one = if at < 5.0 { 1.0 } else { 0.6 };
+        (9.0 - 4.0 * tick, 0.6 + 0.4 * tick * one)
+    };
+    drip(d, s, [me[0], me[1] - 26.0 - up], glow, drawn);
+    if !tapping {
+        let band = flash(at, 5.0).max(flash(at, 7.0));
+        s.ring(
+            d,
+            [me[0] + 24.0, me[1] - 20.0],
+            4.0 + 4.0 * band,
+            1.6,
+            alpha(colour_of(-1), (0.5 + 0.5 * band) * drawn),
+        );
+    }
+    ticks(d, s, 8.0, beat_s, t, drawn);
+    let ctl: &[Control] = if tapping { &[Control::R2] } else { &[] };
+    s.hands(d, ctl, press, drawn);
 }

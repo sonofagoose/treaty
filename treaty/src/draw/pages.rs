@@ -9,7 +9,7 @@ use super::book::{Sheet, alpha, aster, basin, drip, held, hum, ripple, spigot, t
 
 pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
-        Page::Jump | Page::Strike | Page::Dodge | Page::Tether | Page::Swell => {
+        Page::Jump | Page::Strike | Page::Dodge | Page::Tether | Page::Swell | Page::Count => {
             super::deeds::page(d, s, p, t, beat_s, drawn);
         }
         Page::Walk => {

@@ -266,6 +266,8 @@ fn the_grace_goes_with_the_tempo() {
             window_beat_frac: 0.28,
             window_floor_s: 0.11,
             window_ceil_s: 0.20,
+            count_taps: 4,
+            count_even: 0.12,
         };
         Clock::new(bpm, 0).window_s(&n)
     };

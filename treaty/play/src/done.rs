@@ -49,6 +49,8 @@ pub struct Done {
     pub landings: u32,
     /// Rings cleared in the air.
     pub cleared: u32,
+    /// Counts-in: R2 tapped, and Drip came in at its tempo.
+    pub counts: u32,
 }
 
 /// A page: one thing Hum can do, in the order the evenings meet them.
@@ -68,6 +70,8 @@ pub enum Page {
     Tether,
     /// The swell, and its landing.
     Swell,
+    /// The count-in: R2 tapped, and Drip coming in at its tempo.
+    Count,
     Under,
     Wheel,
     Third,
@@ -77,7 +81,7 @@ pub enum Page {
 }
 
 /// Every page, in the book's order.
-pub const PAGES: [Page; 16] = [
+pub const PAGES: [Page; 17] = [
     Page::Walk,
     Page::Call,
     Page::Hum,
@@ -88,6 +92,7 @@ pub const PAGES: [Page; 16] = [
     Page::Dodge,
     Page::Tether,
     Page::Swell,
+    Page::Count,
     Page::Under,
     Page::Wheel,
     Page::Third,
@@ -111,6 +116,7 @@ impl Page {
             Page::Dodge => "dodge",
             Page::Tether => "tether",
             Page::Swell => "swell",
+            Page::Count => "count",
             Page::Under => "under",
             Page::Wheel => "wheel",
             Page::Third => "third",
@@ -200,6 +206,7 @@ pub fn learned(o: &Play, p: Page) -> bool {
         Page::Dodge => o.done.pockets > 0,
         Page::Tether => o.done.healed > 0,
         Page::Swell => o.done.landings > 0,
+        Page::Count => o.done.counts > 0,
         Page::Under => o.done.unders > 0,
         Page::Wheel => o.done.wheels > 0,
         Page::Pool => o.done.lay,

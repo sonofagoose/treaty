@@ -194,3 +194,42 @@ fn ends(s: Shape) -> Option<([f32; 2], [f32; 2])> {
         Shape::Disc { .. } => None,
     }
 }
+
+/// The count-in, once, as the Garden is first free and the reveal has had its look: four taps of
+/// R2 at 108 a minute, standing, each held 0.08 s, so that Drip comes in at that tempo and the rest
+/// of the run plays at it.
+pub(super) fn count_in(o: &Play, now: u64) -> Option<Hands> {
+    if o.done.counts > 0 || o.under.second {
+        return None;
+    }
+    let rate = u64::from(crate::RATE);
+    let step = u64::from(accord_world::STEP);
+    let gap = rate * 60 / 108;
+    let held = rate * 8 / 100;
+    let first = o.since + rate * 66 / 10;
+    if now + step < first {
+        // standing, until the first tap
+        return Some(Hands::default());
+    }
+    if now > first + 3 * gap + held + step {
+        return None;
+    }
+    let mut h = Hands::default();
+    for k in 0..4 {
+        let press = first + k * gap;
+        let release = press + held;
+        if (now..now + step).contains(&press) {
+            h.hum_down = true;
+            h.hum_held = true;
+            h.hum_at = Some(press);
+        } else if now > press && now < release {
+            h.hum_held = true;
+        }
+        if (now..now + step).contains(&release) {
+            h.hum_up = true;
+            h.hum_up_at = Some(release);
+            h.hum_held = false;
+        }
+    }
+    Some(h)
+}

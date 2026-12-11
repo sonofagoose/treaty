@@ -167,7 +167,7 @@ impl Play {
         }
         if self.combat.engaged(&self.here().pack, self.hum_at()) {
             Some(Why::Fight)
-        } else if self.voice.humming || self.drip.singing || self.wheel_open(now) {
+        } else if self.hum_past_tap(now) || self.drip.singing || self.wheel_open(now) {
             Some(Why::Music)
         } else {
             None
@@ -208,14 +208,16 @@ impl Play {
     pub(crate) fn tick_drip(&mut self, now: u64, out: &mut Vec<Sound>) {
         let why = self.drip_woken(now);
         if !self.drip.awake {
-            let Some(why) = why else {
+            // counted in, he comes in on the one the count made
+            let counted = self.count.one.take();
+            let Some(why) = why.or(counted.map(|_| Why::Music)) else {
                 return;
             };
             self.drip.awake = true;
             self.drip.woke_at = now;
             self.drip.peaceful = 0;
-            self.drip.next = self.clock.next(now);
-            if why == Why::Music {
+            self.drip.next = counted.unwrap_or_else(|| self.clock.next(now));
+            if why == Why::Music && counted.is_none() {
                 // he comes in with Hum: his first tick is the one
                 self.clock.set_one(self.drip.next);
             }

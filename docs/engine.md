@@ -67,7 +67,8 @@ treaty/                the game
           things and creatures), hum.rs (Hum: his body among the solids), view.rs (the eye on him),
           singing.rs (Singing: the call and the hum), drip.rs (Drip, the only metronome), chords.rs
           (Chords: the day's note, the wheel, the chords played), ways.rs (the four ways home, and
-          what each does), swell.rs (R2 held: the swell and its landing), call.rs (the call
+          what each does), swell.rs (R2 held: the swell and its landing), count.rs (R2 tapped: the
+          count-in), call.rs (the call
           sounding the land), mix.rs (the governor heard in the play), asks.rs (what Drip asks of
           the hands, by need), way.rs (the way on, as Drip points it), reveal.rs (the reveal as the
           Garden is first entered), fight/ (Fight: Hum's side of the fight, and what it sounds

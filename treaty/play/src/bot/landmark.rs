@@ -19,9 +19,13 @@ use crate::{Hands, Play};
 
 /// Each step free in the Garden before the water comes.
 pub(super) fn garden(o: &Play, now: u64) -> Hands {
-    // watch the reveal pass each landmark, as a first player would, and let the eye settle
+    // watch the reveal pass each landmark, as a first player would, and let the eye settle; then
+    // count Drip in
     if o.revealing() || now.saturating_sub(o.since) < u64::from(RATE) * 3 / 2 {
         return Hands::default();
+    }
+    if let Some(h) = super::way::count_in(o, now) {
+        return h;
     }
     let t = &o.garden.terrain;
     let mut groups: Vec<u8> = t.landmarks.iter().map(|l| l.group).collect();

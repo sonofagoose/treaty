@@ -22,13 +22,16 @@ until the third is found in the first evening, and triads from then on. Consonan
 roughness brief and going somewhere.
 
 **Time.** The tempo is free and never comes from pitch: 96 a minute by default, set on the bench,
-and later by tapping R2 four times when nothing threatens, like a band counting in, so Drip comes in
-on the one where the fifth tap would land. Drip wakes when Hum makes music (R2 held, the whole wheel
-open) or a danger comes, his first tick the one when Hum's music woke him, and sleeps again after
-two bars of peace; his one is an octave over his other beats. **Drip is the only metronome.**
-Nothing else ticks: not the world, not the water, not a creature. The opening's drops, before Drip
-hangs on the spigot's lip, are his own kind. **Timing amplifies and never blocks:** every verb works
-off the beat, and on Drip's tick it blooms. A player stuck because a beat was missed is a bug.
+and by tapping R2 four times when nothing threatens, like a band counting in: a tap is R2 let go
+within half the shortest beat allowed, a short "mm" and a ring at Hum's feet; Drip lifts his head at
+the second; and if the gaps agree, he comes in on the one where the fifth tap would land, at their
+tempo to the nearest whole number a minute, and the band with him. Drip wakes when Hum makes music
+(R2 held longer than a tap, the whole wheel open) or a danger comes, his first tick the one when
+Hum's music woke him, and sleeps again after two bars of peace; his one is an octave over his other
+beats. **Drip is the only metronome.** Nothing else ticks: not the world, not the water, not a
+creature. The opening's drops, before Drip hangs on the spigot's lip, are his own kind. **Timing
+amplifies and never blocks:** every verb works off the beat, and on Drip's tick it blooms. A player
+stuck because a beat was missed is a bug.
 
 **The hands.** The left stick moves; the right stick looks, and stays free while R2 sings: pushed
 left the view turns left, pushed up it looks up, either reversed on the bench as Tears of the

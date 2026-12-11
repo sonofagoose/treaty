@@ -35,6 +35,7 @@ impl Play {
             now,
             scene: Scene::default(),
             voice: Singing::default(),
+            count: crate::count::Count::default(),
             swell: swell::Numbers::from_content(c).map_err(|e| format!("the swell: {e}"))?,
             band: crate::band::Numbers::from_content(c).map_err(|e| format!("the band: {e}"))?,
             drip: Drip::new(drip::Numbers::from_content(c).map_err(|e| format!("Drip: {e}"))?),

@@ -129,6 +129,7 @@ impl Play {
         }
         self.voice.humming = true;
         let press = hands.hum_at.unwrap_or(now);
+        self.count_press(press);
         if self.free() {
             self.swell_begins(press, out);
         }
@@ -165,6 +166,7 @@ impl Play {
             self.drip_lets_go(now, out);
         }
         self.voice.bar_from = None;
+        self.count_let_go(hands.hum_up_at.unwrap_or(now), now);
         if self.free() {
             self.swell_ends(hands.hum_up_at.unwrap_or(now), out);
         }

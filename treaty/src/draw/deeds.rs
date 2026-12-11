@@ -47,6 +47,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, p: Page, t: f32, beat_s: f32, drawn:
         Page::Dodge => dodge(d, s, t, beat_s, drawn),
         Page::Tether => tether(d, s, t, beat_s, drawn),
         Page::Swell => super::swell::page(d, s, t, beat_s, drawn),
+        Page::Count => super::swell::count(d, s, t, beat_s, drawn),
         _ => {}
     }
 }

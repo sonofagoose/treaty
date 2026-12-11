@@ -8,3 +8,7 @@ max_bpm = 160              # and the fastest
 window_beat_frac = 0.28    # a press this part of a beat from it is on the beat (0.175 s at 96),
 window_floor_s = 0.11      # but never nearer than this (160 a minute),
 window_ceil_s = 0.20       # nor farther than this (60 a minute)
+count_taps = 4             # a count-in: this many taps of R2 (each let go within half the shortest
+count_even = 0.12          # beat allowed), each gap within this part of their mean (Morgan: "after 4
+                           # taps it sets Drip's tempo"); Drip comes in on the one where the next
+                           # would land, to the nearest whole number a minute

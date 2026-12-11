@@ -17,7 +17,7 @@ pull`) and counts as held (`HELD.md`). Everything in this folder is all rights r
 | `book.toml` | the songbook's words: one plain line naming each page, shown while the top face is held | `treaty_play::done::Words` |
 | `swell.toml` | R2 held free in a place: the swell (a voice joining on each bar's one) and its landing when let go on Drip's tick (how full on the one, on a beat, on the half beat) | `treaty_play::swell::Numbers` |
 | `band.toml` | what the band plays: how hard and how long each member sounds when the chord changes, on Drip's beats its kind lands on, as it comes home (`[welcome]`, a strum of the chord after its bloom), and when a hum lands | `treaty_play::band::Numbers` |
-| `pulse.toml` | the beat: the default tempo (96), its bounds, and how near a beat counts as on it | `accord_world::pulse` |
+| `pulse.toml` | the beat: the default tempo (96), its bounds, how near a beat counts as on it, and the count-in (how many taps, how evenly) | `accord_world::pulse` |
 | `chords.toml` | what each chord makes of Hum's body (its faces), the four ways home and what each does (`[ways]`), the whole wheel (`[wheel]`), and how an answer passes on to a thing's kin (`[kin]`: to how many, how near, how much weaker, how far each carries, when it stops) | `accord_world::harmony::Harmony` |
 | `fight.toml` | the fight: the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |
 | `kinds/things.toml` | the kinds of thing, as data made of the shared reactions (a solid stalk that rings when brushed among them), each a table by its name, with how far a call reaches it (`reach`) and how its answer falls off with distance (`carry`) | `accord_world::harmony::Harmony` |

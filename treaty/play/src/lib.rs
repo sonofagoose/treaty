@@ -186,6 +186,8 @@ pub struct Play {
     pub way: Way,
     /// What Drip asks of the hands, by need.
     pub asks: Asks,
+    /// The songbook's words.
+    pub book: done::Words,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
     /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the

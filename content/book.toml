@@ -1,0 +1,23 @@
+# The songbook's words (treaty/src/book.rs): one plain line naming each page, shown only while the
+# top face is held, since the pages themselves are drawn without words. Every page needs one, by
+# its name in treaty_play::done::Page, and the day's song its own. The words are Claude's, and his
+# to change.
+
+[name]
+walk = "walking, and looking round"
+call = "the call, and a bar of them on Drip's beat"
+hum = "hum: hold R2, in on Drip's beat, and he sings with you"
+chords = "the lift and the lean"
+jump = "the jump"
+run = "the run, held; and pressed alone, the dash"
+strike = "the strike: each the chord's next note, carried on as a wave"
+dodge = "the dodge: A as it lands, on Drip's tick, and the pocket opens"
+tether = "the tether: hum by a calm one, step to its chord, then home"
+swell = "the swell: hold a bar, let go on Drip's tick, and it lands"
+under = "under, and back"
+wheel = "the whole wheel"
+third = "the spigot lit: every landmark's water is in, so go to it"
+pool = "lying in the water"
+well = "down the well"
+cave = "under the Garden, your note is the third"
+song = "the day's song"

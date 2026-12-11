@@ -141,6 +141,16 @@ impl Play {
         })
     }
 
+    /// The need up now, the first in the asks' order, whether or not its ask has gone for good.
+    #[must_use]
+    pub fn need(&self) -> Option<Need> {
+        self.asks
+            .rows
+            .iter()
+            .find(|(_, r)| self.need_up(r).is_some())
+            .map(|(_, r)| r.need)
+    }
+
     /// How many times what answers `need` has been done.
     fn done_toward(&self, need: Need) -> u32 {
         let d = &self.done;

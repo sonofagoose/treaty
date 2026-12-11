@@ -4,6 +4,7 @@
 mod book;
 mod cave;
 mod creatures;
+mod deeds;
 mod drip;
 mod garden;
 mod hum;

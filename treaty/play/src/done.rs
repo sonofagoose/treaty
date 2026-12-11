@@ -1,11 +1,16 @@
 //! The songbook's pages as the world knows them (Gameguy's `world/pages.zig`, carried): what Hum has
 //! done, and which page the moment asks for. The program draws them without words; a page's name
-//! waits until it is asked for, and so do a verse's letters and numbers.
+//! (`content/book.toml`) waits until it is asked for, and so do a verse's letters and numbers.
 
-use accord_world::Home;
+use std::collections::BTreeMap;
+
+use accord_world::{Content, Home};
+use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
 
-use crate::{Act, Here, Opening, Play};
+use crate::{Act, Here, Need, Opening, Play};
+
+const FILE: &str = "book.toml";
 
 /// What Hum has done, for the songbook: each thing counted the first times it is done.
 #[derive(Clone, Copy, Debug, Default)]
@@ -51,50 +56,129 @@ pub enum Page {
     Call,
     Hum,
     Chords,
-    Third,
     Jump,
+    /// The run, and the dash.
     Run,
+    Strike,
+    /// The dodge, and the pocket it opens on Drip's tick.
+    Dodge,
+    /// The tether, and the way home.
+    Tether,
+    /// The swell, and its landing.
+    Swell,
     Under,
     Wheel,
+    Third,
     Pool,
     Well,
     Cave,
 }
 
 /// Every page, in the book's order.
-pub const PAGES: [Page; 12] = [
+pub const PAGES: [Page; 16] = [
     Page::Walk,
     Page::Call,
     Page::Hum,
     Page::Chords,
-    Page::Third,
     Page::Jump,
     Page::Run,
+    Page::Strike,
+    Page::Dodge,
+    Page::Tether,
+    Page::Swell,
     Page::Under,
     Page::Wheel,
+    Page::Third,
     Page::Pool,
     Page::Well,
     Page::Cave,
 ];
 
 impl Page {
-    /// Its name, one plain line, for when it is asked for.
+    /// Its name in `book.toml`, and for a file.
     #[must_use]
-    pub fn name(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
-            Page::Walk => "walking, and looking round",
-            Page::Call => "the call, and a bar of them on Drip's beat",
-            Page::Hum => "hum: hold R2, in on Drip's beat, and he sings with you",
-            Page::Chords => "the lift and the lean",
-            Page::Third => "the spigot lit: every landmark's water is in, so go to it",
-            Page::Jump => "the jump",
-            Page::Run => "the run",
-            Page::Under => "under, and back",
-            Page::Wheel => "the whole wheel",
-            Page::Pool => "lying in the water",
-            Page::Well => "down the well",
-            Page::Cave => "under the Garden, your note is the third",
+            Page::Walk => "walk",
+            Page::Call => "call",
+            Page::Hum => "hum",
+            Page::Chords => "chords",
+            Page::Jump => "jump",
+            Page::Run => "run",
+            Page::Strike => "strike",
+            Page::Dodge => "dodge",
+            Page::Tether => "tether",
+            Page::Swell => "swell",
+            Page::Under => "under",
+            Page::Wheel => "wheel",
+            Page::Third => "third",
+            Page::Pool => "pool",
+            Page::Well => "well",
+            Page::Cave => "cave",
         }
+    }
+}
+
+/// The page that shows how to answer a need of the hands.
+#[must_use]
+pub fn page_of(n: Need) -> Page {
+    match n {
+        Need::Call | Need::Bar => Page::Call,
+        Need::Hum => Page::Hum,
+        Need::Lift => Page::Chords,
+        Need::Winding => Page::Dodge,
+        Need::InReach => Page::Strike,
+        Need::Listening | Need::Tethered => Page::Tether,
+        Need::Swelling => Page::Swell,
+    }
+}
+
+/// The songbook's words (`content/book.toml`): one plain line naming each page, and the song's.
+#[derive(Clone, Debug, Default)]
+pub struct Words {
+    /// In the order of `PAGES`.
+    names: Vec<String>,
+    pub song: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WordsFile {
+    name: BTreeMap<String, String>,
+}
+
+impl Words {
+    pub fn from_content(c: &Content) -> Result<Words, String> {
+        let f: WordsFile = c.file(FILE)?;
+        let named = |k: &str| {
+            f.name
+                .get(k)
+                .cloned()
+                .ok_or_else(|| format!("{FILE}: no name for {k}"))
+        };
+        let names = PAGES
+            .iter()
+            .map(|p| named(p.key()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let song = named("song")?;
+        if let Some(k) = f
+            .name
+            .keys()
+            .find(|k| k.as_str() != "song" && !PAGES.iter().any(|p| p.key() == k.as_str()))
+        {
+            return Err(format!("{FILE}: no page is called {k}"));
+        }
+        Ok(Words { names, song })
+    }
+
+    /// A page's name, one plain line, for when it is asked for.
+    #[must_use]
+    pub fn name(&self, p: Page) -> &str {
+        PAGES
+            .iter()
+            .position(|&q| q == p)
+            .and_then(|i| self.names.get(i))
+            .map_or("", String::as_str)
     }
 }
 
@@ -109,6 +193,10 @@ pub fn learned(o: &Play, p: Page) -> bool {
         Page::Third => o.spigot.flowing,
         Page::Jump => o.done.jumps > 0,
         Page::Run => o.done.runs > 0,
+        Page::Strike => o.done.strikes > 0,
+        Page::Dodge => o.done.pockets > 0,
+        Page::Tether => o.done.healed > 0,
+        Page::Swell => o.done.landings > 0,
         Page::Under => o.done.unders > 0,
         Page::Wheel => o.done.wheels > 0,
         Page::Pool => o.done.lay,
@@ -117,9 +205,13 @@ pub fn learned(o: &Play, p: Page) -> bool {
     }
 }
 
-/// The page the moment asks for, if it asks for one.
+/// The page the moment asks for, if it asks for one: the page of the hands' need now, else the
+/// moment's own.
 #[must_use]
 pub fn needed(o: &Play) -> Option<Page> {
+    if let Some(n) = o.need() {
+        return Some(page_of(n));
+    }
     match o.act {
         Act::Opening(Opening::Dark) | Act::Opening(Opening::Wake) | Act::Opening(Opening::Walk) => {
             Some(Page::Walk)

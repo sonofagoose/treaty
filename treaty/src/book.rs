@@ -4,8 +4,9 @@
 //! with the control's place lit in the rhythm the thing wants. A page is drawn whole once Hum has
 //! done its thing and half drawn before; the book opens on the page the moment asks for. After
 //! them, a page for the day's song: its eight bars on a line, in their chords' colours. Hold the
-//! top face and one plain line names the page; on the song, the chords' letters stand above the
-//! line and their numbers below. The cross turns the pages; the bottom face or Start closes it.
+//! top face and one plain line names the page (`content/book.toml`); on the song, the chords'
+//! letters stand above the line and their numbers below. The cross turns the pages; the bottom face
+//! or Start closes it.
 
 use accord_draw::{BONE, Draw};
 use accord_plat::{Buttons, Input};
@@ -129,7 +130,7 @@ pub fn every() -> Vec<Leaf> {
 #[must_use]
 pub fn file_name(l: Leaf) -> String {
     match l {
-        Leaf::Hands(p) => format!("{p:?}").to_lowercase(),
+        Leaf::Hands(p) => p.key().to_string(),
         Leaf::Song => "song".to_string(),
     }
 }

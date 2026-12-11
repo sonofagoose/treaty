@@ -53,6 +53,7 @@ impl Play {
             fight: Fight::default(),
             way: Way::default(),
             asks: Asks::from_content(c).map_err(|e| format!("the asks: {e}"))?,
+            book: crate::done::Words::from_content(c)?,
             told: Vec::new(),
             begun_late: false,
         };
@@ -103,6 +104,9 @@ impl Play {
         self.mix.renew(c);
         if let Ok(a) = Asks::from_content(c) {
             self.asks = a;
+        }
+        if let Ok(w) = crate::done::Words::from_content(c) {
+            self.book = w;
         }
         self.combat.renew(c);
         self.garden

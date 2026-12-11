@@ -29,7 +29,7 @@ pub fn leaf(d: &mut Draw, o: &Play, l: Leaf, t: f32, names: bool, whole: Option<
             let whole = whole.unwrap_or(if book::learned(o, p) { 1.0 } else { 0.55 });
             page(d, &s, o, p, t, beat_s, whole);
             if names {
-                s.name(d, p.name());
+                s.name(d, o.book.name(p));
             }
         }
         Leaf::Song => song(d, &s, o, t, beat_s, names),
@@ -166,6 +166,77 @@ pub(super) fn aster(
     }
 }
 
+/// A creature on a page: where it is, its size, its chord's root (fifths from C), how wild (1) or
+/// calm (0) its edge, and how bright.
+#[derive(Clone, Copy)]
+pub(super) struct Creature {
+    pub at: [f32; 2],
+    pub r: f32,
+    pub fifths: i32,
+    pub jag: f32,
+    pub light: f32,
+}
+
+/// A creature, small, as the world draws one: five points, and between them an edge that quivers
+/// while it is wild and smooths as it calms.
+pub(super) fn creature(d: &mut Draw, s: &Sheet, c: Creature, t: f32, drawn: f32) {
+    let colour = alpha(colour_of(c.fifths), c.light * drawn);
+    let n = 20;
+    let corner = |k: usize| {
+        let a = k as f32 / n as f32 * std::f32::consts::TAU;
+        let spike = if k.is_multiple_of(4) {
+            1.0
+        } else {
+            0.55 + c.jag * 0.5 * (t * 9.0 + k as f32 * 1.7).sin()
+        };
+        [
+            c.at[0] + c.r * spike * a.sin(),
+            c.at[1] - 0.8 * c.r * spike * a.cos(),
+        ]
+    };
+    for k in 0..n {
+        s.line(d, corner(k), corner(k + 1), 1.8, colour);
+    }
+}
+
+/// An arc on the page round `centre`, from `a0` to `a1` radians (0 to the right, clockwise down the
+/// page).
+pub(super) fn arc(
+    d: &mut Draw,
+    s: &Sheet,
+    centre: [f32; 2],
+    r: f32,
+    a: [f32; 2],
+    wide: f32,
+    c: [f32; 4],
+) {
+    let n = 16;
+    let p = |k: usize| {
+        let t = a[0] + (a[1] - a[0]) * k as f32 / n as f32;
+        [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
+    };
+    for k in 0..n {
+        s.line(d, p(k), p(k + 1), wide, c);
+    }
+}
+
+/// A ring running out over the page, as a call's or a landing's: drawn only inside the page's
+/// edge.
+pub(super) fn ripple(d: &mut Draw, s: &Sheet, centre: [f32; 2], r: f32, wide: f32, c: [f32; 4]) {
+    let n = 48;
+    let p = |k: usize| {
+        let a = k as f32 / n as f32 * std::f32::consts::TAU;
+        [centre[0] + r * a.cos(), centre[1] + r * a.sin()]
+    };
+    let inside = |q: [f32; 2]| (30.0..=610.0).contains(&q[0]) && (30.0..=436.0).contains(&q[1]);
+    for k in 0..n {
+        let (a, b) = (p(k), p(k + 1));
+        if inside(a) && inside(b) {
+            s.line(d, a, b, wide, c);
+        }
+    }
+}
+
 /// The basin under a spigot on a page: a line for each landmark's ring, lit once its water is in.
 pub(super) fn basin(d: &mut Draw, s: &Sheet, o: &Play, foot: [f32; 2], drawn: f32) {
     let channels = &o.garden.terrain.channels;
@@ -247,6 +318,6 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
     let mx = x0 + bar_w * now;
     s.line(d, [mx, y - 34.0], [mx, y + 34.0], 1.6, alpha(BONE, 0.7));
     if names {
-        s.name(d, "the day's song");
+        s.name(d, &o.book.song);
     }
 }

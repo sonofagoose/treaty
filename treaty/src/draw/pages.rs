@@ -5,10 +5,13 @@ use accord_draw::{BONE, Draw, TEAL, colour_of};
 use treaty_play::Play;
 use treaty_play::done::Page;
 
-use super::book::{Sheet, alpha, aster, basin, drip, held, hum, spigot, through, ticks};
+use super::book::{Sheet, alpha, aster, basin, drip, held, hum, ripple, spigot, through, ticks};
 
 pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
+        Page::Strike | Page::Dodge | Page::Tether | Page::Swell => {
+            super::deeds::page(d, s, p, t, beat_s, drawn);
+        }
         Page::Walk => {
             // the left stick walks Hum up to the spigot, where the drops fall; the right stick
             // turns the view round him
@@ -60,8 +63,9 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             let me = [100.0, 280.0];
             hum(d, s, me, 10.0, g, drawn);
             drip(d, s, [me[0], me[1] - 32.0], g, drawn);
-            s.ring(
+            ripple(
                 d,
+                s,
                 me,
                 12.0 + age * 190.0,
                 2.0,
@@ -228,21 +232,39 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             s.hands(d, &[Control::Bottom], held(4.0, 0.0, 0.3, beat_s, t), drawn);
         }
         Page::Run => {
-            // the right face held while the left stick walks: faster
-            let u = (t % 2.0) / 2.0;
-            let x = 60.0 + u * 250.0;
-            hum(d, s, [x, 280.0], 10.0, 0.5, drawn);
-            for k in 0..4 {
-                let back = (k + 1) as f32 * 14.0;
+            // the right face held while the left stick walks: faster; then, standing, the right face
+            // pressed alone with nothing near: a dash that covers ground in an instant
+            let u = t % 4.0;
+            let (x, ctl, glow): (f32, &[Control], f32) = if u < 2.0 {
+                let x = 60.0 + u / 2.0 * 140.0;
+                for k in 0..4 {
+                    let back = (k + 1) as f32 * 14.0;
+                    s.line(
+                        d,
+                        [x - back - 8.0, 278.0 + k as f32 * 3.0],
+                        [x - back + 4.0, 278.0 + k as f32 * 3.0],
+                        1.4,
+                        alpha(BONE, 0.5 * drawn),
+                    );
+                }
+                (x, &[Control::Right, Control::LeftStick], 1.0)
+            } else if u < 2.6 {
+                (200.0, &[], 0.0)
+            } else {
+                let dash = ((u - 2.6) / 0.15).min(1.0);
+                let x = 200.0 + 120.0 * dash;
+                let fade = (1.0 - (u - 2.6) / 0.6).max(0.0);
                 s.line(
                     d,
-                    [x - back - 8.0, 278.0 + k as f32 * 3.0],
-                    [x - back + 4.0, 278.0 + k as f32 * 3.0],
-                    1.4,
-                    alpha(BONE, 0.5 * drawn),
+                    [200.0, 280.0],
+                    [x - 12.0, 280.0],
+                    2.0,
+                    alpha(BONE, 0.6 * fade * drawn),
                 );
-            }
-            s.hands(d, &[Control::Right, Control::LeftStick], 1.0, drawn);
+                (x, &[Control::Right], (-(u - 2.6) * 5.0).exp())
+            };
+            hum(d, s, [x, 280.0], 10.0, 0.5, drawn);
+            s.hands(d, ctl, glow, drawn);
         }
         Page::Under => {
             // down on the cross: the chord under home, its colours one step under; up: back

@@ -12,7 +12,9 @@ awake_rise = 0.05         # an awake head lifts by this part of its height
 ease = 0.06               # how fast it answers, a part of the way each sixtieth of a second
 answer = 0.22             # how loud it answers a call at full strength (Gameguy's answer_level)
 resting_answer = 0.06     # and, resting, this part of that: out of the chord, it answers faintly
-reach = 34.0              # how far a call reaches, in metres
+reach = 120.0             # how far a call reaches, in metres: the whole Garden (it was 34)
+carry = 18.0              # and its answer is heard half as loud this far from Hum (Gameguy's carry,
+                          # 110 m in his Garden of 900)
 lean = 0.26               # on the lean it leans toward Hum this far for each metre of its height
 lean_wind = 0.45          # (Gameguy's tilt_full), this much further wound (wind_more),
 spring = 0.055            # on a spring this stiff (tilt_spring),

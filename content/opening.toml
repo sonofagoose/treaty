@@ -67,6 +67,17 @@ tick_fork_gain = 0.04      # a strike on Drip's tick: the fork with its octave o
 tick_fork_ring = 0.5       # timed strike), ringing this long
 wave_gain = 0.03           # a strike's wave arriving at a creature past the reach: its root rings
 
+[call]                    # the call sounds the land: what answers it besides the things (treaty_play)
+cry = 0.05                 # a wild creature, in its chord's root an octave down, rough and short: a bar,
+cry_dull = 0.45            # dulled this much,
+cry_ring = 0.3             # ringing this long
+dry = 0.04                 # a landmark's dry spring, in its chord's root, stopped and dull: a stopped
+dry_dull = 0.6             # pipe, dulled this much,
+dry_ring = 0.3             # ringing this long
+won = 0.045                # a won one, clear: a bell an octave over its root,
+won_ring = 1.6             # ringing this long
+carry = 30.0               # each heard half as loud this far from Hum
+
 [view]                    # the eye behind Hum, as Tears of the Kingdom's camera and Gameguy's (accord_world::eye)
 back = 6.5                 # the walking view, the dial's middle, Gameguy's at cam_zoom 1.0 (held): the eye
 up = 1.95                  # this far behind and this high over the ground Hum stands on,

@@ -41,3 +41,12 @@ hold = 0.14               # a wedge is held until the stick is this far past its
 chime = 0.02              # a new wedge chimes its chord's root, this loud
 rest_steps = 9            # a wedge rested on this many steps hums its chord,
 rest = 0.02               # this loud
+[kin]                     # an answer passes from thing to thing (Gameguy's cascade): each thing that
+                          # rings passes it on to its nearest kin, the same note or a fifth away,
+most = 4                  # this many (kin_most),
+within = 60.0             # within this far (kin_within),
+fifth = 0.45              # a fifth away sharing this much of what the same note shares,
+keeps = 0.45              # this much of how hard it rang (cascade_keeps),
+carry = 20.0              # softer by the way it has come, half at this far,
+floor = 0.08              # nothing passed on under this (cascade_floor);
+rests = 0.75              # a thing that rang this many seconds ago does not ring again (45 steps)

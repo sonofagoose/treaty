@@ -27,6 +27,7 @@
 
 mod band;
 pub mod bot;
+mod call;
 mod cave;
 mod chords;
 pub mod done;
@@ -70,7 +71,7 @@ pub use shows::Ask;
 
 use crate::spigot::Spigot;
 pub use singing::Singing;
-pub use sound::{ANSWERS, Sound, Source};
+pub use sound::{ANSWERS, CRIES, SPRINGS, Sound, Source};
 
 use accord_world::body::Moves;
 use accord_world::combat::Combat;

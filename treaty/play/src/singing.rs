@@ -48,20 +48,13 @@ impl Play {
                         .calls
                         .push((now, [self.hum.body.x, self.hum.body.z]));
                 }
-                let mut answers = Vec::new();
                 let call = Call {
                     at: now,
                     from: [self.hum.body.x, self.hum.body.z],
                     source: ANSWERS,
                     strength,
                 };
-                let things = if self.in_cave() {
-                    &mut self.below.things
-                } else {
-                    &mut self.garden.things
-                };
-                things.answer(&self.harmony, call, &mut answers);
-                out.extend(answers.into_iter().map(Sound::Strike));
+                self.sound_the_land(call, out);
             }
             match self.act {
                 Act::Opening(Opening::AskCall) => self.go(Act::Opening(Opening::Called), now),

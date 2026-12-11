@@ -56,3 +56,8 @@ group = 0
 from = [-22.0, -21.5]
 to = [-5.6, -10.5]
 group = 0
+
+[landmark.terrace]              # Landmark 1, the High Terrace: its spring on its top, where its water
+spring = [-27.0, -25.0]         # rises once it is won, a line of its chord's colour standing over it
+chord = [-1, 0]                 # its own chord, written from the Garden's key: F, the lift's and its
+group = 0                       # creature's

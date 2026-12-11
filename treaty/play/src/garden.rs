@@ -130,6 +130,8 @@ impl Play {
         self.tick_drip(now, out);
         self.swell_step(now, out);
         self.walk(hands, now, out);
+        // what a call has struck rings, and passes it on
+        self.ring_out(now, out);
     }
 
     /// Hum is near the spigot's foot.

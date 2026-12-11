@@ -33,6 +33,14 @@ impl File {
     }
 }
 
+/// What answered a call, besides the things: a creature, by its place in the pack; a landmark's
+/// spring, by its landmark.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Heard {
+    Creature(usize),
+    Spring(u8),
+}
+
 /// A place, as it is now.
 pub struct Place {
     name: String,
@@ -46,6 +54,8 @@ pub struct Place {
     pub things: Things,
     /// Its creatures, until they are brought home.
     pub pack: Pack,
+    /// What answered a call lately, and when, for the light.
+    pub heard: Vec<(Heard, u64)>,
 }
 
 impl Place {
@@ -74,8 +84,26 @@ impl Place {
             } else {
                 Pack::default()
             },
+            heard: Vec::new(),
             name: name.to_string(),
         })
+    }
+
+    /// How bright `what`'s answer to a call is at `now`: 1 as it answers, fading over half a
+    /// second; 0 before it answers.
+    #[must_use]
+    pub fn lit(&self, what: Heard, now: u64) -> f32 {
+        self.heard
+            .iter()
+            .filter(|(w, at)| *w == what && now >= *at)
+            .map(|(_, at)| libm::expf(-((now - at) as f32 / accord_world::RATE as f32) * 4.0))
+            .fold(0.0, f32::max)
+    }
+
+    /// How bright landmark `group`'s spring is with its answer at `now`.
+    #[must_use]
+    pub fn answered(&self, group: u8, now: u64) -> f32 {
+        self.lit(Heard::Spring(group), now)
     }
 
     /// New numbers while the game runs: every part's again, its state kept. A part whose numbers

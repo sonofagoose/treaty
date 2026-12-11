@@ -1,8 +1,10 @@
 //! The ground's height: platforms to stand on, whose sides stop a body; gaps a body falls into and
 //! floats back out of; and channels water runs down. Some platforms answer the chord under Hum: a
 //! lift rises while its chord is under him, and a bridge is solid only under, on a minor chord, and
-//! a ghost of light otherwise. A place's terrain is a file of its content, each platform, gap and
-//! channel a table with a name, so that a value set by hand stays with its row when rows are added.
+//! a ghost of light otherwise. A landmark is a group of platforms, its channel and its creatures,
+//! with a spring on its top where its water rises once it is won, and a chord of its own. A place's
+//! terrain is a file of its content, each platform, gap, channel and landmark a table with a name, so
+//! that a value set by hand stays with its row when rows are added.
 
 use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
@@ -12,6 +14,8 @@ use crate::home::Home;
 use crate::solid::{self, Solid};
 
 mod edges;
+mod water;
+pub use water::{Basin, Channel, Landmark};
 
 /// A platform's shape seen from above.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,16 +112,6 @@ impl Void {
     }
 }
 
-/// A channel water runs down, from a landmark to the basin, once the landmark is won.
-#[derive(Clone, Copy, Debug)]
-pub struct Channel {
-    pub from: [f32; 2],
-    pub to: [f32; 2],
-    pub group: u8,
-    /// When the water began to run, if it does.
-    pub flowing_since: Option<u64>,
-}
-
 /// What holds a body up where it stands: the height under its feet, how far that rose this step
 /// (a lift carrying it), and on what.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -155,14 +149,13 @@ struct ChannelFile {
     group: u8,
 }
 
-/// Where the channels run: a round about `at`, the water of a channel reaching it `fill_s` after
-/// its landmark is won.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Basin {
-    pub at: [f32; 2],
-    pub radius: f32,
-    pub fill_s: f32,
+struct LandmarkFile {
+    group: u8,
+    spring: [f32; 2],
+    /// Its chord, written from the place's key (`Home::written`).
+    chord: [i8; 2],
 }
 
 #[derive(Deserialize)]
@@ -180,6 +173,8 @@ struct TerrainFile {
     voids: toml::Table,
     #[serde(default)]
     channel: toml::Table,
+    #[serde(default)]
+    landmark: toml::Table,
 }
 
 /// A place's ground.
@@ -193,6 +188,7 @@ pub struct Terrain {
     names: Vec<String>,
     pub voids: Vec<Void>,
     pub channels: Vec<Channel>,
+    pub landmarks: Vec<Landmark>,
     /// Seconds a lift and a bridge take to come most of the way.
     pub lift_ease_s: f32,
     pub under_ease_s: f32,
@@ -209,6 +205,7 @@ impl Terrain {
         let rows_p: Vec<(String, PlatformFile)> = rows(file, "platform", f.platform)?;
         let voids: Vec<(String, Void)> = rows(file, "void", f.voids)?;
         let channels: Vec<(String, ChannelFile)> = rows(file, "channel", f.channel)?;
+        let landmarks: Vec<(String, LandmarkFile)> = rows(file, "landmark", f.landmark)?;
         let mut platforms = Vec::with_capacity(rows_p.len());
         let mut names = Vec::with_capacity(rows_p.len());
         for (name, p) in &rows_p {
@@ -243,9 +240,28 @@ impl Terrain {
                 solid: if p.under { f.ghost } else { 1.0 },
             });
         }
+        // a spring stands on the highest top of its own landmark under it
+        let landmarks = landmarks
+            .iter()
+            .map(|(_, l)| {
+                let top = platforms
+                    .iter()
+                    .filter(|p| {
+                        p.group == Some(l.group) && p.shape.holds(l.spring[0], l.spring[1], 0.0)
+                    })
+                    .map(|p| p.base_top)
+                    .fold(0.0, f32::max);
+                Landmark {
+                    group: l.group,
+                    spring: [l.spring[0], top, l.spring[1]],
+                    cell: home.written(l.chord),
+                }
+            })
+            .collect();
         Ok(Terrain {
             file: file.to_string(),
             basin: f.basin,
+            landmarks,
             platforms,
             names,
             voids: voids.into_iter().map(|(_, v)| v).collect(),
@@ -403,40 +419,18 @@ impl Terrain {
         ([to[0] - at[0], to[1] - at[1]], met)
     }
 
-    /// When a channel's water, running since `since`, reaches the basin.
-    fn reaches(&self, since: u64) -> u64 {
-        let fill = self.basin.map_or(0.0, |b| b.fill_s.max(0.0));
-        since + (fill * crate::RATE as f32) as u64
-    }
-
-    /// How many channels' water is in the basin at `now`.
+    /// The top of platform `p` as it stands on the chord `cell`: a lift risen on its own chord, a
+    /// bridge only under; None for a bridge that would not hold.
     #[must_use]
-    pub fn in_basin(&self, now: u64) -> usize {
-        self.channels
-            .iter()
-            .filter(|c| c.flowing_since.is_some_and(|t| self.reaches(t) <= now))
-            .count()
-    }
-
-    /// When the basin filled: the moment the last channel's water reached it, once every channel
-    /// runs and its water is in at `now`. None while any is dry or on its way, or with no channel.
-    #[must_use]
-    pub fn filled(&self, now: u64) -> Option<u64> {
-        let mut last: Option<u64> = None;
-        for c in &self.channels {
-            let reached = self.reaches(c.flowing_since?);
-            last = Some(last.map_or(reached, |l| l.max(reached)));
+    pub fn top_on(&self, p: usize, cell: Cell) -> Option<f32> {
+        let p = &self.platforms[p];
+        if p.under && cell.ring != Ring::Minor {
+            return None;
         }
-        last.filter(|&t| t <= now)
-    }
-
-    /// Sets the channels of landmark `group` running, from `now`.
-    pub fn flow(&mut self, group: u8, now: u64) {
-        for c in &mut self.channels {
-            if c.group == group && c.flowing_since.is_none() {
-                c.flowing_since = Some(now);
-            }
-        }
+        Some(match p.lift {
+            Some((c, h)) if c == cell => p.base_top + h,
+            _ => p.base_top,
+        })
     }
 }
 

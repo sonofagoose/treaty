@@ -229,14 +229,12 @@ impl Play {
             source: ANSWERS,
             strength: full * n.reach,
         };
-        let mut answers = Vec::new();
         let things = if self.in_cave() {
             &mut self.below.things
         } else {
             &mut self.garden.things
         };
-        things.answer(&self.harmony, call, &mut answers);
-        out.extend(answers.into_iter().map(Sound::Strike));
+        things.answer(&self.harmony, call);
         // and the band with it
         self.band_sounds(at, out);
         self.done.landings += 1;

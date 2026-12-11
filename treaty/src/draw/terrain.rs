@@ -1,14 +1,148 @@
 //! The Garden's height in light: platforms as black solids with their rims in their chord's colour,
 //! brighter when their chord is under Hum; lifts glowing as they rise; bridges ghosts until under;
-//! gaps with a dark rim and faint ribs falling away; channels dim while dry and running once their
-//! landmark is won; the basin's rings, one lit as each landmark's water comes into it.
+//! gaps with a dark rim and faint ribs falling away. A landmark reads as a goal from anywhere: its
+//! rim in its own chord's colour, and on its top its spring, a dark ring with a thin line of that
+//! colour standing 20 m over it, trembling while its creatures are wild; won, the line bright and
+//! rising, and water falling from the spring down its side into its channel. A channel is a broken
+//! dim line while dry, all the way to the basin, and running once its landmark is won; the basin
+//! has a dark ring for each landmark, lit as each one's water comes into it.
 
 use accord_draw::{BONE, Draw, Round, TEAL, colour_of, solid};
 use accord_world::RATE;
-use accord_world::terrain::Shape;
+use accord_world::combat::State;
+use accord_world::terrain::{Landmark, Shape};
 use treaty_play::Play;
 
-use super::with;
+use super::{chord_colour, with};
+
+/// How tall a spring's line stands over its top, in metres.
+const BEACON: f32 = 20.0;
+
+/// Dashes moving along the path `pts`, `n` of them over its length, going `speed` lengths a
+/// second, only on its first `rise` part (0 to 1).
+#[allow(clippy::too_many_arguments)]
+fn dashes(
+    d: &mut Draw,
+    lay: &dyn Fn([f32; 3]) -> [f32; 3],
+    pts: &[[f32; 3]],
+    n: usize,
+    speed: f32,
+    secs: f32,
+    width: f32,
+    colour: [f32; 4],
+    rise: f32,
+) {
+    let lens: Vec<f32> = pts
+        .windows(2)
+        .map(|w| {
+            let (a, b) = (w[0], w[1]);
+            ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2) + (b[2] - a[2]).powi(2)).sqrt()
+        })
+        .collect();
+    let total: f32 = lens.iter().sum::<f32>().max(1e-3);
+    let at = |f: f32| {
+        let mut left = f * total;
+        for (k, &l) in lens.iter().enumerate() {
+            if left <= l || k + 1 == lens.len() {
+                let u = (left / l.max(1e-3)).clamp(0.0, 1.0);
+                let (a, b) = (pts[k], pts[k + 1]);
+                return [
+                    a[0] + (b[0] - a[0]) * u,
+                    a[1] + (b[1] - a[1]) * u,
+                    a[2] + (b[2] - a[2]) * u,
+                ];
+            }
+            left -= l;
+        }
+        pts[pts.len() - 1]
+    };
+    for k in 0..n {
+        let f0 = ((k as f32 + secs * speed * n as f32) % n as f32) / n as f32;
+        if f0 >= rise {
+            continue;
+        }
+        let f1 = (f0 + 0.45 / n as f32).min(rise);
+        // a long dash crossing a corner is drawn in two
+        let mid = 0.5 * (f0 + f1);
+        d.line3(lay(at(f0)), lay(at(mid)), width, colour);
+        d.line3(lay(at(mid)), lay(at(f1)), width, colour);
+    }
+}
+
+/// A landmark's spring: a dark ring on its top and its line standing over it, trembling while any
+/// of its creatures is wild; once won, the line bright with light rising up it, and water falling
+/// from the spring over its rim and down its side into its channel.
+fn spring(d: &mut Draw, o: &Play, l: &Landmark, up: f32, secs: f32, now: u64) {
+    let t = &o.garden.terrain;
+    let lay = |p: [f32; 3]| o.lay(p);
+    let s = l.spring;
+    let colour = chord_colour(l.cell);
+    let won = t.won(l.group);
+    let answered = o.garden.answered(l.group, now);
+    d.ground_ring(
+        [s[0], s[1] + 0.03, s[2]],
+        0.9,
+        0.1,
+        with(if won { TEAL } else { BONE }, (0.3 + 0.5 * answered) * up),
+    );
+    let wild = o
+        .garden
+        .pack
+        .creatures
+        .iter()
+        .any(|c| c.group == l.group && !matches!(c.state, State::Healed { .. }));
+    let segs = 12;
+    for k in 0..segs {
+        let (f0, f1) = (k as f32 / segs as f32, (k + 1) as f32 / segs as f32);
+        let shake = |f: f32, j: usize| {
+            if wild && !won {
+                0.18 * f * (secs * 7.0 + j as f32 * 2.1).sin()
+            } else {
+                0.0
+            }
+        };
+        let a = [s[0] + shake(f0, k), s[1] + BEACON * f0, s[2]];
+        let b = [s[0] + shake(f1, k + 1), s[1] + BEACON * f1, s[2]];
+        // dimmer toward its head
+        let alpha = if won { 0.75 } else { 0.3 } * (1.0 - 0.5 * f0) + 0.6 * answered;
+        d.line3(lay(a), lay(b), 0.1, with(colour, alpha.min(1.0) * up));
+    }
+    if won {
+        dashes(
+            d,
+            &lay,
+            &[s, [s[0], s[1] + BEACON, s[2]]],
+            6,
+            0.25,
+            secs,
+            0.1,
+            with(colour, 0.9 * up),
+            1.0,
+        );
+        // the water falls from the spring over its rim and down its side into its channel
+        if let Some(c) = t.channel_of(l.group)
+            && let Some(since) = c.flowing_since
+        {
+            let fall = [
+                s,
+                [c.from[0], s[1], c.from[1]],
+                [c.from[0], 0.05, c.from[1]],
+            ];
+            let rise = (now.saturating_sub(since) as f32 / RATE as f32 / 0.6).min(1.0);
+            dashes(
+                d,
+                &lay,
+                &fall,
+                10,
+                0.12,
+                secs,
+                0.18,
+                with(TEAL, 0.85 * up),
+                rise,
+            );
+        }
+    }
+}
 
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     if o.scene.stand <= 0.0 {
@@ -27,7 +161,17 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 (super::chord_colour(cell), 0.35 + under + 0.4 * risen)
             }
             (None, true) => (colour_of(3), 0.25 + 0.6 * p.solid),
-            (None, false) => (BONE, 0.22),
+            // a landmark's own platforms in its chord's colour, brighter once it is won
+            (None, false) => match p
+                .group
+                .and_then(|g| t.landmarks.iter().find(|l| l.group == g))
+            {
+                Some(l) => (
+                    chord_colour(l.cell),
+                    if t.won(l.group) { 0.6 } else { 0.32 },
+                ),
+                None => (BONE, 0.22),
+            },
         };
         let c = with(colour, lit * up);
         let ghost = p.under && !p.holds_now();
@@ -126,12 +270,17 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     for ch in &t.channels {
         let (a, b) = (ch.from, ch.to);
         match ch.flowing_since {
-            None => d.line3(
-                lay([a[0], 0.03, a[1]]),
-                lay([b[0], 0.03, b[1]]),
-                0.12,
-                with(BONE, 0.14 * up),
-            ),
+            None => {
+                // dry: a broken dim line, all the way to the basin
+                let len = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt();
+                let n = (len / 1.2).max(1.0) as usize;
+                for k in (0..n).step_by(2) {
+                    let (f0, f1) = (k as f32 / n as f32, (k + 1) as f32 / n as f32);
+                    let p =
+                        |f: f32| lay([a[0] + (b[0] - a[0]) * f, 0.03, a[1] + (b[1] - a[1]) * f]);
+                    d.line3(p(f0), p(f1), 0.12, with(BONE, 0.2 * up));
+                }
+            }
             Some(since) => {
                 // the water running down to the basin, in dashes
                 let rise = ((now.saturating_sub(since)) as f32 / RATE as f32 / fill_s).min(1.0);
@@ -154,6 +303,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 );
             }
         }
+    }
+    for l in &t.landmarks {
+        spring(d, o, l, up, secs, now);
     }
     if let Some(b) = t.basin {
         let groups = t

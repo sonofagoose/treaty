@@ -83,6 +83,23 @@ pub struct FightSounds {
     pub wave_gain: f32,
 }
 
+/// What answers a call besides the things, `[call]` in `opening.toml`: a wild creature in its
+/// chord's root, low and rough; a landmark's spring in its own chord's root, stopped and dull while
+/// it is dry and clear once it is won. Each heard half as loud `carry` metres from Hum.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct CallSounds {
+    pub cry: f32,
+    pub cry_dull: f32,
+    pub cry_ring: f32,
+    pub dry: f32,
+    pub dry_dull: f32,
+    pub dry_ring: f32,
+    pub won: f32,
+    pub won_ring: f32,
+    pub carry: f32,
+}
+
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Theme {
@@ -104,6 +121,7 @@ pub struct Numbers {
     pub view: View,
     pub moves: crate::moves::MoveSounds,
     pub fight: FightSounds,
+    pub call: CallSounds,
 }
 
 impl Numbers {

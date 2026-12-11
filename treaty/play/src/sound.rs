@@ -165,3 +165,8 @@ impl Source {
 
 /// The things that answer a call are sources numbered from here, one each.
 pub const ANSWERS: u32 = 100;
+
+/// A wild creature answering a call, by its place in its pack; and a landmark's spring, by its
+/// landmark. Answers too, so the governor judges them.
+pub const CRIES: u32 = 600;
+pub const SPRINGS: u32 = 700;

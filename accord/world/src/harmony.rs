@@ -76,6 +76,23 @@ pub struct Wheel {
     pub rest: f32,
 }
 
+/// How an answer passes from thing to thing (Gameguy's cascade, `game/src/world/world.zig`): each
+/// thing that rings passes it on to its `most` nearest kin within `within` metres (the same note, or
+/// a fifth away, sharing `fifth` as much), `keeps` of how hard it rang, softer again by the way it
+/// has come (half at `carry` metres); a ring under `floor` passes nothing on, and a thing that rang
+/// within `rests` seconds does not ring again.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Kin {
+    pub most: u32,
+    pub within: f32,
+    pub fifth: f32,
+    pub keeps: f32,
+    pub carry: f32,
+    pub floor: f32,
+    pub rests: f32,
+}
+
 /// What each chord makes of the body.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -83,6 +100,7 @@ struct ChordsFile {
     faces: Faces,
     ways: Ways,
     wheel: Wheel,
+    kin: Kin,
 }
 
 /// The kinds of thing, and what each chord makes of the body.
@@ -108,6 +126,7 @@ pub struct Harmony {
     pub faces: Faces,
     pub ways: Ways,
     pub wheel: Wheel,
+    pub kin: Kin,
     /// The home the chord is heard from: the place's Hum is in.
     pub home: Home,
     /// The chord under Hum.
@@ -130,6 +149,7 @@ impl Harmony {
             faces: chords.faces,
             ways: chords.ways,
             wheel: chords.wheel,
+            kin: chords.kin,
             home: Home::default(),
             cell: Home::default().cell(),
             third: false,

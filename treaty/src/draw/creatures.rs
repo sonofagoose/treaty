@@ -1,13 +1,14 @@
 //! The creatures in light: wild chords as lines in their root's colour, jagged the farther the chord
-//! under Hum is from theirs and the less calm they are; drawn in and bright as they wind up; a clean
-//! ring when they listen; a tether to Hum when held, doubled once locked; a small light about him
-//! once home.
+//! under Hum is from theirs and the less calm they are, bright enough to be seen across the place and
+//! flaring as they cry back to a call; drawn in and bright as they wind up; a clean ring when they
+//! listen; a tether to Hum when held, doubled once locked; a small light about him once home.
 
 use accord_draw::{BONE, Draw, Round};
 use accord_sound::Levels;
 use accord_world::RATE;
 use accord_world::combat::State;
 use sonido_theory::Cell;
+use treaty_play::place::Heard;
 use treaty_play::{Play, Source};
 
 use super::{chord_colour, with};
@@ -60,7 +61,12 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let p = [c.at[0], c.at[1] + 0.9, c.at[2]];
         let calm = (c.calm / kind.calm_max.max(0.1)).clamp(0.0, 1.0);
         let jag = (1.0 - calm) * (0.25 + 0.75 * apart(c.cell, o.harmony.cell) / 6.0);
-        let bright = 0.75 + 0.6 * c.flash;
+        let cried = if id < o.here().pack.creatures.len() {
+            o.here().lit(Heard::Creature(id), now)
+        } else {
+            0.0
+        };
+        let bright = if c.wild() { 0.95 } else { 0.75 } + 0.6 * c.flash + 0.8 * cried;
         match c.state {
             State::Healed { .. } => {
                 // home, a light about Hum's head, pulsing as the band sounds

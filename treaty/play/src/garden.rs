@@ -18,17 +18,7 @@ impl Play {
         }
         let open = self.wheel_open(now);
         if open {
-            let (x, y) = (hands.look[0], hands.look[1]);
-            let r = (x * x + y * y).sqrt();
-            if r > 0.5 {
-                let a = libm::atan2f(x, -y).rem_euclid(core::f32::consts::TAU);
-                let at = ((a / core::f32::consts::TAU * 12.0).round() as i32).rem_euclid(12) as u8;
-                self.chords.pointing = Some(if r > 0.85 {
-                    sonido_theory::Cell::major(at)
-                } else {
-                    sonido_theory::Cell::minor(at)
-                });
-            }
+            self.point(hands.look, now, out);
         }
         if hands.wheel_up {
             if open {
@@ -58,6 +48,7 @@ impl Play {
             self.done.chords += 1;
         }
         if self.harmony.cell != before {
+            self.chords.changed_at = Some(now);
             out.push(Sound::Chord {
                 at: now,
                 chord: Some(self.harmony.chord()),
@@ -155,6 +146,79 @@ impl Play {
             && self.in_well()
             && hands.under
             && self.harmony.cell == self.harmony.home.cell().relative()
+    }
+
+    /// The whole wheel open, the right stick at `look`: it points at a wedge, held steady, the inner
+    /// ring or the outer by how far it is pushed, never flickering between them; a new wedge chimes
+    /// its chord's root, and one rested on a while hums its chord softly, before it is chosen.
+    fn point(&mut self, look: [f32; 2], now: u64, out: &mut Vec<Sound>) {
+        use core::f32::consts::TAU;
+        let w = self.harmony.wheel;
+        let r = (look[0] * look[0] + look[1] * look[1]).sqrt();
+        if r <= w.point {
+            return;
+        }
+        let a = libm::atan2f(look[0], -look[1]).rem_euclid(TAU);
+        let was = self.chords.pointing;
+        // the wedge held until the stick is past its edge and a little more
+        let at = match was {
+            Some(c) => {
+                let mid = f32::from(c.at) / 12.0 * TAU;
+                let off = (a - mid + TAU * 1.5).rem_euclid(TAU) - TAU * 0.5;
+                if off.abs() <= TAU / 24.0 + w.hold {
+                    c.at
+                } else {
+                    ((a / TAU * 12.0).round() as i32).rem_euclid(12) as u8
+                }
+            }
+            None => ((a / TAU * 12.0).round() as i32).rem_euclid(12) as u8,
+        };
+        let inner = match was.map(|c| c.ring) {
+            Some(sonido_theory::Ring::Minor) => r < w.inner_out,
+            Some(sonido_theory::Ring::Major) => r < w.inner_in,
+            None => r < w.inner,
+        };
+        let cell = if inner {
+            sonido_theory::Cell::minor(at)
+        } else {
+            sonido_theory::Cell::major(at)
+        };
+        let root = self.harmony.home.chord_on(cell).root;
+        if was != Some(cell) {
+            self.chords.rested = 0;
+            out.push(Sound::Strike(accord_world::harmony::Strike {
+                at: now,
+                family: accord_world::Family::Tone,
+                note: root.up(sonido_theory::Note::OCTAVE),
+                gain: w.chime,
+                dull: 0.0,
+                source: crate::Source::Chord.id(),
+                ring: 0.16,
+            }));
+        } else {
+            self.chords.rested += 1;
+            if self.chords.rested == w.rest_steps && cell != self.harmony.cell {
+                // rested on, it hums its chord softly before it is chosen
+                let chord = self.harmony.home.chord_on(cell);
+                let voicing = if self.harmony.third {
+                    sonido_theory::Voicing::TRIAD
+                } else {
+                    sonido_theory::Voicing::OPEN_FIFTH
+                };
+                for (note, _) in chord.plain(voicing).iter() {
+                    out.push(Sound::Strike(accord_world::harmony::Strike {
+                        at: now,
+                        family: accord_world::Family::Tone,
+                        note,
+                        gain: w.rest,
+                        dull: 0.2,
+                        source: crate::Source::Chord.id(),
+                        ring: 1.2,
+                    }));
+                }
+            }
+        }
+        self.chords.pointing = Some(cell);
     }
 
     /// Whether these hands take Hum back up: under the Garden, standing where the water falls from

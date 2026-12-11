@@ -60,7 +60,10 @@ throws Hum forward, farther the longer the lean stood, on Drip's tick, and after
 way; the amen (the lift home) cushions a fall; the turn (the lean to the relative minor) and the
 long way (a fifth falling anywhere else) carry him on toward the next full close. The things lean in
 while the chord leans and spring back past upright on the full close; every change chimes the
-nearest things it wakes, and on Drip's tick a fork strikes its root.
+nearest things it wakes, and on Drip's tick a fork strikes its root. After any change a small wheel
+at the top right names the chord for three seconds. Held open, the whole wheel thickens time to a
+quarter, Hum's legs too, and what rings rings longer; the pack waits; each creature is a mark on its
+wedge, and a wedge rested on hums its chord before it is chosen.
 
 **The first Garden.** When the page stands up Hum is at the dry basin under the spigot, and three
 landmarks are in sight (working names until Morgan and JJ name them):

@@ -54,6 +54,8 @@ pub struct Turn<'a> {
     pub home: Home,
     pub cell: Cell,
     pub third: bool,
+    /// The pack waiting while time is thick: nothing winds up, and wind-ups wait.
+    pub held: bool,
     /// The hands: a strike, a dodge that went, the hum held.
     pub strike: bool,
     pub dodged: bool,
@@ -334,6 +336,19 @@ impl Combat {
                 self.calm_bars = 0;
                 self.composure = (self.composure + 1).min(self.n.hit.composure);
             }
+        }
+        // time thick holds the pack: wind-ups wait, a beat for each beat that passes
+        if t.held {
+            for c in &mut pack.creatures {
+                if let State::WindUp { from, land, aim } = c.state {
+                    c.state = State::WindUp {
+                        from: from + 1,
+                        land: land + 1,
+                        aim,
+                    };
+                }
+            }
+            return;
         }
         // a pocket holds the pack: nothing winds up in it
         let pocket_end = self.pocket.map(|(_, end)| end);

@@ -56,12 +56,33 @@ pub struct Ways {
     pub fork: f32,
 }
 
+/// The whole wheel, R1 held (`content/chords.toml`, `[wheel]`): time thickens to `thick` and what
+/// is struck rings `stretch` times as long; the right stick points past `point`, at the inner ring
+/// inside `inner` (once there, until past `inner_out`; from the outer, only inside `inner_in`), a
+/// wedge held until the stick is `hold` radians past its edge; a new wedge chimes, and one rested
+/// on `rest_steps` steps hums its chord.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Wheel {
+    pub thick: f32,
+    pub stretch: f32,
+    pub point: f32,
+    pub inner: f32,
+    pub inner_in: f32,
+    pub inner_out: f32,
+    pub hold: f32,
+    pub chime: f32,
+    pub rest_steps: u32,
+    pub rest: f32,
+}
+
 /// What each chord makes of the body.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ChordsFile {
     faces: Faces,
     ways: Ways,
+    wheel: Wheel,
 }
 
 /// The kinds of thing, and what each chord makes of the body.
@@ -86,6 +107,7 @@ pub struct Harmony {
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
     pub ways: Ways,
+    pub wheel: Wheel,
     /// The home the chord is heard from: the place's Hum is in.
     pub home: Home,
     /// The chord under Hum.
@@ -107,6 +129,7 @@ impl Harmony {
             kinds,
             faces: chords.faces,
             ways: chords.ways,
+            wheel: chords.wheel,
             home: Home::default(),
             cell: Home::default().cell(),
             third: false,

@@ -22,8 +22,8 @@ pub fn root_fifths(cell: usize) -> i32 {
 }
 
 /// The wheel of fifths: each cell a ring in its root's colour and its name, the lit ones bright by
-/// their strength (0 to 1), the rest dim.
-pub fn wheel(d: &mut Draw, centre: [f32; 2], radius: f32, lit: &[(usize, f32)]) {
+/// their strength (0 to 1), the rest dim; the whole as bright as `alpha`.
+pub fn wheel(d: &mut Draw, centre: [f32; 2], radius: f32, lit: &[(usize, f32)], alpha: f32) {
     for cell in 0..24 {
         let strength = lit
             .iter()
@@ -31,7 +31,7 @@ pub fn wheel(d: &mut Draw, centre: [f32; 2], radius: f32, lit: &[(usize, f32)]) 
             .map(|l| l.1)
             .fold(0.0, f32::max);
         let mut c = colour_of(root_fifths(cell));
-        c[3] = 0.22 + 0.78 * strength;
+        c[3] = (0.22 + 0.78 * strength) * alpha;
         let at = cell_centre(centre, radius, cell);
         let r = if cell < 12 {
             radius * 0.15

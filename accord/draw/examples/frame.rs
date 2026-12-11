@@ -15,7 +15,7 @@ fn main() {
     let mut d = Draw::new(plat.gl(), plat.size()).expect("draw");
     for frame in 0..3 {
         d.begin();
-        hud::wheel(&mut d, [190.0, 240.0], 150.0, &[(0, 1.0), (12, 0.5)]);
+        hud::wheel(&mut d, [190.0, 240.0], 150.0, &[(0, 1.0), (12, 0.5)], 1.0);
         let c = hud::cell_centre([190.0, 240.0], 150.0, 0);
         d.ring(c, 30.0 + 20.0 * frame as f32, 3.0, [0.4, 1.0, 0.4, 0.8]);
         d.text(

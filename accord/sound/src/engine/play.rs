@@ -38,7 +38,7 @@ impl Voice {
             What::Strike => {
                 let open = self.open();
                 let inst = self.palette.families[family_index(e.family)];
-                let ring = if e.ring > 0.0 { e.ring } else { inst.ring };
+                let ring = if e.ring > 0.0 { e.ring } else { inst.ring } * self.stretch;
                 let mut parts = partials::struck(&inst, ring, e.dull, open, self.palette.minor);
                 let f0 = self.hz(e.note);
                 if self.speaker {

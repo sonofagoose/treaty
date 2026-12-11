@@ -83,7 +83,8 @@ run_back = 3.0             # at a run the view pulls back this far, rises this m
 run_up = 0.4
 run_wider = 3.0            # and widens this many degrees,
 view_run_ease = 0.08       # eased this part each step
-wheel_after = 0.33         # R1 held this long opens the whole wheel, in seconds
+wheel_after = 0.40         # R1 held this long opens the whole wheel, in seconds: longer than his longest
+                           # call (19 steps, from his takes; Gameguy's 24 steps)
 clear = 0.5                # the eye keeps this far off a solid's skin, so the screen's near edge never slices it
 look_dead = 0.15           # the right stick, as Gameguy read it: nothing inside this dead middle; past it
 look_power = 1.8           # the push raised to this power (a small push fine, a full one fast),

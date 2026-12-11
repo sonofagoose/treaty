@@ -53,7 +53,11 @@ impl Play {
     /// Hum on his legs, as the chord under him lets him: a jump, a step, the walls and solids that
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        let feel = self.harmony.feel();
+        let mut feel = self.harmony.feel();
+        if self.wheel_open(now) {
+            // time thick: his legs at its speed
+            feel.speed *= self.harmony.wheel.thick;
+        }
         let free = self.free();
         let down = self.combat.down(now);
         let motion = Motion {

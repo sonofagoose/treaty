@@ -41,18 +41,62 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             }
         }
     }
+    // the whole wheel, R1 held: the key's six chords lit, the chord under Hum brightest, each creature
+    // of the place a mark on its wedge, bright as it winds up; and after any change of chord, the
+    // compass, the same wheel small at the top right for three seconds, naming the chord
+    let key = g.home.key.tonic_cell();
+    let mut lit: Vec<(usize, f32)> = Vec::with_capacity(8);
+    for by in [-1i32, 0, 1] {
+        let at = sonido_theory::Cell::major(key).turned(by).at as usize;
+        lit.push((at, 0.45));
+        lit.push((12 + at, 0.3));
+    }
+    lit.push((usize::from(g.cell.index()), 1.0));
+    let (w, h) = d.size();
     if o.wheel_open(now) {
         d.set_camera(None);
-        let (w, h) = d.size();
         let centre = [w as f32 * 0.5, h as f32 * 0.5];
         let radius = h as f32 * 0.36;
-        let mut lit: Vec<(usize, f32)> = [0u8, 1, 11].iter().map(|&a| (a as usize, 0.45)).collect();
-        lit.extend([0u8, 1, 11].iter().map(|&a| (12 + a as usize, 0.3)));
-        lit.push((usize::from(g.cell.index()), 1.0));
-        accord_draw::hud::wheel(d, centre, radius, &lit);
+        accord_draw::hud::wheel(d, centre, radius, &lit, 1.0);
+        for c in &o.here().pack.creatures {
+            let at = accord_draw::hud::cell_centre(centre, radius, usize::from(c.cell.index()));
+            let winding = matches!(
+                c.state,
+                accord_world::combat::State::WindUp { .. }
+                    | accord_world::combat::State::Lunge { .. }
+            );
+            d.ring(
+                at,
+                radius * 0.05,
+                3.0,
+                super::with(
+                    super::chord_colour(c.cell),
+                    if winding { 1.0 } else { 0.55 },
+                ),
+            );
+        }
         if let Some(p) = o.chords.pointing {
             let at = accord_draw::hud::cell_centre(centre, radius, usize::from(p.index()));
             d.ring(at, radius * 0.2, 2.5, BONE);
+        }
+    } else if let Some(changed) = o.chords.changed_at
+        && now >= changed
+    {
+        let t = (now - changed) as f32 / RATE as f32;
+        let alpha = ((t + 0.1) / 0.17).min((3.0 - t) / 0.75).clamp(0.0, 1.0);
+        if alpha > 0.0 {
+            d.set_camera(None);
+            let centre = [w as f32 - 72.0, 68.0];
+            accord_draw::hud::wheel(d, centre, 52.0, &lit, alpha);
+            let name = g.cell.name();
+            let size = 13.0;
+            let tw = Draw::text_width(size, name);
+            d.text(
+                [centre[0] - tw * 0.5, centre[1] + 60.0],
+                size,
+                super::with(super::chord_colour(g.cell), alpha),
+                name,
+            );
         }
     }
     // the words and the asks sit by Drip, the one who speaks and keeps the beat: his line above

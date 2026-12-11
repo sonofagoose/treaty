@@ -179,6 +179,8 @@ impl Clock {
 pub struct AudioFeel {
     pub depth: f32,
     pub slew_s: f32,
+    /// What is struck rings this many times as long: 1 at its own speed, more as time thickens.
+    pub stretch: f32,
 }
 
 /// How time moves now: the world's things against the beat, and the sound.
@@ -197,6 +199,7 @@ impl TimeFeel {
             audio: AudioFeel {
                 depth: 0.0,
                 slew_s: 0.1,
+                stretch: 1.0,
             },
         }
     }

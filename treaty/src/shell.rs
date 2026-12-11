@@ -177,7 +177,13 @@ impl Shell {
         let r = self.numbers.radius;
         let here = usize::from(self.cell.index());
         let other = usize::from(self.cell.relative().index());
-        hud::wheel(d, centre, r, &[(here, 1.0), (other, self.numbers.under)]);
+        hud::wheel(
+            d,
+            centre,
+            r,
+            &[(here, 1.0), (other, self.numbers.under)],
+            1.0,
+        );
         let span = (self.numbers.ring_s * accord_world::RATE as f32) as u64;
         self.rings.retain(|&(at, _)| now.saturating_sub(at) < span);
         let call = levels.get(Source::Call.id()).min(1.0);

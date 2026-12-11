@@ -29,3 +29,15 @@ chime = 0.015             # this loud (Gameguy's 0.07 of a thing's answer),
 chime_near = 40.0         # softer past this far,
 chime_most = 90.0         # none past this
 fork = 0.04               # and on Drip's tick a fork strikes the new chord's root, this loud
+
+[wheel]                   # R1 held: the whole wheel (Gameguy's, game/src/world/world.zig)
+thick = 0.25              # time thickens: the world and Hum's legs at this part of their speed
+stretch = 4.0             # and what is struck rings this many times as long
+point = 0.28              # the right stick points at a wedge once pushed this far,
+inner = 0.74              # at the inner ring (the minors) inside this part of the way out,
+inner_in = 0.69           # coming in from the outer ring only inside this,
+inner_out = 0.79          # and going back out only past this, so that it never flickers
+hold = 0.14               # a wedge is held until the stick is this far past its edge (radians)
+chime = 0.02              # a new wedge chimes its chord's root, this loud
+rest_steps = 9            # a wedge rested on this many steps hums its chord,
+rest = 0.02               # this loud

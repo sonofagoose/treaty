@@ -73,6 +73,7 @@ impl Play {
             strike: hands.strike,
             dodged,
             hum_held: hands.hum_held,
+            held: self.wheel_open(now),
         };
         let mut said = Vec::new();
         let pack = if self.in_cave() {
@@ -289,6 +290,7 @@ impl Play {
                 TimeFeel {
                     world_scale: p.world_scale + (1.0 - p.world_scale) * k,
                     audio: AudioFeel {
+                        stretch: 1.0,
                         depth: 1.0 - k,
                         slew_s: if k > 0.0 {
                             beat_s * p.exit_slew_beats
@@ -301,13 +303,22 @@ impl Play {
             }
             _ => TimeFeel {
                 audio: AudioFeel {
+                    stretch: 1.0,
                     depth: 0.0,
                     slew_s: beat_s * p.exit_slew_beats,
                 },
                 ..TimeFeel::still()
             },
         };
-        if (feel.audio.depth - self.fight.feel.audio.depth).abs() > 1e-3 {
+        // the whole wheel open: the world and what rings at the wheel's thick time
+        let mut feel = feel;
+        if self.wheel_open(now) {
+            let w = self.harmony.wheel;
+            feel.world_scale = feel.world_scale.min(w.thick);
+            feel.audio.stretch = w.stretch;
+        }
+        let was = self.fight.feel.audio;
+        if (feel.audio.depth - was.depth).abs() > 1e-3 || feel.audio.stretch != was.stretch {
             out.push(Sound::Feel(feel.audio));
         }
         self.fight.feel = feel;

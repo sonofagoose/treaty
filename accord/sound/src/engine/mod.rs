@@ -187,6 +187,8 @@ pub struct Voice {
     chord: [[f32; CHUNK]; 2],
     levels: Levels,
     warmth: warmth::Warmth,
+    /// What is struck rings this many times as long, as time thickens.
+    stretch: f32,
 }
 
 /// Makes the engine: its main-thread side and its sound-thread side, with every voice it will ever
@@ -244,6 +246,7 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         chord: [[0.0; CHUNK]; 2],
         levels: levels.clone(),
         warmth: warmth::Warmth::new(rate),
+        stretch: 1.0,
     };
     let control = Control {
         tx,
@@ -326,7 +329,10 @@ impl Voice {
                     }
                 }
                 Message::Open(o) => self.told_open = o,
-                Message::Feel(f) => self.warmth.set(f),
+                Message::Feel(f) => {
+                    self.warmth.set(f);
+                    self.stretch = f.stretch.max(1.0);
+                }
                 Message::Event(e) => self.wait(Timed::Event(e)),
                 Message::Call(c) => self.wait(Timed::Call(c)),
                 Message::Chord(h) => self.wait(Timed::Chord(h)),

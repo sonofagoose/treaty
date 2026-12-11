@@ -36,6 +36,7 @@ fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
         window: 0.175,
         hum: [home[0] + 3.0, home[1], home[2]],
         untouchable: true,
+        held: false,
         home: Home::default(),
         cell: Cell::major(0),
         third: false,
@@ -316,5 +317,38 @@ fn a_fight_left_a_while_lets_its_missed_beats_go() {
     match c.p.creatures[0].state {
         State::Listening { bars_left } => assert!(bars_left >= 3, "{bars_left} bars left"),
         other => panic!("it no longer listens: {other:?}"),
+    }
+}
+
+#[test]
+fn while_time_is_thick_the_pack_waits_and_nothing_lands() {
+    // a nipper winding up at Hum; then the whole wheel open for two bars: its landing waits a beat
+    // for each beat, and nothing lands until the wheel closes
+    let mut c = combat();
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    let mut step = 0u64;
+    while !matches!(c.p.creatures[0].state, State::WindUp { .. }) && step < 1_200 {
+        c.step(&turn(&clock, step * 800, &c), &mut out);
+        step += 1;
+    }
+    let State::WindUp { land, .. } = c.p.creatures[0].state else {
+        panic!("it never wound up");
+    };
+    out.clear();
+    let until = step * 800 + 8 * clock.beat();
+    while step * 800 < until {
+        let mut t = turn(&clock, step * 800, &c);
+        t.held = true;
+        c.step(&t, &mut out);
+        step += 1;
+    }
+    assert!(
+        !out.iter().any(|o| matches!(o, Out::Landed { .. })),
+        "nothing lands"
+    );
+    match c.p.creatures[0].state {
+        State::WindUp { land: now, .. } => assert!(now >= land + 7, "{land} then {now}"),
+        other => panic!("{other:?}"),
     }
 }

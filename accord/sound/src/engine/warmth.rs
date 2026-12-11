@@ -115,6 +115,7 @@ mod tests {
         w.set(AudioFeel {
             depth: 1.0,
             slew_s: 0.01,
+            stretch: 1.0,
         });
         let (mut bed, mut answer, mut dry) = (Vec::new(), Vec::new(), Vec::new());
         for i in 0..24_000 {

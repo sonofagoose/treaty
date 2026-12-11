@@ -19,6 +19,10 @@ pub struct Chords {
     pub leaned_at: u64,
     pub chain: u32,
     pub came: Option<(sonido_theory::Cadence, u64)>,
+    /// When the chord under Hum last changed, for the compass; and how many steps the wheel has
+    /// rested on the wedge it points at.
+    pub changed_at: Option<u64>,
+    pub rested: u32,
 }
 
 impl Chords {
@@ -33,6 +37,8 @@ impl Chords {
             leaned_at: 0,
             chain: 0,
             came: None,
+            changed_at: None,
+            rested: 0,
         }
     }
 }

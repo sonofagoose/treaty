@@ -23,7 +23,7 @@ mod round_up;
 mod tests;
 mod wave;
 
-pub use creature::{Creature, Kind, State};
+pub use creature::{Creature, Kind, Sings, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 pub use pack::Pack;
 pub use wave::Wave;

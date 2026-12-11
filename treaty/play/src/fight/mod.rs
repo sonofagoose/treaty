@@ -105,13 +105,17 @@ impl Play {
         for o in said {
             self.fought(o, out);
         }
-        // those brought home leave the place for the band
+        // those brought home leave the place for the band, and each new voice is heard
         let pack = if self.in_cave() {
             &mut self.below.pack
         } else {
             &mut self.garden.pack
         };
+        let before = self.combat.band.len();
         self.combat.gather(pack);
+        for m in before..self.combat.band.len() {
+            self.band_welcomes(m, now, out);
+        }
         self.time_feel(now, out);
     }
 

@@ -3,7 +3,7 @@
 
 use accord_sound::{Message, Palette, Stream};
 use accord_world::{Event, Family, What};
-use treaty_play::Source;
+use treaty_play::{BAND, Source};
 use treaty_play::{Play, Sound};
 
 /// What the opening asked for, as Sonido's messages. A room changes the palette itself.
@@ -125,12 +125,63 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                 seventh: false,
             })),
             Sound::Feel(f) => out.push(Message::Feel(f)),
+            Sound::Band {
+                at,
+                kind,
+                note,
+                velocity,
+                hold,
+            } => {
+                // the kind's part, by its name; every kind's is checked against the band's file
+                // (the test below)
+                let part = o
+                    .combat
+                    .n
+                    .kinds
+                    .get(kind)
+                    .and_then(|k| palette.band_part(&k.part));
+                if let Some(part) = part {
+                    out.push(
+                        accord_sound::BandNote {
+                            at,
+                            part,
+                            note,
+                            velocity,
+                            hold,
+                            source: BAND + kind as u32,
+                        }
+                        .into(),
+                    );
+                }
+            }
             Sound::Room(name) => {
                 if let Some(p) = palette.in_room(&name) {
                     *palette = p;
                 }
                 out.push(Message::Palette(Box::new(palette.clone())));
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_kind_of_creature_plays_a_part_of_the_band() {
+        let content = accord_world::Content::load(std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../content"
+        )))
+        .unwrap();
+        let palette = accord_sound::Palette::from_content(&content).unwrap();
+        let combat = accord_world::combat::Combat::from_content(&content).unwrap();
+        for kind in &combat.n.kinds {
+            assert!(
+                palette.band_part(&kind.part).is_some(),
+                "the {} plays part {}, which sound/band.toml does not have",
+                kind.name,
+                kind.part
+            );
         }
     }
 }

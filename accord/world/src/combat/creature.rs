@@ -32,6 +32,20 @@ pub struct Kind {
     /// How it looks: how far its points reach from its middle, in metres, and how many it has.
     pub size: f32,
     pub points: u32,
+    /// Its voice once home: a part of the band, by its name in the sound's band file.
+    pub part: String,
+    /// The tone of the chord under Hum it sings there.
+    pub sings: Sings,
+}
+
+/// A tone of a chord, as a creature home sings it. The third, until it is found, is the octave.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Sings {
+    Root,
+    Third,
+    Fifth,
+    Octave,
 }
 
 /// What a creature is doing.

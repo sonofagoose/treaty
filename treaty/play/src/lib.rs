@@ -26,7 +26,7 @@
 //! songbook's pages; [`spigot`] the Garden's instrument; [`numbers`] the numbers from content.
 
 mod asks;
-mod band;
+pub mod band;
 pub mod bot;
 mod call;
 mod cave;
@@ -75,7 +75,7 @@ pub use way::{Beckon, Way};
 
 use crate::spigot::Spigot;
 pub use singing::Singing;
-pub use sound::{ANSWERS, CRIES, SPRINGS, Sound, Source};
+pub use sound::{ANSWERS, BAND, CRIES, SPRINGS, Sound, Source};
 
 use accord_world::body::Moves;
 use accord_world::combat::Combat;
@@ -159,6 +159,9 @@ pub struct Play {
     pub drip: Drip,
     /// The swell's numbers: R2 held free in a place, and its landing.
     pub swell: swell::Numbers,
+    /// How hard and how long the band plays (`content/band.toml`); its members are
+    /// `combat.band`.
+    pub band: band::Numbers,
     /// The day's note, the wheel held open, and the chords played through the day.
     pub chords: Chords,
     /// The chord under Hum, and what each chord makes of him.

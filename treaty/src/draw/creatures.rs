@@ -9,7 +9,7 @@ use accord_world::RATE;
 use accord_world::combat::State;
 use sonido_theory::Cell;
 use treaty_play::place::Heard;
-use treaty_play::{Play, Source};
+use treaty_play::{BAND, Play, Source};
 
 use super::{chord_colour, with};
 
@@ -70,7 +70,9 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         match c.state {
             State::Healed { .. } => {
                 // home, a light about Hum's head, pulsing as the band sounds
-                let band = levels.get(Source::Band.id());
+                let band = levels
+                    .get(Source::Band.id())
+                    .max(levels.get(BAND + c.kind as u32));
                 ring(
                     d,
                     p,

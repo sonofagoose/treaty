@@ -1,7 +1,9 @@
 # The band's voices (accord_sound::palette::BandShape): the creatures brought home play on Sonido's
 # own synth, each part one of its twelve factory patches (sonido_synth::FACTORY_PATCHES) on a synth
 # with four voices. A creature's kind names its part (kinds/creatures.toml, `part`), and the play
-# chooses each note (treaty_play::band). At most four parts, counted in the order written here.
+# chooses each note (treaty_play::band, content/band.toml). At most four parts, counted in the order
+# written here. Sonido's synth takes MIDI notes, tuned to A4 at 440 Hz as the palette is
+# (tuning.c4_hz 261.6256): a c4_hz set to anything else leaves the band where it is.
 #
 # What a part costs on the black, measured (results/band-cost-black-2026-12-10.txt, `band_cost`:
 # microseconds of a 2,667 µs buffer in the middle buffer, with four notes struck on every beat; the

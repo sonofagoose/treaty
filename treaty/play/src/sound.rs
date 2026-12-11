@@ -55,6 +55,15 @@ pub enum Sound {
         pitch: Option<Note>,
         wobble: bool,
     },
+    /// A note of the band: a creature home of `kind`, on its kind's part, let go after `hold`
+    /// seconds.
+    Band {
+        at: u64,
+        kind: usize,
+        note: Note,
+        velocity: f32,
+        hold: f32,
+    },
     /// A held tone in a slot (`gain` 0: quiet): the cave's ground, a creature winding up; and
     /// whose it is, for the light.
     Held {
@@ -89,6 +98,19 @@ impl Sound {
                 gain,
             },
             Sound::Open { third } => Sound::Open { third },
+            Sound::Band {
+                at,
+                kind,
+                note,
+                velocity,
+                hold,
+            } => Sound::Band {
+                at: at + by,
+                kind,
+                note,
+                velocity,
+                hold,
+            },
             Sound::Feel(f) => Sound::Feel(f),
             Sound::DripTick {
                 at,
@@ -170,3 +192,6 @@ pub const ANSWERS: u32 = 100;
 /// landmark. Answers too, so the governor judges them.
 pub const CRIES: u32 = 600;
 pub const SPRINGS: u32 = 700;
+
+/// The band's notes, by the kind of the creature home that plays them.
+pub const BAND: u32 = 800;

@@ -124,6 +124,14 @@ below, going over home brings him back up.
 - Hold R2 and the listening ones are tethered. Step the chord home: each locks as you pass its
   chord, and on C they bloom together into lights that orbit Hum and voices in your band. The wheel
   shows each creature on its wedge.
+- **The band.** A creature home is a voice of Sonido's own synth: its kind names its part (the
+  nipper's is the kalimba) and the tone of the chord it sings (the nipper's the third, the octave
+  until the third is found). As it comes home its new voice strums the chord a beat after the
+  bloom. The band keeps no time of its own: it answers each change of chord once, and while Drip
+  ticks each member plays on the beats its kind used to land on, so the pack's rhythm against you
+  becomes your band's groove under your hum (the nipper on the two and the four). A hum landing on
+  Drip's tick lands with the whole band. Asleep, between these, it is silent. Claude's, from the
+  road's step 6; the patches are first guesses, for his ears.
 - A hit knocks Hum back, drops the tethers, and costs a ring of his colour. Three, and he is knocked
   down and the pack scatters. Nothing healed is ever lost.
 

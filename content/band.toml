@@ -1,0 +1,25 @@
+# What the band plays (treaty_play::band): the creatures brought home, each on its kind's part of
+# the band (kinds/creatures.toml `part`, a voice of sound/band.toml) singing its kind's tone of the
+# chord under Hum (`sings`); a second of one kind sings the chord's next tone up, and so on. It keeps
+# no time of its own, since Drip is the only metronome. Claude's, unheard; every number is a bet for
+# the bench. Velocities 0 to 1; holds in beats, so they follow the tempo.
+
+[change]                  # the chord changes: each member once, on its tone of the new chord,
+velocity = 0.55
+apart_s = 0.05            # one after another, this far apart, in the order they came home
+hold_beats = 2.0          # and let go after this long, asleep or awake
+
+[beat]                    # while Drip ticks: each member on the beats of the bar its kind lands on
+velocity = 0.42           # (`lands_on`), where it used to land on Hum
+one = 0.6                 # on the one
+hold_beats = 0.5
+
+[welcome]                 # a creature comes home: after its bloom, its new voice strums the chord
+after_beats = 1.0         # under Hum this long after, rising from the root to its own tone,
+apart_s = 0.06            # a note this far apart from the last
+velocity = 0.5
+hold_beats = 1.5
+
+[landing]                 # a hum landing on Drip's tick: every member at once,
+velocity = 0.8            # this hard when it lands full, and less as it lands less
+hold_beats = 2.0

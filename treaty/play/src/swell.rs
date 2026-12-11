@@ -236,7 +236,7 @@ impl Play {
         };
         things.answer(&self.harmony, call);
         // and the band with it
-        self.band_sounds(at, out);
+        self.band_lands(at, full, out);
         self.done.landings += 1;
         self.tell(format!(
             "the hum lands, {} ({:.2} full), at {:.1} s",

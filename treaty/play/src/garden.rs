@@ -71,7 +71,7 @@ impl Play {
             // way; not as he goes down or up the well, where the chord falls quiet or the place
             // changes
             if !self.goes_down(hands) && !self.goes_up(hands) {
-                self.band_sounds(now, out);
+                self.band_answers_change(now, out);
                 self.came(before, now, out);
             }
         }

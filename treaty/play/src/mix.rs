@@ -27,7 +27,8 @@ fn at_of(s: &Sound) -> u64 {
         | Sound::Chord { at, .. }
         | Sound::Pipe { at, .. }
         | Sound::DripTick { at, .. }
-        | Sound::Held { at, .. } => *at,
+        | Sound::Held { at, .. }
+        | Sound::Band { at, .. } => *at,
         Sound::Strike(s) => s.at,
         Sound::Room(_) | Sound::Open { .. } | Sound::Feel(_) => 0,
     }
@@ -75,6 +76,18 @@ impl Play {
                     at, pitch: Some(p), ..
                 } => {
                     self.mix.admit(Stream::Kept, hz(*p), BED, 0.2, *at);
+                }
+                // the band is never thinned, and an answer is judged against it; its part's
+                // register is the sound's, so it is heard here at the chord's own
+                Sound::Band {
+                    at,
+                    note,
+                    velocity,
+                    hold,
+                    ..
+                } => {
+                    self.mix
+                        .admit(Stream::Kept, hz(*note), BED * *velocity, *hold, *at);
                 }
                 _ => {}
             }

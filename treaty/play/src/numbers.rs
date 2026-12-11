@@ -59,8 +59,6 @@ pub struct FightSounds {
     pub dodge_ring: f32,
     /// Hum knocked down: how loud.
     pub down_gain: f32,
-    /// A creature home, sounding in the band: how loud.
-    pub band_gain: f32,
     /// The pocket opening: a fork on the chord's root, this loud, ringing this long.
     pub pocket_gain: f32,
     pub pocket_ring: f32,

@@ -236,12 +236,11 @@ impl Play {
                 });
                 self.drip.ticked = at;
                 self.drip.ticked_beat = beat;
-                // while he ticks, the band plays the one with him, and a hum held swells
-                if beat == 1 {
-                    self.band_sounds(at, out);
-                    if self.voice.humming && self.free() {
-                        self.swell_bar(at, out);
-                    }
+                // while he ticks, the band plays on the beats its kinds land on, and a hum held
+                // swells on the one
+                self.band_on_beat(at, beat, out);
+                if beat == 1 && self.voice.humming && self.free() {
+                    self.swell_bar(at, out);
                 }
                 // two bars of peace, and he sleeps
                 self.drip.peaceful = if why.is_some() {

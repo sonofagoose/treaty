@@ -68,8 +68,9 @@ impl Default for BandShape {
 }
 
 impl BandShape {
-    /// Reads `content/sound/band.toml`. An error names the key that is wrong.
-    pub fn from_content(content: &Content) -> Result<BandShape, String> {
+    /// Reads `content/sound/band.toml`, and its parts' names in their order. An error names the
+    /// key that is wrong.
+    pub fn from_content(content: &Content) -> Result<(BandShape, Vec<String>), String> {
         let f: BandFile = content.file(BAND_FILE)?;
         let named: Vec<(String, PartFile)> = rows(BAND_FILE, "part", f.part)?;
         if named.len() > PARTS {
@@ -114,6 +115,6 @@ impl BandShape {
             };
         }
         band.n = named.len();
-        Ok(band)
+        Ok((band, named.into_iter().map(|(name, _)| name).collect()))
     }
 }

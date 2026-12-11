@@ -53,7 +53,6 @@ catch_gain = 0.025         # a catch (the fifth) and a climb (the octave), soft
 dodge_gain = 0.03          # a dodge: the chord's root an octave up, breathed on a pipe (Gameguy's dash,
 dodge_ring = 0.15          # 0.06 of an answer, ringing 0.15 s)
 down_gain = 0.07           # knocked down: the chord's fifth, then its root, low and dull
-band_gain = 0.05           # a creature home sounding in the band: the chord's root, two octaves down
 pocket_gain = 0.05         # the pocket opening: a fork on the chord's root, an octave up,
 pocket_ring = 1.5          # ringing this long (Gameguy's)
 sour_gain = 0.035          # a calm creature wild again, unheard: a sour note sinking to its root

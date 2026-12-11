@@ -124,6 +124,8 @@ pub struct Palette {
     pub(crate) shell: [CuePatch; 5],
     /// The band's parts (`sound/band.toml`).
     pub(crate) band: BandShape,
+    /// Their names, in their order: for the main thread.
+    pub(crate) band_names: Vec<String>,
 }
 
 /// A family's place in [`Palette::families`].
@@ -147,7 +149,7 @@ impl Palette {
     pub fn from_content(content: &Content) -> Result<Palette, String> {
         let f: File = content.file(FILE)?;
         let mut p = Palette::from_file(&f).map_err(|e| format!("{FILE}: {e}"))?;
-        p.band = BandShape::from_content(content)?;
+        (p.band, p.band_names) = BandShape::from_content(content)?;
         Ok(p)
     }
 
@@ -350,6 +352,7 @@ impl Palette {
             rooms,
             shell,
             band: BandShape::default(),
+            band_names: Vec::new(),
         })
     }
 
@@ -366,6 +369,15 @@ impl Palette {
         let mut p = self.clone();
         p.room = r;
         Some(p)
+    }
+
+    /// The band's part of this name, as a [`crate::BandNote`] counts it.
+    #[must_use]
+    pub fn band_part(&self, name: &str) -> Option<u8> {
+        self.band_names
+            .iter()
+            .position(|n| n == name)
+            .and_then(|k| u8::try_from(k).ok())
     }
 
     /// Gives a part of the band another of Sonido's patches: what the bench does, and the tests.

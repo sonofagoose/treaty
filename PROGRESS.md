@@ -32,7 +32,7 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   (`results/step1-black-2026-12-10.txt`).
 - **Still his, at the gate, from slice B2:** the lit spigot's ending, which he has not played; a
   dodge on A inside a fight, on Drip's tick; the camera, the legs, the terrace at 12 m.
-- **Step 2, the structure, is built** (on the laptop; the black is next). What it gives:
+- **Step 2, the structure, is on the black** (`2721e74`). What it gives:
   - the play in parts that own their state (`Hum`, `Singing`, `Drip`, `Chords`, `Fight`, the
     opening's `Scene`, `Dusk`, `Under`), an `Act` in place of the flat list of phases, and the
     drawing asking the play rather than reading its moments (`shows.rs`);
@@ -45,12 +45,15 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     every move), and the well is the door both ways, so coming up means standing where the water
     falls and going over home.
   - Many rules are still methods on `Play`; each moves into its part as the road rewrites it.
-- **Next:** step 2 on the black; then step 3, rhythm everywhere.
+  - Measured on the black (the bot through both evenings): a frame every 16.74 ms; at most
+    2.41 ms of work a frame on average; the slowest sound buffer 787 µs
+    (`results/step2-black-2026-12-10.txt`).
+- **Next:** step 3, rhythm everywhere.
 
 ## Log
 
 - **2026-12-10.** Step 2, the structure: the play in parts, places as folders written from their
-  key, Hum's band, under the Garden a place like any other.
+  key, Hum's band, under the Garden a place like any other. On the black.
 - **2026-12-10.** Step 1, the gate: the band, the bar of calls, the dodge's sound, the take
   reader, `HELD.md` with Treaty's column, the road from 2026-12-09. On the black.
 - **2026-12-08.** After his first take: the spigot lights once every landmark's water is in the

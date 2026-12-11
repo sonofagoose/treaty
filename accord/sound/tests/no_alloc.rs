@@ -71,8 +71,55 @@ fn rendering_never_asks_for_memory_or_frees_it() {
             ring: 0.0,
             dull: 0.0,
         }));
+        // the band: notes struck and let go on every part, a few at once, the same note again
+        for part in 0..4u8 {
+            if step % u64::from(part + 2) == 0 {
+                control.send(
+                    accord_sound::BandNote {
+                        at: sample + u64::from(part) * 16,
+                        part,
+                        note: Key::C.chord_on(cell).root,
+                        velocity: 0.7,
+                        hold: 0.05 + 0.02 * f32::from(part),
+                        source: 97,
+                    }
+                    .into(),
+                );
+            }
+        }
+        // a struck family, a drop, the warmth
+        control.send(Message::Event(accord_world::Event {
+            at: sample + 32,
+            what: accord_world::What::Strike,
+            family: if step % 2 == 0 {
+                accord_world::Family::Bell
+            } else {
+                accord_world::Family::ForkOctave
+            },
+            voice: 0,
+            source: 96,
+            note: Note::C,
+            gain: 0.05,
+            ring: 0.5,
+            dull: 0.0,
+        }));
+        if step % 7 == 0 {
+            control.send(palette.droplet(sample, step % 14 == 0, day, 6).into());
+        }
+        control.send(Message::Feel(accord_world::pulse::AudioFeel {
+            depth: if step % 20 < 10 { 1.0 } else { 0.0 },
+            slew_s: 0.05,
+            stretch: if step % 40 < 20 { 1.0 } else { 4.0 },
+        }));
         if step % 50 == 0 {
-            control.send(Message::Palette(Box::new(palette.clone())));
+            // a new palette, a room changed with it, and a band part given another patch
+            let mut p = if step % 100 == 0 {
+                palette.in_room("cave").unwrap()
+            } else {
+                palette.clone()
+            };
+            p.set_band_patch(0, (step / 50) as usize % 12);
+            control.send(Message::Palette(Box::new(p)));
             control.send(Message::Speaker(step % 100 == 0));
         }
         ARMED.store(true, Ordering::SeqCst);

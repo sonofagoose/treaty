@@ -17,6 +17,7 @@ use sonido_core::{
 use sonido_synth::{AdsrEnvelope, EnvelopeState, ModalBank, Oscillator, OscillatorWaveform};
 use sonido_theory::{Note, Role, Voicing};
 
+mod band;
 mod mix;
 mod play;
 mod voices;
@@ -25,10 +26,10 @@ mod warmth;
 pub use voices::Room;
 use voices::{HeldTone, Pad, Sung};
 
-use crate::message::{Call, Droplet, Held, Message, STREAMS, Stream};
+use crate::message::{BandNote, Call, Droplet, Held, Message, STREAMS, Stream};
 use crate::palette::{
-    ChordShape, MOST_COMBS, MOST_PASSES, Open, Palette, RoomFrame, RoomKind, RoomShape, VoiceShape,
-    family_index,
+    ChordShape, MOST_COMBS, MOST_PASSES, Open, PARTS, Palette, RoomFrame, RoomKind, RoomShape,
+    VoiceShape, family_index,
 };
 use crate::partials;
 use crate::struck::{self, Struck};
@@ -43,8 +44,8 @@ const PADS: usize = 8;
 const SUNG: usize = 2;
 /// Held tones: standing water, a pipe sounding.
 const TONES: usize = 16;
-/// Level slots for the light: one for every voice.
-const SLOTS: usize = STRUCK + PADS + SUNG + TONES;
+/// Level slots for the light: one for every voice, and one for each of the band's parts.
+const SLOTS: usize = STRUCK + PADS + SUNG + TONES + PARTS;
 /// The most samples rendered in one piece.
 const CHUNK: usize = 256;
 /// Messages stamped with a later sample, waiting for it.
@@ -102,6 +103,7 @@ enum Timed {
     Call(Call),
     Chord(Held),
     Drop(Droplet),
+    Band(BandNote),
 }
 
 impl Timed {
@@ -111,6 +113,7 @@ impl Timed {
             Timed::Call(c) => c.at,
             Timed::Chord(h) => h.at,
             Timed::Drop(d) => d.at,
+            Timed::Band(b) => b.at,
         }
     }
 }
@@ -189,6 +192,12 @@ pub struct Voice {
     warmth: warmth::Warmth,
     /// What is struck rings this many times as long, as time thickens.
     stretch: f32,
+    band: band::Band,
+    /// The band's piece, stereo, and what of it goes to the room.
+    band_dry: [[f32; CHUNK]; 2],
+    band_send: [f32; CHUNK],
+    /// The clock at the piece being rendered.
+    now: u64,
 }
 
 /// Makes the engine: its main-thread side and its sound-thread side, with every voice it will ever
@@ -221,7 +230,7 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         back: back_tx,
         rooms: rooms_rx,
         rooms_back: rooms_back_tx,
-        palette: Box::new(palette),
+        palette: Box::new(palette.clone()),
         owed_palette: None,
         owed_room: None,
         leaving: None,
@@ -247,6 +256,10 @@ pub fn engine(rate: u32, palette: Palette) -> (Control, Voice) {
         levels: levels.clone(),
         warmth: warmth::Warmth::new(rate),
         stretch: 1.0,
+        band: band::Band::new(rate, &palette.band),
+        band_dry: [[0.0; CHUNK]; 2],
+        band_send: [0.0; CHUNK],
+        now: 0,
     };
     let control = Control {
         tx,
@@ -287,6 +300,7 @@ impl Voice {
             {
                 n = n.min(usize::try_from(t.at() - now).unwrap_or(n).max(1));
             }
+            self.now = now;
             self.render_piece(&mut out[done * 2..(done + n) * 2]);
             done += n;
         }
@@ -337,6 +351,7 @@ impl Voice {
                 Message::Call(c) => self.wait(Timed::Call(c)),
                 Message::Chord(h) => self.wait(Timed::Chord(h)),
                 Message::Drop(d) => self.wait(Timed::Drop(d)),
+                Message::Band(b) => self.wait(Timed::Band(b)),
             }
         }
     }
@@ -376,6 +391,7 @@ impl Voice {
             s.vowel = self.palette.voice.sings[k];
             s.tune(&self.palette.voice, self.speaker, rate);
         }
+        self.band.tune(&self.palette.band);
     }
 
     /// Hands a room back to be dropped on the main thread; owed if the way back is full.
@@ -428,6 +444,10 @@ impl Voice {
             Timed::Call(c) => self.call(&c),
             Timed::Chord(h) => self.chord(&h),
             Timed::Drop(d) => self.drop(&d),
+            Timed::Band(b) => {
+                self.band
+                    .strike(&b, &self.palette.band, self.speaker, self.rate);
+            }
         }
     }
 
@@ -445,6 +465,10 @@ impl Voice {
         }
         for (k, t) in self.tones.iter().enumerate() {
             self.levels.set(STRUCK + PADS + SUNG + k, t.source, t.level);
+        }
+        for (k, (source, level)) in self.band.levels().enumerate() {
+            self.levels
+                .set(STRUCK + PADS + SUNG + TONES + k, source, level);
         }
     }
 }

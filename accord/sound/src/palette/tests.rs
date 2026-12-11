@@ -15,6 +15,10 @@ pub(crate) fn scratch(name: &str) -> PathBuf {
         .join("../../content")
         .join(FILE);
     std::fs::copy(ours, dir.join(FILE)).unwrap();
+    let band = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../content")
+        .join(BAND_FILE);
+    std::fs::copy(band, dir.join(BAND_FILE)).unwrap();
     dir
 }
 

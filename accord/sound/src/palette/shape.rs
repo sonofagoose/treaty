@@ -246,6 +246,8 @@ pub(crate) struct RoomShape {
     pub wet: f32,
     /// By [`Stream`] number.
     pub sends: [f32; STREAMS],
+    /// The band's, beside each part's own.
+    pub send_band: f32,
 }
 
 /// How a room is built: when this changes, a new room has to be made, off the sound thread.

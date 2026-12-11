@@ -12,7 +12,10 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
-use toml::{Table, Value};
+use toml::Value;
+
+/// A table as a file writes it, its keys in the file's order: what [`rows`] reads.
+pub use toml::Table;
 
 /// The file, beside the others, that holds the values set by hand.
 pub const HAND: &str = "hand.toml";

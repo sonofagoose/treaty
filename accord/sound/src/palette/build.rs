@@ -238,6 +238,7 @@ pub(super) fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
             "{key}: a mode is 0 neutral, 1 major, 2 minor or 3 open fifth"
         ));
     }
+    let send_band = not_negative(r.send_band, &format!("{key}.send_band"))?;
     let sends = {
         let mut s = [0.0f32; STREAMS];
         for (stream, value, name) in [
@@ -275,6 +276,7 @@ pub(super) fn room(r: &RoomFile, key: &str) -> Result<RoomShape, String> {
         centre: note(r.centre.unwrap_or([1, 1]), &format!("{key}.centre"))?,
         wet: not_negative(r.wet, &format!("{key}.return"))?,
         sends,
+        send_band,
     })
 }
 

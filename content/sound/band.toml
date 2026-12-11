@@ -1,0 +1,39 @@
+# The band's voices (accord_sound::palette::BandShape): the creatures brought home play on Sonido's
+# own synth, each part one of its twelve factory patches (sonido_synth::FACTORY_PATCHES) on a synth
+# with four voices. A creature's kind names its part (kinds/creatures.toml, `part`), and the play
+# chooses each note (treaty_play::band). At most four parts, counted in the order written here.
+#
+# What a part costs on the black, measured (results/band-cost-black-2026-12-10.txt, `band_cost`:
+# microseconds of a 2,667 µs buffer in the middle buffer, with four notes struck on every beat; the
+# band whole is given 600): 0 JUNO WARM 340, 1 ACID SQUELCH 219, 2 SUPERSAW 377, 3 SUB VELVET 240
+# (the analog four cost as much for one note as for four), 4 DX GLASS EP 217, 5 IRON BELL 221,
+# 6 FM PLUCK BASS 215, 7 VIBRAPHONE 71, 8 CRYSTAL BOWL 106, 9 KALIMBA 71, 10 VOCAL MORPH 316,
+# 11 SILK HARP 147. A silent part costs nothing: it is not rendered. The choices of patch are
+# Claude's first guesses from their names, unheard: his ears, on the bench.
+
+speaker_lowest = 55           # on the speaker a note under this (MIDI; G3, 196 Hz) sounds an octave
+                              # up: the speaker says little under 400 Hz
+
+[part.high]                   # the nippers' voice
+patch = 9                     # KALIMBA
+gain = 0.5
+octave = 1                    # its register: octaves over the chord's own
+send = 0.5                    # to the room, before the room's send_band
+
+[part.middle]                 # the chargers'
+patch = 4                     # DX GLASS EP
+gain = 0.45
+octave = 0
+send = 0.5
+
+[part.low]                    # the heavies'
+patch = 6                     # FM PLUCK BASS
+gain = 0.5
+octave = -1
+send = 0.3
+
+[part.place]                  # the place's own, for when a land gives its instrument to the band
+patch = 7                     # VIBRAPHONE
+gain = 0.45
+octave = 0
+send = 0.5

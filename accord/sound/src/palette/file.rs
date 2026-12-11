@@ -247,6 +247,7 @@ pub(super) struct RoomFile {
     pub(super) send_drop: f64,
     pub(super) send_tone: f64,
     pub(super) send_shell: f64,
+    pub(super) send_band: f64,
     /// A room not built yet (the habitat) is played as this one, by its name.
     pub(super) instead: Option<String>,
 }

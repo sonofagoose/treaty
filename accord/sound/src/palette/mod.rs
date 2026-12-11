@@ -12,12 +12,14 @@ use sonido_theory::{Chord, Note};
 
 use crate::message::{Call, Droplet, Held, STREAMS, Stream};
 
+mod band;
 mod build;
 mod file;
 mod shape;
 #[cfg(test)]
 pub(crate) mod tests;
 
+pub use band::{BAND_FILE, BandShape, PARTS, PartShape};
 use build::*;
 use file::*;
 pub(crate) use shape::*;
@@ -120,6 +122,8 @@ pub struct Palette {
     pub(crate) rooms: Vec<(String, RoomShape)>,
     /// In the order of [`Cue`].
     pub(crate) shell: [CuePatch; 5],
+    /// The band's parts (`sound/band.toml`).
+    pub(crate) band: BandShape,
 }
 
 /// A family's place in [`Palette::families`].
@@ -142,7 +146,9 @@ impl Palette {
     /// key that is wrong.
     pub fn from_content(content: &Content) -> Result<Palette, String> {
         let f: File = content.file(FILE)?;
-        Palette::from_file(&f).map_err(|e| format!("{FILE}: {e}"))
+        let mut p = Palette::from_file(&f).map_err(|e| format!("{FILE}: {e}"))?;
+        p.band = BandShape::from_content(content)?;
+        Ok(p)
     }
 
     fn from_file(f: &File) -> Result<Palette, String> {
@@ -343,6 +349,7 @@ impl Palette {
             room,
             rooms,
             shell,
+            band: BandShape::default(),
         })
     }
 
@@ -359,6 +366,13 @@ impl Palette {
         let mut p = self.clone();
         p.room = r;
         Some(p)
+    }
+
+    /// Gives a part of the band another of Sonido's patches: what the bench does, and the tests.
+    pub fn set_band_patch(&mut self, part: usize, patch: usize) {
+        if let Some(p) = self.band.parts.get_mut(part) {
+            p.patch = patch;
+        }
     }
 
     /// The hertz of C, which every note is counted from.

@@ -11,6 +11,17 @@ impl Voice {
         for c in &mut self.chord {
             c[..n].fill(0.0);
         }
+        for c in &mut self.band_dry {
+            c[..n].fill(0.0);
+        }
+        self.band_send[..n].fill(0.0);
+        self.band.render(
+            self.now,
+            n,
+            &self.palette.band,
+            &mut self.band_dry,
+            &mut self.band_send,
+        );
         let fall = libm::powf(0.5, n as f32 / (0.05 * self.rate));
         for v in self.struck.iter_mut() {
             if v.awake {
@@ -48,14 +59,22 @@ impl Voice {
             }
         }
         let shape = self.palette.chord;
+        // each pad's place in the stereo field, worked out once a piece: a pad's pan is set only
+        // as it starts, between pieces
+        let pans: [(f32, f32); PADS] = std::array::from_fn(|k| {
+            let a = (self.pads[k].pan + 1.0) * core::f32::consts::FRAC_PI_4;
+            (
+                libm::cosf(a) * core::f32::consts::SQRT_2,
+                libm::sinf(a) * core::f32::consts::SQRT_2,
+            )
+        });
         for i in 0..n {
             let (mut l, mut r) = (0.0, 0.0);
-            for p in &mut self.pads {
+            for (p, &(pl, pr)) in self.pads.iter_mut().zip(&pans) {
                 let y = p.next(&shape);
                 if y != 0.0 {
-                    let a = (p.pan + 1.0) * core::f32::consts::FRAC_PI_4;
-                    l += y * libm::cosf(a) * core::f32::consts::SQRT_2;
-                    r += y * libm::sinf(a) * core::f32::consts::SQRT_2;
+                    l += y * pl;
+                    r += y * pr;
                 }
             }
             self.chord[0][i] = l;
@@ -74,6 +93,9 @@ impl Voice {
             }
             let (cl, cr) = (self.chord[0][i], self.chord[1][i]);
             send += (cl + cr) * 0.5 * room.sends[Stream::Chord as usize];
+            send += self.band_send[i] * room.send_band;
+            // the band joins the bed: the chord's pair carries it from here on
+            let (cl, cr) = (cl + self.band_dry[0][i], cr + self.band_dry[1][i]);
             let (wl, wr) = self.room.process(send);
             let (mut wl, mut wr) = (wl * room.wet, wr * room.wet);
             if let Some(gone) = self.leaving.as_mut() {

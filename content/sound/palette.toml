@@ -390,6 +390,7 @@ send_beat = 0.3
 send_drop = 0.5
 send_tone = 0.3
 send_shell = 0.3
+send_band = 0.4               # the band, beside each part's own send (sound/band.toml); an estimate
 
 # A cathedral of asters, the room itself sounding the open fifth under everything (A2's Garden).
 # Sonido's harmonic habitat. Sonido cannot yet be told its centre (it follows what it hears), so
@@ -416,6 +417,7 @@ send_beat = 0.4
 send_drop = 0.6
 send_tone = 0.4
 send_shell = 0.3
+send_band = 0.4               # the band, beside each part's own send (sound/band.toml); an estimate
 
 # The Garden's room if the habitat is too heavy on the black: the page room made large, with the
 # habitat's six open-fifth resonances on its output. Measured: rings 3.05 s; 112 ns a sample on the
@@ -445,6 +447,7 @@ send_beat = 0.4
 send_drop = 0.6
 send_tone = 0.4
 send_shell = 0.3
+send_band = 0.4               # the band, beside each part's own send (sound/band.toml); an estimate
 
 # The shell's own cues: every cue has a sound and a light, so the pause menu and the bench sound
 # quietly, from the families. `family` by number (bell 0 to tone 8), `ratio` of the day's note, the
@@ -483,3 +486,4 @@ send_beat = 0.45
 send_drop = 0.6
 send_tone = 0.35
 send_shell = 0.3
+send_band = 0.4               # the band, beside each part's own send (sound/band.toml); an estimate

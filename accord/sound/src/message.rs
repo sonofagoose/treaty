@@ -33,6 +33,8 @@ pub enum Message {
     /// How warm the sound is: the pocket muffles the world and keeps the strikes bright. It applies
     /// at once.
     Feel(AudioFeel),
+    /// A note of the band, on a part's synth.
+    Band(BandNote),
 }
 
 /// Hum's call: struck on `root`, moved by octaves into the call's window over `day`.
@@ -79,6 +81,30 @@ pub struct Droplet {
     pub gain: f32,
     /// What it came from, for the light.
     pub source: u32,
+}
+
+/// A note of the band: struck on its sample on a part's synth (Sonido's `MultiSynth`), and let go
+/// after `hold` seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BandNote {
+    /// The sample it sounds on.
+    pub at: u64,
+    /// Which part, in the order `sound/band.toml` writes them.
+    pub part: u8,
+    /// The note, before the part's register moves it.
+    pub note: Note,
+    /// How hard, 0 to 1.
+    pub velocity: f32,
+    /// Seconds until it is let go.
+    pub hold: f32,
+    /// What it came from, for the light.
+    pub source: u32,
+}
+
+impl From<BandNote> for Message {
+    fn from(b: BandNote) -> Message {
+        Message::Band(b)
+    }
 }
 
 impl From<Event> for Message {

@@ -13,6 +13,6 @@ pub mod partials;
 pub mod struck;
 
 pub use engine::{Control, Levels, Room, Voice, engine};
-pub use message::{Call, Droplet, Held, Message, Stream};
+pub use message::{BandNote, Call, Droplet, Held, Message, Stream};
 pub use palette::Cue;
 pub use palette::Palette;

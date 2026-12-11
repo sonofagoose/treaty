@@ -5,9 +5,8 @@ thing quietly left at nothing) and reloaded while the game runs. What belongs to
 that place's folder (`places/<name>/`): every place has `place.toml` and `terrain.toml`, and
 `things.toml` and `creatures.toml` if it has any; what the story puts in a place has its own file
 there. A row that a hand may set has a name, not a number, so that its value stays with it when
-rows are added. A value Morgan sets by hand on the
-bench comes home as `hand.toml` (`./dev.sh pull`) and counts as held (`HELD.md`). Everything in
-this folder is all rights reserved (`NOTICE`).
+rows are added. A value Morgan sets by hand on the bench comes home as `hand.toml` (`./dev.sh
+pull`) and counts as held (`HELD.md`). Everything in this folder is all rights reserved (`NOTICE`).
 
 | file | what | read by |
 |---|---|---|

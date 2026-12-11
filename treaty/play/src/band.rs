@@ -12,7 +12,7 @@ impl Play {
     /// How many creatures are home.
     #[must_use]
     pub fn band_size(&self) -> usize {
-        self.combat.creatures.iter().filter(|c| c.healed()).count()
+        self.combat.band.len()
     }
 
     /// The band sounds from `at`: each creature home the root of the chord under Hum, low, a
@@ -54,7 +54,9 @@ mod tests {
     #[test]
     fn the_band_keeps_no_time_while_drip_sleeps_and_answers_a_change_of_chord_once() {
         let mut o = in_the_garden();
-        o.combat.creatures[0].state = State::Healed { orbit: 0.0 };
+        let mut c = o.place.pack.creatures.remove(0);
+        c.state = State::Healed { orbit: 0.0 };
+        o.combat.band.push(c);
         let mut out = Vec::new();
         // eight bars with nothing to wake Drip: not a sound from the band
         let bars = 8 * 4 * o.clock.beat();

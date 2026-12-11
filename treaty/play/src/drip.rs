@@ -44,7 +44,7 @@ impl Play {
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
         self.act == Act::Free(Here::Above)
-            && (self.drip.singing || self.combat.engaged(self.hum_at()))
+            && (self.drip.singing || self.combat.engaged(&self.place.pack, self.hum_at()))
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
@@ -68,7 +68,7 @@ impl Play {
     /// to wind up, its third and fifth on the way, its octave on the landing.
     #[must_use]
     pub fn count_note(&self, k: u64) -> Option<Note> {
-        let count = self.combat.count_at(k)?;
+        let count = self.combat.count_at(&self.place.pack, k)?;
         let chord = self.harmony.home.chord_on(count.cell);
         let root = chord.root;
         let members = chord.plain(Voicing::TRIAD);

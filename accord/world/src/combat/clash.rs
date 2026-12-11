@@ -1,7 +1,7 @@
 //! Where the fight touches Hum: a landing met by a dodge or a blow, and a strike.
 
 use super::motion::{flat, near};
-use super::{Combat, Out, State, Turn};
+use super::{Combat, Out, Pack, State, Turn};
 
 impl Combat {
     /// Creature `id` comes down on beat `land` at `aim`, on the beat. A dodge near its mark just
@@ -9,13 +9,14 @@ impl Combat {
     /// for a dodge just after it ([`Combat::settle`]).
     pub(super) fn land(
         &mut self,
+        pack: &mut Pack,
         id: usize,
         land: u64,
         aim: [f32; 3],
         t: &Turn,
         out: &mut Vec<Out>,
     ) {
-        let kind = &self.n.kinds[self.creatures[id].kind];
+        let kind = &self.n.kinds[pack.creatures[id].kind];
         let recover = State::Recover {
             until: land + kind.recover_beats.max(1),
         };
@@ -25,13 +26,13 @@ impl Combat {
         out.push(Out::Landed { id, at: land_at });
         let early = (t.window * crate::RATE as f32) as u64;
         let late = self.late(t);
-        if self.met(id, aim, land_at.saturating_sub(early), land_at + late) {
-            self.creatures[id].state = recover;
-            self.open_pocket(land, t, out);
+        if self.met(pack, id, aim, land_at.saturating_sub(early), land_at + late) {
+            pack.creatures[id].state = recover;
+            self.open_pocket(pack, land, t, out);
         } else if there && !t.untouchable && !self.in_pocket(t.now) {
-            self.creatures[id].state = State::Landing { land, aim };
+            pack.creatures[id].state = State::Landing { land, aim };
         } else {
-            self.creatures[id].state = recover;
+            pack.creatures[id].state = recover;
         }
     }
 
@@ -39,26 +40,27 @@ impl Combat {
     /// and opens the pocket; once the grace is gone, the blow.
     pub(super) fn settle(
         &mut self,
+        pack: &mut Pack,
         id: usize,
         land: u64,
         aim: [f32; 3],
         t: &Turn,
         out: &mut Vec<Out>,
     ) {
-        let kind = &self.n.kinds[self.creatures[id].kind];
+        let kind = &self.n.kinds[pack.creatures[id].kind];
         let recover = State::Recover {
             until: land + kind.recover_beats.max(1),
         };
         let land_at = t.clock.at(land);
         let late = self.late(t);
-        if self.met(id, aim, land_at, land_at + late) {
-            self.creatures[id].state = recover;
-            self.open_pocket(land, t, out);
+        if self.met(pack, id, aim, land_at, land_at + late) {
+            pack.creatures[id].state = recover;
+            self.open_pocket(pack, land, t, out);
         } else if t.untouchable {
-            self.creatures[id].state = recover;
+            pack.creatures[id].state = recover;
         } else if t.now >= land_at + late {
-            self.creatures[id].state = recover;
-            self.blow(t, [t.hum[0] - aim[0], t.hum[2] - aim[2]], out);
+            pack.creatures[id].state = recover;
+            self.blow(pack, t, [t.hum[0] - aim[0], t.hum[2] - aim[2]], out);
         }
     }
 
@@ -69,8 +71,8 @@ impl Combat {
 
     /// Whether a dodge between the samples `from` and `to` met creature `id`'s landing at `aim`:
     /// made near enough its mark.
-    fn met(&self, id: usize, aim: [f32; 3], from: u64, to: u64) -> bool {
-        let kind = &self.n.kinds[self.creatures[id].kind];
+    fn met(&self, pack: &Pack, id: usize, aim: [f32; 3], from: u64, to: u64) -> bool {
+        let kind = &self.n.kinds[pack.creatures[id].kind];
         let reach = kind.hit_radius + self.n.pocket.near;
         self.dodged_at.is_some_and(|d| (from..=to).contains(&d))
             && near(aim, self.dodged_from, reach)
@@ -79,7 +81,7 @@ impl Combat {
 
     /// The pocket opens from a landing on beat `land`, unless it is open: an even number of beats,
     /// ending on one. Landings due in it wait for its end.
-    fn open_pocket(&mut self, land: u64, t: &Turn, out: &mut Vec<Out>) {
+    fn open_pocket(&mut self, pack: &mut Pack, land: u64, t: &Turn, out: &mut Vec<Out>) {
         if self.in_pocket(t.now) {
             return;
         }
@@ -88,7 +90,7 @@ impl Combat {
         let until = t.clock.at(end);
         self.pocket = Some((until, end));
         out.push(Out::Pocket { at: t.now, until });
-        for o in &mut self.creatures {
+        for o in &mut pack.creatures {
             if let State::WindUp { from, land, aim } = o.state
                 && land < end
             {
@@ -102,11 +104,11 @@ impl Combat {
     }
 
     /// Hum takes a blow along `way`.
-    pub(super) fn blow(&mut self, t: &Turn, way: [f32; 2], out: &mut Vec<Out>) {
+    pub(super) fn blow(&mut self, pack: &mut Pack, t: &Turn, way: [f32; 2], out: &mut Vec<Out>) {
         self.calm_bars = 0;
         self.composure = self.composure.saturating_sub(1);
         out.push(Out::Hit { at: t.now, way });
-        for c in &mut self.creatures {
+        for c in &mut pack.creatures {
             if let State::Lassoed { .. } = c.state {
                 c.state = State::Listening {
                     bars_left: self.n.lasso.dropped_bars,
@@ -117,7 +119,7 @@ impl Combat {
             self.composure = self.n.hit.composure;
             self.down_until = Some(t.now + (self.n.hit.knockdown * crate::RATE as f32) as u64);
             out.push(Out::Down { at: t.now });
-            for c in &mut self.creatures {
+            for c in &mut pack.creatures {
                 if c.wild() {
                     c.calm = 0.0;
                     c.state = State::Wild;
@@ -129,7 +131,7 @@ impl Combat {
 
     /// A strike, if the hands ask and one may come: the arpeggio's next note, on the nearest
     /// creature within reach if there is one.
-    pub(super) fn strike(&mut self, t: &Turn, out: &mut Vec<Out>) {
+    pub(super) fn strike(&mut self, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
         if !t.strike || t.now < self.strike_ready || self.down(t.now) {
             return;
         }
@@ -144,7 +146,7 @@ impl Combat {
         self.arp += 1;
         let (_, off) = t.clock.nearest(t.now);
         let on_tick = off <= t.window;
-        let target = self
+        let target = pack
             .creatures
             .iter()
             .enumerate()
@@ -155,7 +157,7 @@ impl Combat {
         let mut id = None;
         let mut in_chord = false;
         if let Some((i, _, _)) = target {
-            let c = &mut self.creatures[i];
+            let c = &mut pack.creatures[i];
             in_chord = c.cell == t.cell;
             let gain = s.calm
                 * if in_chord { s.in_chord } else { 1.0 }

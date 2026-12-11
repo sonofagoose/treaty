@@ -1,8 +1,9 @@
-//! A place: its ground, its things, and what stands in it for the story: its instrument, the pool
-//! its water runs to, and the well in the pool. A place is a folder of content, `places/<name>/`:
+//! A place: its ground, its things, its creatures, and what stands in it for the story: its
+//! instrument, the pool its water runs to, and the well in the pool. A place is a folder of content, `places/<name>/`:
 //! `place.toml` (the instrument, the pool, the well), `terrain.toml`, `things.toml`,
 //! `creatures.toml`.
 
+use accord_world::combat::{self, Pack};
 use accord_world::harmony::{Kind, Things};
 use accord_world::terrain::Terrain;
 use accord_world::{Content, Home};
@@ -61,6 +62,8 @@ pub struct Place {
     pub terrain: Terrain,
     /// Its things, which answer the chord under Hum.
     pub things: Things,
+    /// Its creatures, until they are brought home.
+    pub pack: Pack,
     /// Its instrument.
     pub spigot: Spigot,
     pub pool: Pool,
@@ -68,11 +71,13 @@ pub struct Place {
 }
 
 impl Place {
-    /// The place named `name`, from its folder; its things each of one of `kinds`.
+    /// The place named `name`, from its folder; its things each of one of `kinds`, its creatures
+    /// of one of `creatures`.
     pub fn from_content(
         c: &Content,
         name: &str,
         kinds: &[(String, Kind)],
+        creatures: &[combat::Kind],
     ) -> Result<Place, String> {
         let file = |f: &str| format!("places/{name}/{f}");
         let f: File = c.file(&file("place.toml"))?;
@@ -87,6 +92,7 @@ impl Place {
             room: f.room.clone(),
             terrain: Terrain::from_content(c, &file("terrain.toml"), f.home())?,
             things: Things::from_content(c, &file("things.toml"), kinds, f.home())?,
+            pack: Pack::from_content(c, &file("creatures.toml"), creatures, f.home())?,
             spigot: Spigot::new(f.spigot),
             pool: f.pool,
             well: f.well,
@@ -96,7 +102,7 @@ impl Place {
 
     /// New numbers while the game runs: every part's again, its state kept. A part whose numbers
     /// do not read keeps its old ones.
-    pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)]) {
+    pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)], creatures: &[combat::Kind]) {
         if let Ok(f) = c.file::<File>(&self.file("place.toml"))
             && !f.spigot.lit.is_empty()
         {
@@ -108,6 +114,7 @@ impl Place {
         }
         self.terrain.renew(c, self.home);
         self.things.renew(c, kinds, self.home);
+        self.pack.renew(c, creatures, self.home);
     }
 
     /// The name of one of its files, such as `places/garden/creatures.toml`.

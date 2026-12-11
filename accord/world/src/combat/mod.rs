@@ -17,21 +17,22 @@ mod clash;
 pub mod creature;
 mod motion;
 mod numbers;
+mod pack;
 mod round_up;
 #[cfg(test)]
 mod tests;
 
 pub use creature::{Creature, Kind, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
+pub use pack::Pack;
 
 use sonido_theory::{Cell, Note};
 
 use crate::content::{Content, rows};
 use crate::home::Home;
 use crate::pulse::Clock;
-use creature::CreatureFile;
 use motion::near;
-use numbers::{File, PackFile};
+use numbers::File;
 
 /// The fight's numbers, and the kinds of creature.
 const FIGHT: &str = "fight.toml";
@@ -147,9 +148,8 @@ pub struct Threat {
 #[derive(Clone, Debug)]
 pub struct Combat {
     pub n: Numbers,
-    /// The file its creatures were read from, to be read again while the game runs.
-    pack: String,
-    pub creatures: Vec<Creature>,
+    /// The creatures brought home: Hum's band, which travels with him.
+    pub band: Vec<Creature>,
     /// The pocket's last sample, if it is open; and the beat it ends on.
     pub pocket: Option<(u64, u64)>,
     /// Hum's composure, the bars since his last blow, and when he gets up, if down.
@@ -168,33 +168,13 @@ pub struct Combat {
 }
 
 impl Combat {
-    /// The fight, with the creatures of the content file `pack`.
-    pub fn from_content(c: &Content, pack: &str, home: Home) -> Result<Combat, String> {
+    /// The fight: its numbers, and the kinds of creature.
+    pub fn from_content(c: &Content) -> Result<Combat, String> {
         let f: File = c.file(FIGHT)?;
         let mut kinds: Vec<Kind> = Vec::new();
         for (name, mut k) in rows::<Kind>(KINDS, "kind", c.file(KINDS)?)? {
             k.name = name;
             kinds.push(k);
-        }
-        let placed: PackFile = c.file(pack)?;
-        let placed: Vec<(String, CreatureFile)> = rows(pack, "creature", placed.creature)?;
-        let mut creatures = Vec::with_capacity(placed.len());
-        for (name, cf) in &placed {
-            let kind = kinds
-                .iter()
-                .position(|k| k.name == cf.kind)
-                .ok_or_else(|| format!("{pack}: creature {name} is of no kind: {}", cf.kind))?;
-            creatures.push(Creature {
-                kind,
-                cell: home.written(cf.chord),
-                group: cf.group,
-                home: cf.home,
-                at: cf.home,
-                face: 0.0,
-                calm: 0.0,
-                state: State::Wild,
-                flash: 0.0,
-            });
         }
         for k in &kinds {
             if k.lands_on.iter().any(|b| !(1..=4).contains(b)) || k.windup_beats == 0 {
@@ -210,8 +190,7 @@ impl Combat {
                 pocket: f.pocket,
                 kinds,
             },
-            pack: pack.to_string(),
-            creatures,
+            band: Vec::new(),
             pocket: None,
             composure: f.hit.composure,
             calm_bars: 0,
@@ -225,8 +204,8 @@ impl Combat {
     }
 
     /// New numbers while the game runs; the creatures where and as they are.
-    pub fn renew(&mut self, c: &Content, home: Home) {
-        if let Ok(n) = Combat::from_content(c, &self.pack, home) {
+    pub fn renew(&mut self, c: &Content) {
+        if let Ok(n) = Combat::from_content(c) {
             self.n = n.n;
         }
     }
@@ -246,8 +225,8 @@ impl Combat {
     /// Whether anything is going on that keeps time: a wild creature near Hum, or one calmed or
     /// tethered.
     #[must_use]
-    pub fn engaged(&self, hum: [f32; 3]) -> bool {
-        self.creatures.iter().any(|c| match c.state {
+    pub fn engaged(&self, pack: &Pack, hum: [f32; 3]) -> bool {
+        pack.creatures.iter().any(|c| match c.state {
             State::Healed { .. } => false,
             State::Listening { .. } | State::Lassoed { .. } => true,
             State::WindUp { .. }
@@ -260,8 +239,8 @@ impl Combat {
 
     /// The danger landing soonest.
     #[must_use]
-    pub fn threat(&self, clock: &Clock) -> Option<Threat> {
-        self.creatures
+    pub fn threat(&self, pack: &Pack, clock: &Clock) -> Option<Threat> {
+        pack.creatures
             .iter()
             .enumerate()
             .filter_map(|(id, c)| c.landing().map(|land| (id, c, land)))
@@ -277,8 +256,8 @@ impl Combat {
 
     /// What beat `k`'s tick counts, if a creature is winding up over it: the soonest to land.
     #[must_use]
-    pub fn count_at(&self, k: u64) -> Option<Count> {
-        self.creatures
+    pub fn count_at(&self, pack: &Pack, k: u64) -> Option<Count> {
+        pack.creatures
             .iter()
             .filter_map(|c| match c.state {
                 State::WindUp { from, land, .. } if from <= k && k <= land => Some(Count {
@@ -296,9 +275,9 @@ impl Combat {
             .min_by_key(|c| c.left)
     }
 
-    /// One step of the fight.
-    pub fn step(&mut self, t: &Turn, out: &mut Vec<Out>) {
-        for c in &mut self.creatures {
+    /// One step of the fight, with the creatures of the place Hum is in.
+    pub fn step(&mut self, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
+        for c in &mut pack.creatures {
             c.flash = (c.flash - t.dt * 3.0).max(0.0);
         }
         if t.dodged {
@@ -316,21 +295,29 @@ impl Combat {
             k = t.clock.next(t.now);
         }
         while t.clock.at(k) <= t.now + half {
-            self.on_beat(k, t, out);
+            self.on_beat(k, t, pack, out);
             k += 1;
         }
         self.next_beat = Some(k);
-        self.move_creatures(t, out);
-        self.strike(t, out);
-        self.round_up(t, out);
+        self.move_creatures(t, pack, out);
+        for c in &mut self.band {
+            motion::orbit(c, t);
+        }
+        self.strike(t, pack, out);
+        self.round_up(t, pack, out);
+    }
+
+    /// The creatures brought home leave their place and join the band, which travels with Hum.
+    pub fn gather(&mut self, pack: &mut Pack) {
+        self.band.extend(pack.take_home());
     }
 
     /// Beat `k`, half a beat ahead: wind-ups start, listening runs down, composure comes back.
-    fn on_beat(&mut self, k: u64, t: &Turn, out: &mut Vec<Out>) {
+    fn on_beat(&mut self, k: u64, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
         let at = t.clock.at(k);
         let one = t.clock.is_one(k);
         if one {
-            for c in &mut self.creatures {
+            for c in &mut pack.creatures {
                 if let State::Listening { bars_left } = c.state {
                     c.state = if bars_left <= 1 {
                         c.calm = 0.0;
@@ -353,7 +340,7 @@ impl Combat {
         if pocket_end.is_some_and(|end| k < end) || self.down(at) {
             return;
         }
-        let winding = self
+        let winding = pack
             .creatures
             .iter()
             .filter(|c| matches!(c.state, State::WindUp { .. }))
@@ -361,19 +348,19 @@ impl Combat {
         if winding >= 2 {
             return;
         }
-        for id in 0..self.creatures.len() {
-            let c = self.creatures[id];
+        for id in 0..pack.creatures.len() {
+            let c = pack.creatures[id];
             let kind = &self.n.kinds[c.kind];
             if c.state != State::Wild || !near(c.at, t.hum, kind.attack_range) {
                 continue;
             }
             let land = k + kind.windup_beats;
             let slot = t.clock.in_bar(land);
-            let taken = self.creatures.iter().any(|o| o.landing() == Some(land));
+            let taken = pack.creatures.iter().any(|o| o.landing() == Some(land));
             if !kind.lands_on.contains(&slot) || taken {
                 continue;
             }
-            self.creatures[id].state = State::WindUp {
+            pack.creatures[id].state = State::WindUp {
                 from: k,
                 land,
                 aim: t.hum,

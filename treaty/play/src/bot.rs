@@ -143,8 +143,8 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     if now.saturating_sub(o.since) < u64::from(RATE) * 3 / 2 {
         return Some(h);
     }
-    let id = o.combat.creatures.iter().position(|c| c.group == 0)?;
-    let creature = o.combat.creatures[id];
+    let id = o.place.pack.creatures.iter().position(|c| c.group == 0)?;
+    let creature = o.place.pack.creatures[id];
     if let State::Listening { .. } | State::Lassoed { .. } = creature.state {
         // calm: the hum tethers it, and once it is locked, home
         h.hum_held = true;
@@ -191,7 +191,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     let c = [creature.at[0], creature.at[2]];
     let (dx, dz) = (o.hum.body.x - c[0], o.hum.body.z - c[1]);
     let d = (dx * dx + dz * dz).sqrt().max(0.001);
-    if let Some(t) = o.combat.threat(&o.clock)
+    if let Some(t) = o.combat.threat(&o.place.pack, &o.clock)
         && t.land_at >= now
         && t.land_at < now + u64::from(STEP)
     {

@@ -2,12 +2,12 @@
 //! passes its own; home, every locked one blooms into the band. Let go, and the tethers drop.
 
 use super::motion::near;
-use super::{Combat, Out, State, Turn};
+use super::{Combat, Out, Pack, State, Turn};
 
 impl Combat {
-    pub(super) fn round_up(&mut self, t: &Turn, out: &mut Vec<Out>) {
+    pub(super) fn round_up(&mut self, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
         if !t.hum_held {
-            for c in &mut self.creatures {
+            for c in &mut pack.creatures {
                 if let State::Lassoed { .. } = c.state {
                     c.state = State::Listening {
                         bars_left: self.n.lasso.dropped_bars,
@@ -16,7 +16,7 @@ impl Combat {
             }
             return;
         }
-        for (id, c) in self.creatures.iter_mut().enumerate() {
+        for (id, c) in pack.creatures.iter_mut().enumerate() {
             match c.state {
                 State::Listening { .. } if near(c.at, t.hum, self.n.lasso.range) => {
                     let locked = c.cell == t.cell;
@@ -42,14 +42,14 @@ impl Combat {
             }
         }
         let locked = |c: &&mut super::Creature| c.state == State::Lassoed { locked: true };
-        if t.cell != t.home.cell() || !self.creatures.iter_mut().any(|c| locked(&c)) {
+        if t.cell != t.home.cell() || !pack.creatures.iter_mut().any(|c| locked(&c)) {
             return;
         }
         // home: every locked one blooms, fuller on the one
         let (k, off) = t.clock.nearest(t.now);
         let full = off <= t.window && t.clock.is_one(k);
         let mut groups = Vec::new();
-        for (id, c) in self.creatures.iter_mut().enumerate() {
+        for (id, c) in pack.creatures.iter_mut().enumerate() {
             if c.state == (State::Lassoed { locked: true }) {
                 c.state = State::Healed {
                     orbit: id as f32 * 2.1,
@@ -66,7 +66,7 @@ impl Combat {
             }
         }
         for g in groups {
-            if self
+            if pack
                 .creatures
                 .iter()
                 .filter(|c| c.group == g)

@@ -32,7 +32,15 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         o.hum.body.y + o.hum.figure.middle,
         o.hum.body.z,
     ];
-    for (id, c) in o.combat.creatures.iter().enumerate() {
+    // the place's creatures, and those brought home, which travel with Hum
+    for (id, c) in o
+        .place
+        .pack
+        .creatures
+        .iter()
+        .chain(&o.combat.band)
+        .enumerate()
+    {
         let kind = &o.combat.n.kinds[c.kind];
         let colour = chord_colour(c.cell);
         let p = [c.at[0], c.at[1] + 0.9, c.at[2]];

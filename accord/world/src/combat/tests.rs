@@ -1,18 +1,34 @@
 use super::*;
 
-fn combat() -> Combat {
+/// The fight and the Garden's creatures, stepped together.
+struct Fighting {
+    c: Combat,
+    p: Pack,
+}
+
+impl Fighting {
+    fn step(&mut self, t: &Turn, out: &mut Vec<Out>) {
+        self.c.step(t, &mut self.p, out);
+    }
+}
+
+fn combat() -> Fighting {
     let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
-    Combat::from_content(
-        &Content::load(dir).unwrap(),
+    let content = Content::load(dir).unwrap();
+    let c = Combat::from_content(&content).unwrap();
+    let p = Pack::from_content(
+        &content,
         "places/garden/creatures.toml",
+        &c.n.kinds,
         Home::default(),
     )
-    .unwrap()
+    .unwrap();
+    Fighting { c, p }
 }
 
 /// Hum a few metres off the nipper, on its level.
-fn turn<'a>(clock: &'a Clock, now: u64, c: &Combat) -> Turn<'a> {
-    let home = c.creatures[0].home;
+fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
+    let home = c.p.creatures[0].home;
     Turn {
         now,
         dt: 1.0 / 60.0,
@@ -75,7 +91,7 @@ fn a_dodge_on_the_landing_tick_opens_a_four_beat_pocket_at_96() {
         }
         c.step(&t, &mut out);
         if land_at.is_none() {
-            land_at = c.threat(&clock).map(|th| th.land_at);
+            land_at = c.c.threat(&c.p, &clock).map(|th| th.land_at);
         }
         if out.iter().any(|o| matches!(o, Out::Pocket { .. })) {
             break;
@@ -95,7 +111,7 @@ fn a_dodge_on_the_landing_tick_opens_a_four_beat_pocket_at_96() {
         land + 4 * 30_000,
         "four beats at 96, ending on a beat"
     );
-    assert!(c.in_pocket(at) && !out.iter().any(|o| matches!(o, Out::Hit { .. })));
+    assert!(c.c.in_pocket(at) && !out.iter().any(|o| matches!(o, Out::Hit { .. })));
 }
 
 #[test]
@@ -107,7 +123,7 @@ fn strikes_calm_twice_as_fast_in_its_chord() {
         t.strike = true;
         t.cell = cell;
         c.step(&t, &mut Vec::new());
-        c.creatures[0].calm
+        c.p.creatures[0].calm
     };
     let own = calm_after(Cell::major(11));
     let other = calm_after(Cell::major(1));
@@ -118,9 +134,9 @@ fn strikes_calm_twice_as_fast_in_its_chord() {
 #[test]
 fn three_blows_knock_hum_down_and_lose_nothing_healed() {
     let mut c = combat();
-    let mut home = c.creatures[0];
+    let mut home = c.p.creatures[0];
     home.state = State::Healed { orbit: 0.0 };
-    c.creatures.push(home);
+    c.c.band.push(home);
     let clock = Clock::new(96, 0);
     let mut out = Vec::new();
     for step in 0..6_000u64 {
@@ -134,8 +150,8 @@ fn three_blows_knock_hum_down_and_lose_nothing_healed() {
     let hits = out.iter().filter(|o| matches!(o, Out::Hit { .. })).count();
     assert_eq!(hits, 3, "down on the third");
     assert!(out.iter().any(|o| matches!(o, Out::Down { .. })));
-    assert!(c.creatures[1].healed(), "nothing healed is lost");
-    assert_eq!(c.composure, c.n.hit.composure, "and he gets up whole");
+    assert!(c.c.band[0].healed(), "nothing healed is lost");
+    assert_eq!(c.c.composure, c.c.n.hit.composure, "and he gets up whole");
 }
 
 /// Steps the fight with Hum by the nipper until its first landing is due, then calls `at_landing`
@@ -143,7 +159,7 @@ fn three_blows_knock_hum_down_and_lose_nothing_healed() {
 fn around_the_first_landing(
     from_before: i64,
     adjust: impl Fn(&mut Turn, u64, u64),
-) -> (Combat, Vec<Out>) {
+) -> (Fighting, Vec<Out>) {
     let mut c = combat();
     let clock = Clock::new(96, 0);
     let mut out = Vec::new();
@@ -159,7 +175,7 @@ fn around_the_first_landing(
         }
         c.step(&t, &mut out);
         if land_at.is_none() {
-            land_at = c.threat(&clock).map(|th| th.land_at);
+            land_at = c.c.threat(&c.p, &clock).map(|th| th.land_at);
         }
         if land_at.is_some_and(|l| now > l + 48_000) {
             break;
@@ -227,7 +243,7 @@ fn no_dodge_and_the_blow_lands_just_after_the_beat() {
         })
         .expect("a blow");
     // the late grace, a part of the beat's window (0.175 s at 96), and no more than a step past it
-    let late = (combat().n.pocket.late_part * 0.175 * 48_000.0) as u64;
+    let late = (combat().c.n.pocket.late_part * 0.175 * 48_000.0) as u64;
     assert!(
         hit >= landed + late && hit <= landed + late + 800,
         "{landed} {hit} {late}"
@@ -253,7 +269,7 @@ fn the_grace_goes_with_the_tempo() {
         let clock = Clock::new(bpm, 0);
         let mut t = turn(&clock, 0, &c);
         t.window = window(bpm);
-        c.late(&t)
+        c.c.late(&t)
     };
     assert!(grace(60) > grace(96) && grace(96) > grace(160));
     assert_eq!(grace(96), (0.6 * 0.175 * 48_000.0f32) as u64);
@@ -262,12 +278,12 @@ fn the_grace_goes_with_the_tempo() {
 #[test]
 fn a_calm_creature_drifts_toward_hum_and_stops_short() {
     let mut c = combat();
-    c.creatures[0].state = State::Listening { bars_left: 4 };
+    c.p.creatures[0].state = State::Listening { bars_left: 4 };
     let clock = Clock::new(96, 0);
-    let home = c.creatures[0].home;
+    let home = c.p.creatures[0].home;
     let mut out = Vec::new();
-    let far = |c: &Combat, hum: [f32; 3]| {
-        let a = c.creatures[0].at;
+    let far = |c: &Fighting, hum: [f32; 3]| {
+        let a = c.p.creatures[0].at;
         ((a[0] - hum[0]).powi(2) + (a[2] - hum[2]).powi(2)).sqrt()
     };
     let mut t = turn(&clock, 0, &c);
@@ -281,7 +297,7 @@ fn a_calm_creature_drifts_toward_hum_and_stops_short() {
     let after = far(&c, [home[0] + 4.5, home[1], home[2]]);
     assert!(after < before, "{before} {after}");
     assert!(after >= 2.99, "it stops short: {after}");
-    assert_eq!(c.creatures[0].at[1], home[1], "on its own height");
+    assert_eq!(c.p.creatures[0].at[1], home[1], "on its own height");
 }
 
 #[test]
@@ -294,10 +310,10 @@ fn a_fight_left_a_while_lets_its_missed_beats_go() {
     for step in 0..60u64 {
         c.step(&turn(&clock, step * 800, &c), &mut out);
     }
-    c.creatures[0].state = State::Listening { bars_left: 4 };
+    c.p.creatures[0].state = State::Listening { bars_left: 4 };
     let back = 60 * 800 + 80 * clock.beat();
     c.step(&turn(&clock, back, &c), &mut out);
-    match c.creatures[0].state {
+    match c.p.creatures[0].state {
         State::Listening { bars_left } => assert!(bars_left >= 3, "{bars_left} bars left"),
         other => panic!("it no longer listens: {other:?}"),
     }

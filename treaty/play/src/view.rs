@@ -13,7 +13,7 @@ impl Play {
     /// read this step's view.
     pub(crate) fn follow(&mut self, hands: &Hands) {
         let threat = (self.act == Act::Free(Here::Above))
-            .then(|| self.combat.threat(&self.clock))
+            .then(|| self.combat.threat(&self.place.pack, &self.clock))
             .flatten();
         let solids = self.solids();
         let watch = Watch {

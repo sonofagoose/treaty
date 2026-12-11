@@ -108,7 +108,10 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // facing a danger, Drip takes its colour and points at it, and on its last beat an arc
         // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
         // spigot, then the pool)
-        let threat = o.in_garden().then(|| o.combat.threat(&o.clock)).flatten();
+        let threat = o
+            .in_garden()
+            .then(|| o.combat.threat(&o.place.pack, &o.clock))
+            .flatten();
         let drip_colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
         if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
             let (dx, dz) = (to[0] - p[0], to[2] - p[2]);

@@ -2,15 +2,15 @@
 //! with its aim until half a beat before it lands, a lunge flies and lands, the calm and the
 //! tethered drift to him, the healed circle him.
 
-use super::{Combat, Out, State, Turn};
+use super::{Combat, Creature, Out, Pack, State, Turn};
 
 impl Combat {
     /// The creatures move: wild ones roam or come for Hum within their leash, a wind-up follows
     /// him with its aim until half a beat before it lands, a lunge flies and lands.
-    pub(super) fn move_creatures(&mut self, t: &Turn, out: &mut Vec<Out>) {
+    pub(super) fn move_creatures(&mut self, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
         let half = t.clock.beat() / 2;
-        for id in 0..self.creatures.len() {
-            let c = self.creatures[id];
+        for id in 0..pack.creatures.len() {
+            let c = pack.creatures[id];
             let kind = self.n.kinds[c.kind].clone();
             match c.state {
                 State::Wild => {
@@ -22,23 +22,23 @@ impl Combat {
                         [c.home[0], c.home[2]]
                     };
                     let to = leashed(c.home, want, kind.leash);
-                    self.creatures[id].at = walk(c.at, to, kind.walk_speed * t.dt);
-                    self.creatures[id].face = facing(c.at, t.hum);
+                    pack.creatures[id].at = walk(c.at, to, kind.walk_speed * t.dt);
+                    pack.creatures[id].face = facing(c.at, t.hum);
                 }
                 State::WindUp { from, land, aim } => {
                     let land_at = t.clock.at(land);
                     let aim = if t.now + half < land_at { t.hum } else { aim };
                     let dist = flat(aim, c.at);
                     let lead = ((dist / kind.lunge_speed.max(1.0)) * crate::RATE as f32) as u64;
-                    self.creatures[id].face = facing(c.at, aim);
+                    pack.creatures[id].face = facing(c.at, aim);
                     if t.now + lead.min(half) >= land_at {
-                        self.creatures[id].state = State::Lunge {
+                        pack.creatures[id].state = State::Lunge {
                             land,
                             start: c.at,
                             aim,
                         };
                     } else {
-                        self.creatures[id].state = State::WindUp { from, land, aim };
+                        pack.creatures[id].state = State::WindUp { from, land, aim };
                     }
                 }
                 State::Lunge { land, start, aim } => {
@@ -56,40 +56,45 @@ impl Combat {
                         c.home[1],
                         start[2] + (aim[2] - start[2]) * k,
                     ];
-                    self.creatures[id].at = leashed_point(c.home, at, kind.leash + 2.0);
+                    pack.creatures[id].at = leashed_point(c.home, at, kind.leash + 2.0);
                     if t.now >= land_at {
-                        self.land(id, land, aim, t, out);
+                        self.land(pack, id, land, aim, t, out);
                     }
                 }
-                State::Landing { land, aim } => self.settle(id, land, aim, t, out),
+                State::Landing { land, aim } => self.settle(pack, id, land, aim, t, out),
                 State::Recover { until } => {
                     if t.clock.at(until) <= t.now {
-                        self.creatures[id].state = State::Wild;
+                        pack.creatures[id].state = State::Wild;
                     }
                 }
                 State::Listening { .. } => {
                     // calm, it drifts toward Hum and stops a little short, on its own height
                     let to = leashed(c.home, toward(t.hum, c.at, 3.0), kind.leash);
-                    self.creatures[id].at = walk(c.at, to, kind.walk_speed * 0.5 * t.dt);
-                    self.creatures[id].face = facing(c.at, t.hum);
+                    pack.creatures[id].at = walk(c.at, to, kind.walk_speed * 0.5 * t.dt);
+                    pack.creatures[id].face = facing(c.at, t.hum);
                 }
                 State::Lassoed { .. } => {
                     let to = toward(t.hum, c.at, 2.5);
-                    self.creatures[id].at = walk(c.at, to, kind.walk_speed * 1.5 * t.dt);
-                    self.creatures[id].at[1] += (t.hum[1] + 1.0 - c.at[1]) * (t.dt * 3.0).min(1.0);
+                    pack.creatures[id].at = walk(c.at, to, kind.walk_speed * 1.5 * t.dt);
+                    pack.creatures[id].at[1] += (t.hum[1] + 1.0 - c.at[1]) * (t.dt * 3.0).min(1.0);
                 }
-                State::Healed { orbit } => {
-                    let orbit = orbit + t.dt * 1.2;
-                    let r = 1.6;
-                    self.creatures[id].state = State::Healed { orbit };
-                    self.creatures[id].at = [
-                        t.hum[0] + r * libm::cosf(orbit),
-                        t.hum[1] + 1.6 + 0.2 * libm::sinf(orbit * 2.0),
-                        t.hum[2] + r * libm::sinf(orbit),
-                    ];
-                }
+                State::Healed { .. } => orbit(&mut pack.creatures[id], t),
             }
         }
+    }
+}
+
+/// A creature brought home circles Hum, a light about his head.
+pub(super) fn orbit(c: &mut Creature, t: &Turn) {
+    if let State::Healed { orbit } = c.state {
+        let orbit = orbit + t.dt * 1.2;
+        let r = 1.6;
+        c.state = State::Healed { orbit };
+        c.at = [
+            t.hum[0] + r * libm::cosf(orbit),
+            t.hum[1] + 1.6 + 0.2 * libm::sinf(orbit * 2.0),
+            t.hum[2] + r * libm::sinf(orbit),
+        ];
     }
 }
 

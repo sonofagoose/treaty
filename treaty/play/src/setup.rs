@@ -14,6 +14,11 @@ impl Play {
         let combat = Combat::from_content(c).map_err(|e| format!("the fight: {e}"))?;
         let place = Place::from_content(c, place::GARDEN, &harmony.kinds, &combat.n.kinds)
             .map_err(|e| format!("the Garden: {e}"))?;
+        let below = Place::from_content(c, place::UNDER, &harmony.kinds, &combat.n.kinds)
+            .map_err(|e| format!("under the Garden: {e}"))?;
+        let spigot =
+            Spigot::new(spigot::Numbers::from_content(c).map_err(|e| format!("the spigot: {e}"))?);
+        let water = Water::from_content(c).map_err(|e| format!("the water: {e}"))?;
         let evening = Evening::from_content(c).map_err(|e| format!("the evening: {e}"))?;
         let cave = Cave::from_content(c).map_err(|e| format!("the cave: {e}"))?;
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
@@ -33,7 +38,10 @@ impl Play {
             drip: Drip::default(),
             chords: Chords::new(day),
             harmony,
-            place,
+            garden: place,
+            below,
+            spigot,
+            water,
             evening,
             dusk: Dusk::default(),
             cave,
@@ -89,9 +97,17 @@ impl Play {
         }
         self.harmony.renew(c);
         self.combat.renew(c);
-        self.place
+        self.garden
             .renew(c, &self.harmony.kinds, &self.combat.n.kinds);
-        self.harmony.home = self.place.home;
+        self.below
+            .renew(c, &self.harmony.kinds, &self.combat.n.kinds);
+        self.harmony.home = self.here().home;
+        if let Ok(n) = spigot::Numbers::from_content(c) {
+            self.spigot.n = n;
+        }
+        if let Ok(w) = Water::from_content(c) {
+            self.water = w;
+        }
         if let Ok(ev) = Evening::from_content(c) {
             self.evening = ev;
         }

@@ -104,6 +104,7 @@ impl Numbers {
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Evening {
+    pub dawn: f32,
     pub lake: f32,
     pub island: f32,
     pub island_radius: f32,
@@ -123,22 +124,50 @@ impl Evening {
     }
 }
 
-/// The second evening: the well, and the cave under the Garden.
+/// Under the Garden, as the story has it: the ground's tones, and the still pools that keep the
+/// first evening.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Cave {
-    pub dawn: f32,
     pub ground: [[u32; 2]; 2],
     pub ground_gain: f32,
-    pub room: String,
     pub pool_radius: f32,
     pub pools: Vec<[f32; 2]>,
-    pub pillars: Vec<[f32; 2]>,
-    pub pillar_height: f32,
 }
 
 impl Cave {
     pub fn from_content(c: &Content) -> Result<Cave, String> {
-        c.file("cave.toml")
+        c.file("places/garden-under/pools.toml")
+    }
+}
+
+/// The pool the Garden's water runs to.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Pool {
+    pub at: [f32; 2],
+    pub radius: f32,
+}
+
+/// The well in the pool: how wide, how far down it goes, and how long going down or up it takes.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Well {
+    pub radius: f32,
+    pub depth: f32,
+    pub seconds: f32,
+}
+
+/// The Garden's water: its pool, and the well in it.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Water {
+    pub pool: Pool,
+    pub well: Well,
+}
+
+impl Water {
+    pub fn from_content(c: &Content) -> Result<Water, String> {
+        c.file("places/garden/water.toml")
     }
 }

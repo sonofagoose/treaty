@@ -90,7 +90,7 @@ impl Play {
         // solid as it begins, as hard as he came
         let asked = [self.hum.body.x - x0, self.hum.body.z - z0];
         let (go, side) = if garden {
-            self.place
+            self.garden
                 .terrain
                 .walls([x0, z0], asked, self.hum.body.y, self.hum.figure.solid())
         } else {
@@ -131,7 +131,7 @@ impl Play {
         }
         self.hum.touching = walled;
         let support = if garden {
-            self.place.terrain.support(
+            self.garden.terrain.support(
                 self.hum.body.x,
                 self.hum.body.z,
                 self.hum.body.y,
@@ -149,10 +149,10 @@ impl Play {
         let ledge = if garden {
             match self.hum.body.hanging() {
                 Some(i) => self
-                    .place
+                    .garden
                     .terrain
                     .ledge_of(i, self.hum.body.x, self.hum.body.z),
-                None => self.place.terrain.ledge(
+                None => self.garden.terrain.ledge(
                     self.hum.body.x,
                     self.hum.body.z,
                     self.hum.body.y,
@@ -223,7 +223,7 @@ impl Play {
     #[must_use]
     pub fn footing(&self) -> f32 {
         if self.act == Act::Free(Here::Above) {
-            self.place
+            self.garden
                 .terrain
                 .support(
                     self.hum.body.x,
@@ -237,25 +237,15 @@ impl Play {
         }
     }
 
-    /// The solids where Hum is: the spigot once the page has stood, the pillars under the Garden.
+    /// The solids where Hum is: the spigot once the page has stood, and every place's ground that
+    /// he cannot step onto, such as the pillars under the Garden.
     #[must_use]
     pub fn solids(&self) -> Vec<Solid> {
         match self.act {
-            Act::Free(Here::Below) => self
-                .cave
-                .pillars
-                .iter()
-                .map(|p| Solid {
-                    x: p[0],
-                    z: p[1],
-                    r: 1.4,
-                    y0: 0.0,
-                    y1: self.cave.pillar_height,
-                })
-                .collect(),
+            Act::Free(Here::Below) => self.below.terrain.solids(self.hum.body.y),
             Act::Free(Here::Above) if self.scene.stand >= 0.99 => {
                 let f = self.foot();
-                let tall = self.place.spigot.n.tall;
+                let tall = self.spigot.n.tall;
                 vec![
                     Solid {
                         x: f[0],
@@ -280,7 +270,7 @@ impl Play {
                     },
                     Solid {
                         x: f[0],
-                        z: f[2] + self.place.spigot.n.spout_out,
+                        z: f[2] + self.spigot.n.spout_out,
                         r: 0.35,
                         y0: 0.45 * tall,
                         y1: 0.78 * tall,
@@ -288,7 +278,7 @@ impl Play {
                 ]
                 .into_iter()
                 // and the platforms he cannot step onto from where his feet are
-                .chain(self.place.terrain.solids(self.hum.body.y))
+                .chain(self.garden.terrain.solids(self.hum.body.y))
                 .collect()
             }
             _ => Vec::new(),
@@ -307,7 +297,7 @@ mod tests {
         o.act = Act::Free(Here::Below);
         o.scene.stand = 1.0;
         o.hum.follow.look = [0.0, 0.0];
-        let p = o.cave.pillars[0];
+        let p = o.below.terrain.platforms[0].shape.middle();
         o.hum.body.x = p[0] + 5.0;
         o.hum.body.z = p[1];
         // walking at it for five seconds, the stick turned by the view as the eye follows him
@@ -352,14 +342,14 @@ mod tests {
         o.scene.stand = 1.0;
         // on the second disc, a lift on F
         let lift = o
-            .place
+            .garden
             .terrain
             .platforms
             .iter()
             .position(|p| p.lift.is_some())
             .unwrap();
-        let m = o.place.terrain.platforms[lift].shape.middle();
-        let rest = o.place.terrain.platforms[lift].top;
+        let m = o.garden.terrain.platforms[lift].shape.middle();
+        let rest = o.garden.terrain.platforms[lift].top;
         o.hum.body.x = m[0];
         o.hum.body.z = m[1];
         o.hum.body.y = rest;
@@ -369,8 +359,8 @@ mod tests {
             o.step(&Hands::default(), 1_000_000 + k * 800, &mut out);
         }
         let (h, top) = (
-            o.place.terrain.platforms[lift].lift.unwrap().1,
-            o.place.terrain.platforms[lift].top,
+            o.garden.terrain.platforms[lift].lift.unwrap().1,
+            o.garden.terrain.platforms[lift].top,
         );
         assert!((top - (rest + h)).abs() < 0.05, "{top}");
         assert!(
@@ -381,7 +371,7 @@ mod tests {
         // by the terrace's foot, the view looking away from it (east, a bearing of a quarter turn),
         // the eye would stand inside it: it does not
         let terrace = o
-            .place
+            .garden
             .terrain
             .platforms
             .iter()

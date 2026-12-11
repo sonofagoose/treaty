@@ -1,0 +1,8 @@
+# Under the Garden (treaty_play::place): the cave its water runs down into on the second evening.
+# The same key as the Garden's, and home is its relative minor: the ground is A and E, and Hum's own
+# note is the third between them, so the place is minor because he is standing in it. Its ground,
+# with its pillars, is terrain.toml; the ground's tones and yesterday's pools are pools.toml.
+
+room = "cave"             # the room it rings in, by its name in the palette (sound/palette.toml)
+key = 0                   # its key, in fifths from C: the Garden's
+home = 1                  # the chord it comes home to: the key's relative minor, A minor

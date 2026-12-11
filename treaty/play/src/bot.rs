@@ -47,22 +47,22 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             let since = now.saturating_sub(o.since) as f32 / RATE as f32;
             if o.under.since == 0 {
                 if since < 2.5 {
-                } else if l > o.place.well.radius * 0.5 {
+                } else if l > o.water.well.radius * 0.5 {
                     h.stick = steer(o, p, 0.45);
                 } else {
                     h.under = true;
                 }
-            } else if l < o.place.pool.radius + 4.0 && since > 1.5 {
+            } else if l < o.water.pool.radius + 4.0 && since > 1.5 {
                 h.stick = steer(o, p, -0.5);
             }
         }
-        Act::Free(Here::Above) if !o.place.spigot.flowing && landmark_one(o, now).is_some() => {
+        Act::Free(Here::Above) if !o.spigot.flowing && landmark_one(o, now).is_some() => {
             h = landmark_one(o, now).unwrap_or_default();
         }
         Act::Free(Here::Above) => {
             // by the spigot again once the landmark is won: it lights when the water is in, and
             // there the third is found; then follow the water
-            let s = &o.place.spigot;
+            let s = &o.spigot;
             if s.flowing {
                 // let the hum go once the water comes; turn the view round to the water with the
                 // right stick, then walk to the pool
@@ -120,7 +120,7 @@ fn steer(o: &Play, to: [f32; 2], push: f32) -> [f32; 2] {
 fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     let mut h = Hands::default();
     let won = o
-        .place
+        .garden
         .terrain
         .channels
         .iter()
@@ -143,8 +143,8 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     if now.saturating_sub(o.since) < u64::from(RATE) * 3 / 2 {
         return Some(h);
     }
-    let id = o.place.pack.creatures.iter().position(|c| c.group == 0)?;
-    let creature = o.place.pack.creatures[id];
+    let id = o.garden.pack.creatures.iter().position(|c| c.group == 0)?;
+    let creature = o.garden.pack.creatures[id];
     if let State::Listening { .. } | State::Lassoed { .. } = creature.state {
         // calm: the hum tethers it, and once it is locked, home
         h.hum_held = true;
@@ -159,7 +159,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     }
     // the landmark's top, as the terrain has it
     let top = o
-        .place
+        .garden
         .terrain
         .platforms
         .iter()
@@ -170,7 +170,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
         // the next platform up of the landmark's, and a jump when near enough, B held for its
         // whole height
         let next = o
-            .place
+            .garden
             .terrain
             .platforms
             .iter()
@@ -191,7 +191,7 @@ fn landmark_one(o: &Play, now: u64) -> Option<Hands> {
     let c = [creature.at[0], creature.at[2]];
     let (dx, dz) = (o.hum.body.x - c[0], o.hum.body.z - c[1]);
     let d = (dx * dx + dz * dz).sqrt().max(0.001);
-    if let Some(t) = o.combat.threat(&o.place.pack, &o.clock)
+    if let Some(t) = o.combat.threat(&o.garden.pack, &o.clock)
         && t.land_at >= now
         && t.land_at < now + u64::from(STEP)
     {
@@ -254,7 +254,7 @@ mod tests {
         ] {
             assert!(seen.contains(&p), "never reached {p:?}: {seen:?}");
         }
-        assert!(o.place.spigot.flowing, "the third was found");
+        assert!(o.spigot.flowing, "the third was found");
         assert_eq!(
             o.act,
             Act::Free(Here::Above),

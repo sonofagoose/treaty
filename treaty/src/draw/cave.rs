@@ -3,6 +3,7 @@
 use accord_draw::{BONE, Draw, TEAL, colour_of, solid};
 use accord_sound::Levels;
 use accord_world::RATE;
+use accord_world::terrain::Shape;
 use treaty_play::Play;
 
 use super::with;
@@ -18,7 +19,15 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     let fade = fade * fade * (3.0 - 2.0 * fade);
     let tt = now as f32 / RATE as f32;
     // the water, falling out of the dark where the well comes down, and ringing where it lands
-    let top = c.pillar_height + 6.0;
+    // as high as the tallest of the place's ground, and a little more
+    let tallest = o
+        .below
+        .terrain
+        .platforms
+        .iter()
+        .map(|p| p.top)
+        .fold(0.0, f32::max);
+    let top = tallest + 6.0;
     for k in 0..14 {
         let f = (tt * 0.9 + k as f32 / 14.0) % 1.0;
         let y = top * (1.0 - f * f);
@@ -53,15 +62,18 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     );
     let stone_light =
         (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(Source::Knock.id())).min(0.8) * fade;
-    for p in &c.pillars {
-        let (x, z) = (p[0], p[1]);
-        solid::stalk(d, [x, 0.0, z], [x, c.pillar_height, z], 1.4, 10, &|p| p);
+    for p in &o.below.terrain.platforms {
+        let Shape::Disc { x, z, r } = p.shape else {
+            continue;
+        };
+        let (bottom, top) = (p.top - p.thickness, p.top);
+        solid::stalk(d, [x, bottom, z], [x, top, z], r, 10, &|p| p);
         for k in 0..4 {
             let a = k as f32 * std::f32::consts::FRAC_PI_2 + 0.3;
             let edge = if k % 2 == 0 { a_colour } else { e_colour };
             d.line3(
-                [x + 1.4 * a.cos(), 0.0, z + 1.4 * a.sin()],
-                [x + 1.4 * a.cos(), c.pillar_height, z + 1.4 * a.sin()],
+                [x + r * a.cos(), bottom, z + r * a.sin()],
+                [x + r * a.cos(), top, z + r * a.sin()],
                 0.06,
                 with(edge, stone_light),
             );

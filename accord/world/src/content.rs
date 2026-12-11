@@ -109,6 +109,12 @@ impl Content {
         self.files.keys().map(String::as_str)
     }
 
+    /// Whether it has a file of this name.
+    #[must_use]
+    pub fn has(&self, name: &str) -> bool {
+        self.files.contains_key(name)
+    }
+
     /// A file as a typed value, with the hand's values applied.
     pub fn file<T: DeserializeOwned>(&self, name: &str) -> Result<T, String> {
         let table = self

@@ -45,7 +45,7 @@ impl Play {
                     source: ANSWERS,
                 };
                 self.harmony
-                    .answer(&mut self.place.things, call, &mut answers);
+                    .answer(&mut self.garden.things, call, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.act {

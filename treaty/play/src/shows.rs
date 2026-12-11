@@ -2,7 +2,7 @@
 //! not read the story's moments: which place Hum is free in, what is asked of the hands, how Drip
 //! and Hum are to be shown.
 
-use crate::{Act, Ending, Here, Opening, Play, RATE};
+use crate::{Act, Ending, Here, Opening, Place, Play, RATE};
 
 /// What the opening asks of the hands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +16,16 @@ pub enum Ask {
 }
 
 impl Play {
+    /// The place Hum is in: under the Garden while he is free there, the Garden otherwise.
+    #[must_use]
+    pub fn here(&self) -> &Place {
+        if self.in_cave() {
+            &self.below
+        } else {
+            &self.garden
+        }
+    }
+
     /// Hum is free in the Garden.
     #[must_use]
     pub fn in_garden(&self) -> bool {

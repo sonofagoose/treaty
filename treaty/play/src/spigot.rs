@@ -9,7 +9,7 @@
 //! down, `pipe`); found, the chord's own third two octaves over that, which at home is the pipe's
 //! fifth overtone, the pure third. A tone lets go when the chord leaves the one it rang in.
 //!
-//! Its numbers are the `[spigot]` table of its place's `place.toml`.
+//! Its numbers are `places/garden/spigot.toml`.
 
 use serde::Deserialize;
 use sonido_theory::{Chord, Note, Quality};
@@ -30,6 +30,17 @@ pub struct Numbers {
     /// How loud it sounds, and how long a tone rings, in seconds.
     pub gain: f32,
     pub ring: f32,
+}
+
+impl Numbers {
+    pub fn from_content(c: &accord_world::Content) -> Result<Numbers, String> {
+        let file = "places/garden/spigot.toml";
+        let n: Numbers = c.file(file)?;
+        if n.lit.is_empty() {
+            return Err(format!("{file}: lit, it calls one overtone at least"));
+        }
+        Ok(n)
+    }
 }
 
 /// What a step of the spigot finds: when the basin filled, if it has; whether Hum is near; the
@@ -166,7 +177,7 @@ mod tests {
     use sonido_theory::Key;
 
     fn spigot() -> Spigot {
-        crate::testing::play().place.spigot
+        crate::testing::play().spigot
     }
 
     fn lights(filled: Option<u64>, near: bool, cell: sonido_theory::Cell, now: u64) -> Lights {

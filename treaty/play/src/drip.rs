@@ -44,7 +44,7 @@ impl Play {
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
         self.act == Act::Free(Here::Above)
-            && (self.drip.singing || self.combat.engaged(&self.place.pack, self.hum_at()))
+            && (self.drip.singing || self.combat.engaged(&self.garden.pack, self.hum_at()))
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
@@ -54,10 +54,10 @@ impl Play {
         if self.act != Act::Free(Here::Above) || self.under.second {
             return None;
         }
-        if self.place.spigot.flowing {
+        if self.spigot.flowing {
             let p = self.pool();
             Some([p[0], 0.0, p[1]])
-        } else if self.place.spigot.lit() {
+        } else if self.spigot.lit() {
             Some(self.foot())
         } else {
             None
@@ -68,7 +68,7 @@ impl Play {
     /// to wind up, its third and fifth on the way, its octave on the landing.
     #[must_use]
     pub fn count_note(&self, k: u64) -> Option<Note> {
-        let count = self.combat.count_at(&self.place.pack, k)?;
+        let count = self.combat.count_at(&self.garden.pack, k)?;
         let chord = self.harmony.home.chord_on(count.cell);
         let root = chord.root;
         let members = chord.plain(Voicing::TRIAD);
@@ -249,9 +249,9 @@ mod tests {
         o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         assert_eq!(o.beckons(), None, "nothing to show yet");
-        o.place.spigot.lit_since = Some(0);
+        o.spigot.lit_since = Some(0);
         assert_eq!(o.beckons(), Some(o.foot()));
-        o.place.spigot.flowing = true;
+        o.spigot.flowing = true;
         let p = o.pool();
         assert_eq!(o.beckons(), Some([p[0], 0.0, p[1]]));
     }

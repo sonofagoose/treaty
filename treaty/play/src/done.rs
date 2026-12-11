@@ -99,7 +99,7 @@ pub fn learned(o: &Play, p: Page) -> bool {
         Page::Call => o.done.calls > 0,
         Page::Hum => o.done.sung_in,
         Page::Chords => o.done.chords > 0,
-        Page::Third => o.place.spigot.flowing,
+        Page::Third => o.spigot.flowing,
         Page::Jump => o.done.jumps > 0,
         Page::Run => o.done.runs > 0,
         Page::Under => o.done.unders > 0,
@@ -126,9 +126,9 @@ pub fn needed(o: &Play) -> Option<Page> {
         | Act::Opening(Opening::What)
         | Act::Opening(Opening::Bar) => Some(Page::Call),
         Act::Opening(Opening::AskHum) | Act::Opening(Opening::Humming) => Some(Page::Hum),
-        Act::Free(Here::Above) if !o.under.second => Some(if o.place.spigot.flowing {
+        Act::Free(Here::Above) if !o.under.second => Some(if o.spigot.flowing {
             Page::Pool
-        } else if o.place.spigot.lit() {
+        } else if o.spigot.lit() {
             Page::Third
         } else {
             // the landmark first: its steps rise on the lift

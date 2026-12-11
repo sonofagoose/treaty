@@ -110,7 +110,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // spigot, then the pool)
         let threat = o
             .in_garden()
-            .then(|| o.combat.threat(&o.place.pack, &o.clock))
+            .then(|| o.combat.threat(&o.garden.pack, &o.clock))
             .flatten();
         let drip_colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
         if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {

@@ -51,16 +51,16 @@ impl Play {
     /// Down the well with the water, and back up it.
     pub(crate) fn well(&mut self, t: f32) {
         if matches!(self.act, Act::Down | Act::Up) {
-            let k = ease(t / self.place.well.seconds.max(0.1));
+            let k = ease(t / self.water.well.seconds.max(0.1));
             let p = self.pool();
             if self.act == Act::Down {
                 self.hum.body.x = self.under.from[0] + (p[0] - self.under.from[0]) * k;
                 self.hum.body.z = self.under.from[1] + (p[1] - self.under.from[1]) * k;
-                self.hum.body.y = -self.place.well.depth * k * k;
+                self.hum.body.y = -self.water.well.depth * k * k;
             } else {
                 self.hum.body.x = p[0];
                 self.hum.body.z = p[1];
-                self.hum.body.y = -self.place.well.depth * (1.0 - k);
+                self.hum.body.y = -self.water.well.depth * (1.0 - k);
             }
             self.hum.body.vy = 0.0;
             self.hum.body.speed = 0.0;
@@ -77,18 +77,18 @@ impl Play {
     pub fn in_well(&self) -> bool {
         let p = self.pool();
         let (dx, dz) = (self.hum.body.x - p[0], self.hum.body.z - p[1]);
-        self.under.second && (dx * dx + dz * dz).sqrt() < self.place.well.radius
+        self.under.second && (dx * dx + dz * dz).sqrt() < self.water.well.radius
     }
 
     /// The second evening's beats: dawn, down the well, the cave, back up.
     pub(crate) fn cave_beats(&mut self, t: f32, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         match self.act {
-            Act::Dawn if t >= self.cave.dawn => {
+            Act::Dawn if t >= self.evening.dawn => {
                 // the second evening: Hum by the pool, facing it, the water running past him down
                 // the groove and down the well
                 let p = self.pool();
                 self.hum.body.x = p[0];
-                self.hum.body.z = p[1] - self.place.pool.radius - 2.0;
+                self.hum.body.z = p[1] - self.water.pool.radius - 2.0;
                 self.hum.body.y = 0.0;
                 self.hum.body.face = core::f32::consts::PI;
                 self.hum.follow.snap([core::f32::consts::PI, 0.0]);
@@ -101,7 +101,7 @@ impl Play {
                 });
                 self.go(Act::Free(Here::Above), now);
             }
-            Act::Down if t >= self.place.well.seconds => {
+            Act::Down if t >= self.water.well.seconds => {
                 // under the Garden: the ground sings A and E, and Hum's own note is the third
                 self.hum.body.x = 0.0;
                 self.hum.body.z = 0.0;
@@ -130,10 +130,10 @@ impl Play {
                     at: now,
                     chord: Some(self.harmony.chord()),
                 });
-                out.push(Sound::Room(self.place.room.clone()));
+                out.push(Sound::Room(self.garden.room.clone()));
                 self.go(Act::Up, now);
             }
-            Act::Up if t >= self.place.well.seconds => {
+            Act::Up if t >= self.water.well.seconds => {
                 self.hum.body.y = 0.0;
                 self.go(Act::Free(Here::Above), now);
             }

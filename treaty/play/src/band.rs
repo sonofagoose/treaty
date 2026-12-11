@@ -54,7 +54,7 @@ mod tests {
     #[test]
     fn the_band_keeps_no_time_while_drip_sleeps_and_answers_a_change_of_chord_once() {
         let mut o = in_the_garden();
-        let mut c = o.place.pack.creatures.remove(0);
+        let mut c = o.garden.pack.creatures.remove(0);
         c.state = State::Healed { orbit: 0.0 };
         o.combat.band.push(c);
         let mut out = Vec::new();

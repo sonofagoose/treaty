@@ -75,12 +75,12 @@ impl Play {
             hum_held: hands.hum_held,
         };
         let mut said = Vec::new();
-        self.combat.step(&turn, &mut self.place.pack, &mut said);
+        self.combat.step(&turn, &mut self.garden.pack, &mut said);
         for o in said {
             self.fought(o, out);
         }
         // those brought home leave the place for the band
-        self.combat.gather(&mut self.place.pack);
+        self.combat.gather(&mut self.garden.pack);
         self.time_feel(now, out);
     }
 
@@ -100,7 +100,7 @@ impl Play {
         let root_of = |p: &Play, id: usize| {
             p.harmony
                 .home
-                .chord_on(p.place.pack.creatures[id].cell)
+                .chord_on(p.garden.pack.creatures[id].cell)
                 .root
         };
         match o {
@@ -248,7 +248,7 @@ impl Play {
                 ));
             }
             Out::GroupHealed { group, at } => {
-                self.place.terrain.flow(group, at);
+                self.garden.terrain.flow(group, at);
                 self.tell(format!(
                     "landmark {} won: its channel runs, at {:.1} s",
                     group + 1,
@@ -315,7 +315,7 @@ mod tests {
         o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
-        let home = o.place.pack.creatures[0].home;
+        let home = o.garden.pack.creatures[0].home;
         o.hum.body.x = home[0] + 3.0;
         o.hum.body.y = home[1];
         o.hum.body.z = home[2];
@@ -353,7 +353,7 @@ mod tests {
     fn the_round_up_brings_it_home_and_the_channel_runs() {
         let mut o = on_the_terrace();
         o.harmony.cell = Cell::major(11);
-        o.place.pack.creatures[0].state = State::Listening { bars_left: 4 };
+        o.garden.pack.creatures[0].state = State::Listening { bars_left: 4 };
         let mut out = Vec::new();
         let held = Hands {
             hum_held: true,
@@ -361,7 +361,7 @@ mod tests {
         };
         o.step(&held, 10_000, &mut out);
         assert_eq!(
-            o.place.pack.creatures[0].state,
+            o.garden.pack.creatures[0].state,
             State::Lassoed { locked: true }
         );
         // home with the hum held
@@ -377,9 +377,12 @@ mod tests {
             o.combat.band.first().is_some_and(|c| c.healed()),
             "home, in the band"
         );
-        assert!(o.place.pack.creatures.is_empty(), "and gone from the place");
         assert!(
-            o.place
+            o.garden.pack.creatures.is_empty(),
+            "and gone from the place"
+        );
+        assert!(
+            o.garden
                 .terrain
                 .channels
                 .iter()

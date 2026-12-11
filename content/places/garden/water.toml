@@ -1,0 +1,12 @@
+# The Garden's water (treaty_play::numbers::Water): the pool the water runs to once the third is
+# found, and, after the first night, the well in it. The staging is Claude's; every number is a bet
+# for the bench. Distances in metres; up the page is -z.
+
+[pool]                    # the pool, where the groove from the spout ends
+at = [0.0, 20.0]
+radius = 4.0
+
+[well]                    # after the first night the water runs down a well in the pool
+radius = 2.5              # the well, where the water now runs down
+depth = 16.0              # how far down it goes, in metres
+seconds = 3.5             # going down it, and coming back up it

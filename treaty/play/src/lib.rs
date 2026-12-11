@@ -60,10 +60,12 @@ pub use evening::{Dusk, Ending};
 pub use fight::Fight;
 pub use hands::Hands;
 pub use hum::Hum;
-pub use numbers::{Cave, Evening, Numbers};
+pub use numbers::{Cave, Evening, Numbers, Water};
 pub use opening::{Opening, Scene};
 pub use place::Place;
 pub use shows::Ask;
+
+use crate::spigot::Spigot;
 pub use singing::Singing;
 pub use sound::{ANSWERS, Sound, Source};
 
@@ -150,8 +152,12 @@ pub struct Play {
     pub chords: Chords,
     /// The chord under Hum, and what each chord makes of him.
     pub harmony: Harmony,
-    /// The place Hum is in: its ground, its things, its instrument, its pool and well.
-    pub place: Place,
+    /// The Garden, where the story begins, and the place under it.
+    pub garden: Place,
+    pub below: Place,
+    /// The Garden's instrument, and its water: the pool, and the well in it.
+    pub spigot: Spigot,
+    pub water: numbers::Water,
     /// The evening's end: its numbers, and how far it has come.
     pub evening: Evening,
     pub dusk: Dusk,
@@ -221,7 +227,7 @@ impl Play {
 
     /// Where the spigot stands.
     pub fn foot(&self) -> [f32; 3] {
-        let at = self.place.spigot.n.at;
+        let at = self.spigot.n.at;
         [at[0], 0.0, at[1]]
     }
 
@@ -230,8 +236,8 @@ impl Play {
         let f = self.foot();
         [
             f[0],
-            self.place.spigot.n.tall * 0.45 - 0.35,
-            f[2] + self.place.spigot.n.spout_out,
+            self.spigot.n.tall * 0.45 - 0.35,
+            f[2] + self.spigot.n.spout_out,
         ]
     }
 
@@ -246,7 +252,7 @@ impl Play {
         self.now = now;
         self.hum.moved.clear();
         if std::mem::take(&mut self.begun_late) {
-            out.push(Sound::Room(self.place.room.clone()));
+            out.push(Sound::Room(self.garden.room.clone()));
             out.push(Sound::Chord {
                 at: now,
                 chord: Some(self.harmony.chord()),
@@ -265,7 +271,7 @@ impl Play {
             self.act,
             Act::Opening(Opening::Rise) | Act::Free(Here::Above)
         ) {
-            self.harmony.react(&mut self.place.things);
+            self.harmony.react(&mut self.garden.things);
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view

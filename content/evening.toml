@@ -5,6 +5,7 @@
 # Distances in metres from where the drops landed, down the page (+z). The pool is the Garden's
 # (places/garden/place.toml).
 
+dawn = 4.0                # the night lifting before the second evening, in seconds
 lake = 110.0              # the lake's shore, down the dry channel
 island = 140.0            # the island, out in the lake
 island_radius = 7.0

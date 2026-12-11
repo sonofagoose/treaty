@@ -1,0 +1,13 @@
+# The Garden's instrument: the spigot (treaty_play::spigot). Once every landmark's water is in the
+# basin round its foot, it lights and calls; Hum walks to it, and there it sounds the third the open
+# fifths lack, the chords turn warm, and the water comes. A stopped pipe sounds its odd overtones,
+# and this one is tuned to the chord under Hum.
+at = [0.0, -9.0]          # where it stands, from where Hum wakes
+tall = 10.0               # a slightly raised garden spigot, at the size of a one-metre Hum
+spout_out = 3.0           # its spout reaches this far toward Hum before it bends down
+near = 9.0                # Hum is at it this near its foot, in metres (the basin and a little more)
+pipe = [1, 2]             # its note: the chord's root, an octave down
+lit = [1, 3]              # lit, it calls these overtones of its note a beat apart: the root, then the
+                          # twelfth over it, an open fifth; found, the third two octaves over its note
+gain = 0.06               # how loud it sounds
+ring = 2.6                # and how long a tone rings, in seconds

@@ -1,7 +1,8 @@
-//! A place: its ground, its things, its creatures, and what stands in it for the story: its
-//! instrument, the pool its water runs to, and the well in the pool. A place is a folder of content, `places/<name>/`:
-//! `place.toml` (the instrument, the pool, the well), `terrain.toml`, `things.toml`,
-//! `creatures.toml`.
+//! A place: its room, its key and home, its ground, its things and its creatures. Every place is
+//! made the same way, from a folder of content, `places/<name>/`: `place.toml` (its room, key and
+//! home), `terrain.toml`, and, if it has any, `things.toml` and `creatures.toml`. What the story
+//! puts in a place (the Garden's spigot and water, the still pools under it) is the story's, read
+//! from files in the same folder.
 
 use accord_world::combat::{self, Pack};
 use accord_world::harmony::{Kind, Things};
@@ -9,27 +10,11 @@ use accord_world::terrain::Terrain;
 use accord_world::{Content, Home};
 use serde::Deserialize;
 
-use crate::spigot::{self, Spigot};
-
 /// Where the story begins: the first Garden.
 pub const GARDEN: &str = "garden";
 
-/// The pool a place's water runs to.
-#[derive(Deserialize, Clone, Copy, Debug)]
-#[serde(deny_unknown_fields)]
-pub struct Pool {
-    pub at: [f32; 2],
-    pub radius: f32,
-}
-
-/// The well in the pool: how wide, how far down it goes, and how long going down or up it takes.
-#[derive(Deserialize, Clone, Copy, Debug)]
-#[serde(deny_unknown_fields)]
-pub struct Well {
-    pub radius: f32,
-    pub depth: f32,
-    pub seconds: f32,
-}
+/// The place under the Garden.
+pub const UNDER: &str = "garden-under";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,9 +25,6 @@ struct File {
     /// or its relative minor (1).
     key: i8,
     home: u8,
-    spigot: spigot::Numbers,
-    pool: Pool,
-    well: Well,
 }
 
 impl File {
@@ -64,10 +46,6 @@ pub struct Place {
     pub things: Things,
     /// Its creatures, until they are brought home.
     pub pack: Pack,
-    /// Its instrument.
-    pub spigot: Spigot,
-    pub pool: Pool,
-    pub well: Well,
 }
 
 impl Place {
@@ -81,21 +59,21 @@ impl Place {
     ) -> Result<Place, String> {
         let file = |f: &str| format!("places/{name}/{f}");
         let f: File = c.file(&file("place.toml"))?;
-        if f.spigot.lit.is_empty() {
-            return Err(format!(
-                "{}: spigot.lit, it calls one overtone at least",
-                file("place.toml")
-            ));
-        }
+        let (things, creatures_file) = (file("things.toml"), file("creatures.toml"));
         Ok(Place {
             home: f.home(),
             room: f.room.clone(),
             terrain: Terrain::from_content(c, &file("terrain.toml"), f.home())?,
-            things: Things::from_content(c, &file("things.toml"), kinds, f.home())?,
-            pack: Pack::from_content(c, &file("creatures.toml"), creatures, f.home())?,
-            spigot: Spigot::new(f.spigot),
-            pool: f.pool,
-            well: f.well,
+            things: if c.has(&things) {
+                Things::from_content(c, &things, kinds, f.home())?
+            } else {
+                Things::default()
+            },
+            pack: if c.has(&creatures_file) {
+                Pack::from_content(c, &creatures_file, creatures, f.home())?
+            } else {
+                Pack::default()
+            },
             name: name.to_string(),
         })
     }
@@ -103,14 +81,9 @@ impl Place {
     /// New numbers while the game runs: every part's again, its state kept. A part whose numbers
     /// do not read keeps its old ones.
     pub fn renew(&mut self, c: &Content, kinds: &[(String, Kind)], creatures: &[combat::Kind]) {
-        if let Ok(f) = c.file::<File>(&self.file("place.toml"))
-            && !f.spigot.lit.is_empty()
-        {
+        if let Ok(f) = c.file::<File>(&self.file("place.toml")) {
             self.home = f.home();
             self.room = f.room.clone();
-            self.spigot.n = f.spigot;
-            self.pool = f.pool;
-            self.well = f.well;
         }
         self.terrain.renew(c, self.home);
         self.things.renew(c, kinds, self.home);

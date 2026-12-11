@@ -45,7 +45,7 @@ pub struct Dusk {
 impl Play {
     /// The pool, where the groove ends: x and z.
     pub fn pool(&self) -> [f32; 2] {
-        self.place.pool.at
+        self.water.pool.at
     }
 
     /// The island, out in the lake: x and z.
@@ -64,11 +64,11 @@ impl Play {
             | Act::Ending(Ending::Song)
             | Act::Ending(Ending::Night) => full,
             Act::Dawn => {
-                full * (1.0 - ease(t / self.cave.dawn.max(0.1)))
-                    + 0.25 * ease(t / self.cave.dawn.max(0.1))
+                full * (1.0 - ease(t / self.evening.dawn.max(0.1)))
+                    + 0.25 * ease(t / self.evening.dawn.max(0.1))
             }
-            Act::Down => 0.25 + 0.7 * ease(t / self.place.well.seconds.max(0.1)),
-            Act::Up => 0.95 - 0.7 * ease(t / self.place.well.seconds.max(0.1)),
+            Act::Down => 0.25 + 0.7 * ease(t / self.water.well.seconds.max(0.1)),
+            Act::Up => 0.95 - 0.7 * ease(t / self.water.well.seconds.max(0.1)),
             Act::Free(Here::Below) => 0.0,
             Act::Free(Here::Above) => match self.dusk.since {
                 Some(since) => self.evening.dusk * ease(secs(now.saturating_sub(since)) / 6.0),
@@ -183,7 +183,7 @@ mod tests {
         o.act = Act::Free(Here::Above);
         o.scene.stand = 1.0;
         o.clock = Clock::new(o.clock.bpm(), 0);
-        o.place.spigot.flowing = true;
+        o.spigot.flowing = true;
         o.voice.humming = true;
         o.drip.singing = true;
         let p = o.pool();

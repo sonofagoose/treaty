@@ -7,7 +7,7 @@ use crate::content::{Content, rows};
 use crate::home::Home;
 
 /// A place's creatures, as they are now.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Pack {
     /// The file they were read from, to be read again while the game runs; each one's name; and
     /// the names of those brought home, which a reload leaves in the band.

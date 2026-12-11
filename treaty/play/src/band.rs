@@ -92,17 +92,28 @@ impl Play {
         self.combat.band.len()
     }
 
-    /// Each member's kind and its tone of the chord under Hum, in the order they came home.
-    fn members(&self) -> impl Iterator<Item = (usize, Note)> + '_ {
+    /// Each member's kind, its tone of the chord under Hum, and its share of its part's strength,
+    /// in the order they came home. Several of one kind spread up the chord's tones; several on one
+    /// part share it, each at one over the root of how many there are (Claude's), so a part grows
+    /// in body more than in loudness as the band does.
+    fn members(&self) -> impl Iterator<Item = (usize, Note, f32)> + '_ {
         let chord = self.harmony.chord();
         let third = self.harmony.third;
+        let kinds = &self.combat.n.kinds;
         self.combat.band.iter().enumerate().map(move |(i, c)| {
-            let kind = &self.combat.n.kinds[c.kind];
+            let kind = &kinds[c.kind];
             let before = self.combat.band[..i]
                 .iter()
                 .filter(|o| o.kind == c.kind)
                 .count();
-            (c.kind, tone(chord, third, kind.sings, before))
+            let part = self
+                .combat
+                .band
+                .iter()
+                .filter(|o| kinds[o.kind].part == kind.part)
+                .count();
+            let share = 1.0 / (part.max(1) as f32).sqrt();
+            (c.kind, tone(chord, third, kind.sings, before), share)
         })
     }
 
@@ -115,23 +126,28 @@ impl Play {
         let n = self.band.change;
         let apart = (n.apart_s.max(0.0) * RATE as f32) as u64;
         let hold = self.beats(n.hold_beats);
-        for (i, (kind, note)) in self.members().enumerate() {
+        for (i, (kind, note, share)) in self.members().enumerate() {
             out.push(Sound::Band {
                 at: at + i as u64 * apart,
                 kind,
                 note,
-                velocity: n.velocity,
+                velocity: n.velocity * share,
                 hold,
             });
         }
     }
 
-    /// Drip ticks `beat` of the bar (1 to 4) at `at`: the members whose kind lands on it play.
+    /// Drip ticks `beat` of the bar (1 to 4) at `at`: the members whose kind lands on it play;
+    /// but while a wild one is on Hum the beat is the pack's, so that a sound on it is a landing
+    /// (Claude's). The band still answers a change and lands with him.
     pub(crate) fn band_on_beat(&self, at: u64, beat: u8, out: &mut Vec<Sound>) {
+        if self.combat.menaced(&self.here().pack, self.hum_at()) {
+            return;
+        }
         let n = self.band.beat;
         let hold = self.beats(n.hold_beats);
         let velocity = if beat == 1 { n.one } else { n.velocity };
-        for (kind, note) in self.members() {
+        for (kind, note, share) in self.members() {
             if self.combat.n.kinds[kind]
                 .lands_on
                 .contains(&u64::from(beat))
@@ -140,7 +156,7 @@ impl Play {
                     at,
                     kind,
                     note,
-                    velocity,
+                    velocity: velocity * share,
                     hold,
                 });
             }
@@ -186,12 +202,12 @@ impl Play {
     pub(crate) fn band_lands(&self, at: u64, full: f32, out: &mut Vec<Sound>) {
         let n = self.band.landing;
         let hold = self.beats(n.hold_beats);
-        for (kind, note) in self.members() {
+        for (kind, note, share) in self.members() {
             out.push(Sound::Band {
                 at,
                 kind,
                 note,
-                velocity: n.velocity * full.clamp(0.0, 1.0),
+                velocity: n.velocity * full.clamp(0.0, 1.0) * share,
                 hold,
             });
         }
@@ -306,6 +322,24 @@ mod tests {
             band(&out).iter().all(|&(at, _)| at > 1000),
             "after the bloom"
         );
+    }
+
+    #[test]
+    fn while_a_wild_one_is_on_hum_the_beat_is_the_packs() {
+        let mut o = in_the_garden();
+        home(&mut o, 0);
+        let lands_on = o.combat.n.kinds[0].lands_on[0] as u8;
+        let mut out = Vec::new();
+        o.band_on_beat(1000, lands_on, &mut out);
+        assert!(!band(&out).is_empty(), "nothing wild near: it plays");
+        let wild = o.garden.pack.creatures[0].at;
+        [o.hum.body.x, o.hum.body.y, o.hum.body.z] = wild;
+        let mut out = Vec::new();
+        o.band_on_beat(1000, lands_on, &mut out);
+        assert!(band(&out).is_empty(), "a wild one on Hum: the beat is its");
+        let mut out = Vec::new();
+        o.band_answers_change(1000, &mut out);
+        assert!(!band(&out).is_empty(), "a change is still answered");
     }
 
     #[test]

@@ -52,9 +52,12 @@ accord/                the engine: systems and data; it knows nothing of Treaty'
           harmony.rs (Harmony: the chord under Hum and what each chord makes of his body, heard
           from a home; Things: a place's things and the one way they answer the chord; Call; the
           arpeggio), pulse.rs (the beat, its window, the time feel), terrain/ (a place's ground:
-          platforms, gaps, channels, the basin; edges.rs the ledges), combat/ (the fight: numbers,
-          creatures and their kinds, pack.rs a place's creatures, motion, clash, round-up; the
-          band, the creatures brought home, which travel with Hum)
+          platforms, some holding only on one chord or under, some broken until their landmark
+          is won, and all of a won landmark's holding on every chord; gaps, channels, the basin;
+          edges.rs the ledges), combat/ (the fight: numbers, creatures and their kinds and how
+          each attacks, pack.rs a place's creatures, motion, clash, ring.rs the rings that run out
+          along the ground, wave.rs the strike's wave, round-up; the band, the creatures brought
+          home, which travel with Hum)
 treaty/                the game
   play/   crate treaty-play: the rules and the story. It depends on accord-world and
           sonido-theory only, so the compiler keeps drawing, sound and the platform out of it.
@@ -63,14 +66,20 @@ treaty/                the game
           Garden's water, the still pools under it), place.rs (Place: a place's room, home, ground,
           things and creatures), hum.rs (Hum: his body among the solids), view.rs (the eye on him),
           singing.rs (Singing: the call and the hum), drip.rs (Drip, the only metronome), chords.rs
-          (Chords: the day's note, the wheel, the chords played), fight.rs (Fight: Hum's side of the
-          fight, and what it sounds like), band.rs (the band: what each creature home plays, and
-          when, in Drip's time), opening.rs (Opening, Scene),
+          (Chords: the day's note, the wheel, the chords played), ways.rs (the four ways home, and
+          what each does), swell.rs (R2 held: the swell and its landing), call.rs (the call
+          sounding the land), mix.rs (the governor heard in the play), asks.rs (what Drip asks of
+          the hands, by need), way.rs (the way on, as Drip points it), reveal.rs (the reveal as the
+          Garden is first entered), fight/ (Fight: Hum's side of the fight, and what it sounds
+          like), band.rs (the band: what each creature home plays, and when, in Drip's time),
+          opening.rs (Opening, Scene),
           garden.rs (a step free in a place; the Garden's beats), evening.rs (Ending, Dusk),
           cave.rs (Under: the second evening, the well), spigot.rs (the Garden's instrument),
           moves.rs (the moves sounded), shows.rs (what the play says of itself to the drawing),
           done.rs (what Hum has done, the songbook's pages), hands.rs, sound.rs (Sound, Source),
-          bot.rs (the scripted player), landmarks.rs (the test that each landmark needs its chord)
+          bot/ (the scripted player: mod.rs by act, way.rs the beat and the way, fight.rs,
+          landmark.rs how it wins each landmark), landmarks.rs (the tests that each landmark needs
+          what it is built to need), testing.rs (what the tests start from)
   src/    crate treaty: the program. main.rs, app.rs (the Game a frame works on), run.rs (the live
           and headless loops), files.rs, input.rs, script.rs (hands as lines, scripted or taken),
           record.rs (a take of his hands on the handheld), voice.rs (the play's sounds as Sonido's

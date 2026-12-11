@@ -268,9 +268,19 @@ impl Combat {
     /// tethered.
     #[must_use]
     pub fn engaged(&self, pack: &Pack, hum: [f32; 3]) -> bool {
+        self.menaced(pack, hum)
+            || pack
+                .creatures
+                .iter()
+                .any(|c| matches!(c.state, State::Listening { .. } | State::Lassoed { .. }))
+    }
+
+    /// Whether a wild creature is on Hum: near him and wild, or winding up, coming, landing or
+    /// getting up again. A calm one, listening or tethered, is not.
+    #[must_use]
+    pub fn menaced(&self, pack: &Pack, hum: [f32; 3]) -> bool {
         pack.creatures.iter().any(|c| match c.state {
-            State::Healed { .. } => false,
-            State::Listening { .. } | State::Lassoed { .. } => true,
+            State::Healed { .. } | State::Listening { .. } | State::Lassoed { .. } => false,
             State::WindUp { .. }
             | State::Lunge { .. }
             | State::Landing { .. }

@@ -187,14 +187,16 @@ impl Combat {
             (c.wild() || matches!(c.state, State::Listening { .. }))
                 && (c.at[1] - t.hum[1]).abs() < s.height
         };
-        // he turns to the nearest within the turn's reach
-        let nearest = pack
-            .creatures
-            .iter()
-            .filter(|c| strikeable(c))
-            .map(|c| (c.at, flat(c.at, t.hum)))
-            .filter(|&(_, d)| d <= s.reach * s.turn)
-            .min_by(|a, b| a.1.total_cmp(&b.1));
+        // he turns to the nearest within the turn's reach not yet calm, else the nearest calm one
+        let turn_to = |wild: bool| {
+            pack.creatures
+                .iter()
+                .filter(|c| strikeable(c) && c.wild() == wild)
+                .map(|c| (c.at, flat(c.at, t.hum)))
+                .filter(|&(_, d)| d <= s.reach * s.turn)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+        };
+        let nearest = turn_to(true).or_else(|| turn_to(false));
         let face = nearest.map(|(at, _)| libm::atan2f(at[0] - t.hum[0], -(at[2] - t.hum[2])));
         let facing = face.unwrap_or(t.face);
         let (fx, fz) = (libm::sinf(facing), -libm::cosf(facing));

@@ -96,7 +96,7 @@ fn every_ratio_in_the_file_is_the_note_it_says() {
     assert_eq!(p.call.instrument.partials.list[4].opens, 5);
     // The chord's window and ground, the drip and drop notes.
     assert_eq!(p.chord.window, Note::of(3, 2));
-    assert_eq!(p.chord.ground, Note::of(1, 2));
+    assert_eq!(p.chord.ground, Note::of(1, 4));
     assert_eq!(p.voice.second_note, Note::FIFTH);
     assert_eq!(p.drop.note, Note::of(3, 1));
     assert_eq!(p.drop.one, Note::of(6, 1));

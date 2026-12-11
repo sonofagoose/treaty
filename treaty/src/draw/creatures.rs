@@ -1,7 +1,10 @@
 //! The creatures in light: wild chords as lines in their root's colour, jagged the farther the chord
 //! under Hum is from theirs and the less calm they are, bright enough to be seen across the place and
 //! flaring as they cry back to a call; drawn in and bright as they wind up; a clean ring when they
-//! listen; a tether to Hum when held, doubled once locked; a small light about him once home.
+//! listen; a tether to Hum when held, doubled once locked; a small light about him once home. What
+//! they come down with is drawn too: a charger's line on the ground, brightening through its
+//! wind-up and blazing as it charges, and a heavy's ring running out along the ground as a low wall
+//! of light, in its chord's colour, to be jumped.
 
 use accord_draw::{BONE, Draw, Round};
 use accord_sound::Levels;
@@ -40,6 +43,35 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             0.5 + 1.5 * t,
             0.12,
             with(chord_colour(cell), 0.9 * (1.0 - t)),
+        );
+    }
+    // a ring running out along the ground from where a heavy came down: a low wall of light
+    for r in &o.combat.rings {
+        let fade = 1.0 - 0.5 * (r.radius / r.reach.max(0.1));
+        let c = chord_colour(r.cell);
+        let at = |up: f32| [r.from[0], r.from[1] + up, r.from[2]];
+        d.ground_ring(at(0.05), r.radius, 0.16, with(c, 0.95 * fade));
+        d.ground_ring(at(0.45), r.radius, 0.06, with(c, 0.5 * fade));
+    }
+    // a charger's line, through Hum as it winds up and down which it charges
+    for c in &o.here().pack.creatures {
+        let Some((a, b)) = o.combat.line(c) else {
+            continue;
+        };
+        let (width, bright) = match c.state {
+            State::WindUp { from, land, .. } => {
+                let k = (o.clock.position(now) - from as f64) / (land - from).max(1) as f64;
+                let k = k.clamp(0.0, 1.0) as f32;
+                (0.07 + 0.08 * k, 0.35 + 0.55 * k)
+            }
+            _ => (0.2, 1.0),
+        };
+        let y = c.home[1] + 0.04;
+        d.line3(
+            [a[0], y, a[2]],
+            [b[0], y, b[2]],
+            width,
+            with(chord_colour(c.cell), bright),
         );
     }
     let hum = [

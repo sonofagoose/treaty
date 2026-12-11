@@ -90,3 +90,34 @@ fn a_reversal_at_speed_skids_then_faces_the_new_way() {
     b.walk(&m, &motion([0.0, 1.0], false), 16.0, &mut out);
     assert!(out.is_empty() && b.act == Act::Run);
 }
+
+#[test]
+fn aloft_one_burst_and_one_leap_and_landing_gives_them_back() {
+    let m = moves();
+    let d = Dodge {
+        speed: 16.0,
+        time: 0.2,
+        iframes: 0.2,
+        cooldown: 0.0,
+        on: Face::Right,
+        dash: 6.0,
+        dash_s: 0.15,
+    };
+    let mut b = Body::default();
+    // on the ground, as often as the cooldown lets
+    assert!(b.dash([0.0, -1.0], &d) && b.dash([0.0, -1.0], &d));
+    assert!(b.leap([0.0, -1.0], 2.0, 0.15) && b.leap([0.0, -1.0], 2.0, 0.15));
+    // aloft: one dash or dodge, and one leap
+    b.grounded = false;
+    assert!(b.dash([0.0, -1.0], &d), "the first burst aloft");
+    assert!(!b.dodge([1.0, 0.0], &d), "and no second, a dodge or a dash");
+    assert!(!b.dash([0.0, -1.0], &d));
+    assert!(b.leap([0.0, -1.0], 2.0, 0.15), "the first leap aloft");
+    assert!(!b.leap([0.0, -1.0], 2.0, 0.15), "and no second");
+    // landed, both come back
+    b.grounded = true;
+    let mut out = Vec::new();
+    b.walk(&m, &motion([0.0; 2], false), 16.0, &mut out);
+    b.grounded = false;
+    assert!(b.dodge([1.0, 0.0], &d) && b.leap([0.0, -1.0], 2.0, 0.15));
+}

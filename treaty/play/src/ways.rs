@@ -83,7 +83,7 @@ impl Play {
                     (w.throw * wound * if on_tick { w.on_tick } else { 1.0 } * chain).max(w.least);
                 let b = &self.hum.body;
                 let way = [libm::sinf(b.face), -libm::cosf(b.face)];
-                self.hum.body.throw(way, far, w.throw_s);
+                self.hum.body.leap(way, far, w.throw_s);
                 self.harmony.sprung = Some(wound);
                 self.chords.chain = 0;
             }

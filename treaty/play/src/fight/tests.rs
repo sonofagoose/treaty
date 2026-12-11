@@ -75,7 +75,7 @@ fn the_round_up_brings_it_home_and_the_channel_runs() {
         "home, in the band"
     );
     assert!(
-        o.garden.pack.creatures.is_empty(),
+        o.garden.pack.creatures.iter().all(|c| c.group != 0),
         "and gone from the place"
     );
     assert!(
@@ -117,4 +117,27 @@ fn a_with_nothing_near_dashes_six_metres_and_with_a_danger_near_dodges() {
     let (dodge, dodges) = gone(on_the_terrace());
     assert!((2.5..4.5).contains(&dodge), "dodged {dodge} m");
     assert_eq!(dodges, 1);
+}
+
+#[test]
+fn a_bloom_rings_its_own_root_then_homes_over_it_and_over_f_that_is_the_fifth() {
+    use sonido_theory::{Key, Note};
+    let home = Key::C.chord_on(Cell::major(0)).root;
+    for at in 0..12u8 {
+        for cell in [Cell::major(at), Cell::minor(at)] {
+            let first = Key::C.chord_on(cell).root.up(Note::OCTAVE);
+            let over = super::up_to(home, first);
+            assert!(first.up(over).same_cell(home), "{cell:?}: home's root");
+            assert!(
+                over.cents() > 1.0 && over.cents() <= 1200.0 + 1e-6,
+                "{cell:?}: above"
+            );
+        }
+    }
+    let f = Key::C.chord_on(Cell::major(11)).root.up(Note::OCTAVE);
+    assert_eq!(
+        super::up_to(home, f),
+        Note::FIFTH,
+        "the terrace's F, then C, as he played it"
+    );
 }

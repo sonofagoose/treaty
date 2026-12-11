@@ -49,6 +49,14 @@ pub struct Struck {
 /// The first held-tone slot a creature's swell sounds in: the cave's ground has 1 and 2.
 const SWELL_SLOT: u8 = 4;
 
+/// How far over `from` the next `to` above it is: more than a unison, an octave at most.
+pub(crate) fn up_to(to: Note, from: Note) -> Note {
+    to.checked_down(from)
+        .and_then(Note::checked_in_octave)
+        .filter(|i| i.cents() > 1.0)
+        .unwrap_or(Note::OCTAVE)
+}
+
 impl Play {
     /// A step of the fight in the Garden.
     pub(crate) fn fight_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
@@ -103,10 +111,16 @@ impl Play {
             &mut self.garden.pack
         };
         self.combat.step(&turn, pack, &mut said);
+        let blooming = said
+            .iter()
+            .filter(|o| matches!(o, Out::Healed { .. }))
+            .count();
         for o in said {
-            self.fought(o, out);
+            self.fought(o, blooming, out);
         }
-        // those brought home leave the place for the band, and each new voice is heard
+        // those brought home leave the place for the band, and each new voice is heard: several
+        // come home together, each strums a beat after the last, a band coming in one by one
+        // (Claude's), not all at once
         let pack = if self.in_cave() {
             &mut self.below.pack
         } else {
@@ -115,13 +129,14 @@ impl Play {
         let before = self.combat.band.len();
         self.combat.gather(pack);
         for m in before..self.combat.band.len() {
-            self.band_welcomes(m, now, out);
+            let after = (m - before) as u64 * self.clock.beat();
+            self.band_welcomes(m, now + after, out);
         }
         self.time_feel(now, out);
     }
 
-    /// What one outcome of the fight sounds like, and does.
-    fn fought(&mut self, o: Out, out: &mut Vec<Sound>) {
+    /// What one outcome of the fight sounds like, and does; `blooming` come home in this step.
+    fn fought(&mut self, o: Out, blooming: usize, out: &mut Vec<Sound>) {
         let strike = |at, family, note, gain, dull, source: Source| {
             Sound::Strike(Strike {
                 at,
@@ -256,10 +271,7 @@ impl Play {
                 if let Some(Sound::Strike(s)) = out.last_mut() {
                     s.ring = n.pocket_ring;
                 }
-                self.tell(format!(
-                    "the fight: a dodge on the beat opens the pocket, at {:.1} s",
-                    secs(at)
-                ));
+                self.tell(format!("the fight: the pocket opens, at {:.1} s", secs(at)));
             }
             Out::Struck {
                 at,
@@ -351,19 +363,20 @@ impl Play {
             }
             Out::Healed { at, note, full, .. } => {
                 self.done.healed += 1;
-                let gain = if full { 0.08 } else { 0.06 };
-                out.push(strike(
-                    at,
-                    Family::Bell,
-                    note.up(Note::OCTAVE),
-                    gain,
-                    0.0,
-                    Source::Band,
-                ));
+                // its own root, then home's over it: the terrace's F then C, as he played it, and
+                // for any creature its own note come home (Claude's: the fifth over its root,
+                // which F's is, rubbed against home over G or E). Several blooming together share
+                // the strength, so a bigger win is fuller, not louder.
+                let share = 1.0 / (blooming.max(1) as f32).sqrt();
+                let gain = if full { 0.08 } else { 0.06 } * share;
+                let first = note.up(Note::OCTAVE);
+                let home = self.harmony.home;
+                let over = up_to(home.chord_on(home.cell()).root, first);
+                out.push(strike(at, Family::Bell, first, gain, 0.0, Source::Band));
                 out.push(strike(
                     at + RATE as u64 / 20,
                     Family::Bell,
-                    note.up(Note::FIFTH).up(Note::OCTAVE),
+                    first.up(over),
                     gain * 0.8,
                     0.0,
                     Source::Band,

@@ -9,7 +9,7 @@ use super::book::{Sheet, alpha, aster, basin, drip, held, hum, ripple, spigot, t
 
 pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
-        Page::Strike | Page::Dodge | Page::Tether | Page::Swell => {
+        Page::Jump | Page::Strike | Page::Dodge | Page::Tether | Page::Swell => {
             super::deeds::page(d, s, p, t, beat_s, drawn);
         }
         Page::Walk => {
@@ -216,20 +216,6 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             }
             let lit: &[Control] = if come { &[] } else { &[Control::LeftStick] };
             s.hands(d, lit, 1.0, drawn);
-        }
-        Page::Jump => {
-            // the bottom face: up, and down again
-            let u = through(4.0, beat_s, t);
-            let up = 110.0 * (std::f32::consts::PI * (u * 1.6).min(1.0)).sin();
-            s.line(
-                d,
-                [60.0, 312.0],
-                [320.0, 312.0],
-                1.4,
-                alpha(BONE, 0.3 * drawn),
-            );
-            hum(d, s, [80.0 + u * 220.0, 300.0 - up], 10.0, 0.5, drawn);
-            s.hands(d, &[Control::Bottom], held(4.0, 0.0, 0.3, beat_s, t), drawn);
         }
         Page::Run => {
             // the right face held while the left stick walks: faster; then, standing, the right face

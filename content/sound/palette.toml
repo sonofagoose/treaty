@@ -147,7 +147,11 @@ oo = [
 voicing = 0                   # 0: close, its tones in the window over a ground; 1: the root's own
                               # overtones (the ground, 3 times it and 5 times it), Claude's, to hear
 window = [3, 2]               # its tones moved by octaves into [window, 2 window) of the day's note
-ground = [1, 2]               # its root again, as the ground, in [ground, 2 ground)
+ground = [1, 4]               # its root again, as the ground, in [ground, 2 ground): C2 to C3, where
+                              # clip 26 (his yes, archive/design/listen) kept the root, under 180 Hz;
+                              # an octave higher it stood a minor third under the hum on Am, and the
+                              # held hum's fight there was rough for 1.7 s (the ears, 2026-12-10).
+                              # Claude's
 gain = 0.075                  # each tone, times its role:
 root = 1.0
 fifth = 0.88

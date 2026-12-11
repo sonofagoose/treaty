@@ -23,6 +23,7 @@ pub(super) fn view() -> View {
         reveal_dial: 0.5,
         reveal_gaze: 0.3,
         reveal_turn: 2.2,
+        reveal_pass: 1.5,
         reveal_hold: 1.2,
         reveal_in: 1.4,
         follow_rate: 0.0,

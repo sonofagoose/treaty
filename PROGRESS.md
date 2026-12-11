@@ -117,8 +117,28 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     (`results/step6-black-2026-12-10.txt`). The band at its fullest (four parts of four notes) took
     574 µs alone in the middle buffer, so about 1.4 ms with the rest is an estimate for step 7 to
     measure.
-- **Next:** step 7, the whole first Garden: the Broken Chasm, the Sunken Hollow, the charger and
-  the heavy, as content.
+- **Step 7, the whole first Garden, is built**, not yet played by him:
+  - three landmarks laid out as the wheel is drawn: the terrace (F, up to the left); the Broken
+    Chasm (G, to the right), its far side holding only on home 26 m out, beyond any leap on home,
+    reached from a runway that holds on G by the full close in the air, or floated on F and the
+    amen; the Sunken Hollow (ahead and down), an island and its bridge holding only under, with a
+    nipper in Dm, a charger in Am and a heavy in Em brought home the long way;
+  - the charger's line on the ground through Hum, charged down on the three; the heavy's ring
+    running out as a low wall from the one, to be jumped (asked for as B on Drip's tick, and the
+    songbook's jump page shows it);
+  - in the air one leap and one burst, given back on landing; a platform holds the moment its chord
+    comes; a won landmark's ground holds on every chord, and the chasm's span mends;
+  - the reveal passes each landmark, the farthest round first, each spring answering; walking
+    brings the view in behind Hum, the right stick takes it;
+  - the band keeps off the beat while a wild one is on Hum; several home at once come in a beat
+    apart and share their part's loudness; a bloom rings its own root, then home's over it; the
+    held chord's ground is its root between C2 and C3.
+  - Measured here, headless (the bot wins all three and plays both evenings): 12.0% rough, the
+    longest rough stretch 2.30 s (the hollow's round-up going home the long way, a chord a beat),
+    peak 0.613. The roughness is in the fights, the round-up, and after the win in the band's
+    patches' own partials: for his ears.
+- **Next:** step 8: the count-in, the save, the whole run measured at its worst, JJ's three
+  minutes.
 
 ## Log
 

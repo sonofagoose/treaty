@@ -61,3 +61,85 @@ group = 0
 spring = [-27.0, -25.0]         # rises once it is won, a line of its chord's colour standing over it
 chord = [-1, 0]                 # its own chord, written from the Garden's key: F, the lift's and its
 group = 0                       # creature's
+
+# Landmark 2, the Broken Chasm (Claude's, step 7 of the road): to the right, sharpward, the lean's.
+# Its far side is an island that holds only on home, 26 m out over a gap on every side: beyond any
+# leap on home (the farthest, a triple from a sprint with one dash in the air, carries 23 m and a
+# catch reaches 1.5 more). From the near rim a runway reaches out over the gap that holds only on
+# G, and stops 6 m short, where a span lies broken. On G the runway holds and the far side is a
+# ghost; on home, the other way round. So: run the runway on G, jump, and step home in the air,
+# the full close, which throws him on and makes the far side whole as he comes down; or float on F
+# from the rim and come home before landing, the amen. Won, all of it holds on every chord and the
+# span mends: the way back. The reach test holds this (treaty-play, `the_chasm_needs`).
+[void.chasm]
+at = [56.0, -20.0]
+half = [35.0, 35.0]
+floor = -10.0
+
+[platform.chasm-runway]         # holds only on G
+at = [30.5, -20.0]
+half = [10.5, 1.5]
+top = 0.0
+thickness = 1.0
+solid_on = [1, 0]
+group = 1
+
+[platform.chasm-span]           # broken until the chasm is won
+at = [44.25, -20.0]
+half = [3.25, 1.5]
+top = 0.0
+thickness = 1.0
+broken = true
+group = 1
+
+[platform.chasm-island]         # the far side: holds only on home
+at = [56.0, -20.0]
+radius = 9.0
+top = 0.0
+thickness = 10.0
+solid_on = [0, 0]
+group = 1
+
+[channel.chasm]                 # from the chasm's rim down to the basin
+from = [20.0, -18.0]
+to = [5.6, -11.5]
+group = 1
+
+[landmark.chasm]                # Landmark 2, the Broken Chasm: G, the lean's
+spring = [56.0, -20.0]
+chord = [1, 0]
+group = 1
+
+# Landmark 3, the Sunken Hollow (Claude's, step 7): ahead, down the page's top, under. An island
+# out over a gap and one bridge to it, both holding only under, on a minor chord: go under and walk
+# there. Won, they hold on every chord. The reach test holds this (`the_hollow_needs`).
+[void.hollow]
+at = [-12.0, -59.0]
+half = [20.0, 20.0]
+floor = -10.0
+
+[platform.hollow-island]        # holds only under
+at = [-12.0, -59.0]
+radius = 9.0
+top = 0.0
+thickness = 10.0
+under = true
+group = 2
+
+[platform.hollow-bridge]        # holds only under
+at = [-12.0, -44.25]
+half = [1.5, 6.25]
+top = 0.0
+thickness = 0.4
+under = true
+group = 2
+
+[channel.hollow]                # from the hollow's rim down to the basin
+from = [-11.0, -38.0]
+to = [-2.1, -14.6]
+group = 2
+
+[landmark.hollow]               # Landmark 3, the Sunken Hollow: Am, under
+spring = [-12.0, -59.0]
+chord = [0, 1]
+group = 2

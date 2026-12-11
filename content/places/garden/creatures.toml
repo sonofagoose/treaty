@@ -7,3 +7,33 @@ kind = "nipper"
 chord = [-1, 0]
 group = 0
 home = [-27.0, 12.0, -25.0]
+
+[creature.chasm-nipper]   # Landmark 2, the Broken Chasm: a nipper and a charger, both in G, kept on
+kind = "nipper"           # its island by their leashes
+chord = [1, 0]
+group = 1
+home = [54.0, 0.0, -17.0]
+
+[creature.chasm-charger]
+kind = "charger"
+chord = [1, 0]
+group = 1
+home = [56.5, 0.0, -20.5]
+
+[creature.hollow-nipper]  # Landmark 3, the Sunken Hollow: a nipper in Dm, a charger in Am, a heavy
+kind = "nipper"           # in Em; rounded in by the long way, Em to Am to Dm, then up to F and home
+chord = [-1, 1]
+group = 2
+home = [-9.0, 0.0, -57.0]
+
+[creature.hollow-charger]
+kind = "charger"
+chord = [0, 1]
+group = 2
+home = [-12.0, 0.0, -60.0]
+
+[creature.hollow-heavy]
+kind = "heavy"
+chord = [1, 1]
+group = 2
+home = [-16.0, 0.0, -62.0]

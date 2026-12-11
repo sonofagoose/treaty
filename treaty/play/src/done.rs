@@ -129,6 +129,7 @@ pub fn page_of(n: Need) -> Page {
         Need::Hum => Page::Hum,
         Need::Lift => Page::Chords,
         Need::Winding => Page::Dodge,
+        Need::RingComing => Page::Jump,
         Need::InReach => Page::Strike,
         Need::Listening | Need::Tethered => Page::Tether,
         Need::Swelling => Page::Swell,

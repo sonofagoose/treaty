@@ -367,7 +367,7 @@ mod tests {
             assert_eq!(ticks(cell, 2.0), 0, "{cell:?} by the spigot: asleep");
         }
         assert_eq!(
-            ticks(sonido_theory::Cell::major(1), 40.0),
+            ticks(sonido_theory::Cell::major(1), -40.0),
             0,
             "away: asleep"
         );

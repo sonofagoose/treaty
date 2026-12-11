@@ -22,6 +22,7 @@ fn lift_and_bridge() -> Terrain {
                 lift: Some((Cell::major(11), 3.0)),
                 under: false,
                 solid_on: None,
+                broken: false,
                 group: Some(0),
                 top: 1.0,
                 was_top: 1.0,
@@ -40,6 +41,7 @@ fn lift_and_bridge() -> Terrain {
                 lift: None,
                 under: true,
                 solid_on: None,
+                broken: false,
                 group: Some(1),
                 top: 0.0,
                 was_top: 0.0,
@@ -98,10 +100,16 @@ fn under_makes_the_bridge_solid_and_over_lets_it_go() {
     // a ghost holds nothing: over the gap, the floor
     let s = t.support(10.0, 0.0, 0.0, HUM.reach);
     assert_eq!((s.y, s.void), (-12.0, Some(0)));
+    // it holds the step the chord comes, its look easing after
+    t.step(Cell::minor(0), 1.0 / 60.0);
+    assert_eq!(t.support(10.0, 0.0, 0.0, HUM.reach).y, 0.0, "at once");
     for _ in 0..60 {
         t.step(Cell::minor(0), 1.0 / 60.0);
     }
     assert_eq!(t.support(10.0, 0.0, 0.0, HUM.reach).y, 0.0, "solid under");
+    // going, it holds a moment as it fades
+    t.step(Cell::major(0), 1.0 / 60.0);
+    assert_eq!(t.support(10.0, 0.0, 0.0, HUM.reach).y, 0.0, "a moment");
     for _ in 0..60 {
         t.step(Cell::major(0), 1.0 / 60.0);
     }
@@ -144,6 +152,41 @@ fn a_ledge_holds_on_its_chord_alone_and_on_every_chord_once_its_landmark_is_won(
     settle(&mut t, Cell::major(0));
     assert!(t.holds_on(1, Cell::major(0)));
     assert_eq!(t.support(10.0, 0.0, 0.0, HUM.reach).y, 0.0);
+}
+
+#[test]
+fn a_broken_span_holds_on_no_chord_and_a_bridge_under_alone_until_their_landmark_is_won() {
+    let mut t = lift_and_bridge();
+    t.channels.push(water::Channel {
+        from: [0.0, 0.0],
+        to: [1.0, 1.0],
+        group: 1,
+        flowing_since: None,
+    });
+    let mut span = t.platforms[1];
+    span.under = false;
+    span.broken = true;
+    t.platforms.push(span);
+    let chords = [
+        Cell::major(0),
+        Cell::minor(0),
+        Cell::major(1),
+        Cell::minor(5),
+    ];
+    for cell in chords {
+        let under = cell.ring == sonido_theory::Ring::Minor;
+        assert_eq!(t.holds_on(1, cell), under, "the bridge, {}", cell.name());
+        assert!(!t.holds_on(2, cell), "the span, {}", cell.name());
+    }
+    // won: the ground made whole
+    t.channels[0].flowing_since = Some(1);
+    for cell in chords {
+        assert!(
+            t.holds_on(1, cell) && t.holds_on(2, cell),
+            "won, {}",
+            cell.name()
+        );
+    }
 }
 
 #[test]

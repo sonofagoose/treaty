@@ -1,11 +1,11 @@
 //! The ground's height: platforms to stand on, whose sides stop a body; gaps a body falls into and
 //! floats back out of; and channels water runs down. Some platforms answer the chord under Hum: a
-//! lift rises while its chord is under him, a bridge is solid only under, on a minor chord, and a
-//! ledge is solid only on its own chord, each a ghost of light otherwise; once its landmark is won,
-//! a ledge holds on every chord. A landmark is a group of platforms, its channel and its creatures,
-//! with a spring on its top where its water rises once it is won, and a chord of its own. A place's
-//! terrain is a file of its content, each platform, gap, channel and landmark a table with a name, so
-//! that a value set by hand stays with its row when rows are added.
+//! lift rises while its chord is under him, a bridge is solid only under, on a minor chord, a ledge
+//! is solid only on its own chord, and a broken span on none, each a ghost of light otherwise; once
+//! its landmark is won, each holds on every chord. A landmark is a group of platforms, its channel
+//! and its creatures, with a spring on its top where its water rises once it is won, and a chord of
+//! its own. A place's terrain is a file of its content, each platform, gap, channel and landmark a
+//! table with a name, so that a value set by hand stays with its row when rows are added.
 
 use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
@@ -78,8 +78,10 @@ pub struct Platform {
     pub lift: Option<(Cell, f32)>,
     /// Solid only under (on a minor chord): a bridge.
     pub under: bool,
-    /// Solid only on this chord, until its landmark is won: a ledge.
+    /// Solid only on this chord: a ledge.
     pub solid_on: Option<Cell>,
+    /// Holding nothing at all: a broken span, which mends when its landmark is won.
+    pub broken: bool,
     /// The landmark it belongs to, if one.
     pub group: Option<u8>,
     /// Its top's height now, and a step ago.
@@ -94,6 +96,13 @@ impl Platform {
     #[must_use]
     pub fn holds_now(&self) -> bool {
         self.solid >= 0.5
+    }
+
+    /// Whether whether it holds is the chord's to say, or its landmark's: a bridge, a ledge, a
+    /// broken span. Such a platform is a ghost when it holds nothing.
+    #[must_use]
+    pub fn chorded(&self) -> bool {
+        self.under || self.solid_on.is_some() || self.broken
     }
 }
 
@@ -143,6 +152,8 @@ struct PlatformFile {
     under: bool,
     /// The chord it is solid on, written from the place's key (`Home::written`).
     solid_on: Option<[i8; 2]>,
+    #[serde(default)]
+    broken: bool,
     group: Option<u8>,
 }
 
@@ -241,15 +252,21 @@ impl Terrain {
                 lift,
                 under: p.under,
                 solid_on,
+                broken: p.broken,
                 group: p.group,
                 top: p.top,
                 was_top: p.top,
-                solid: if p.under || solid_on.is_some() {
+                solid: if p.under || solid_on.is_some() || p.broken {
                     f.ghost
                 } else {
                     1.0
                 },
             });
+            if p.broken && p.group.is_none() {
+                return Err(format!(
+                    "{file}: platform {name} is broken and of no landmark, so it would never mend"
+                ));
+            }
         }
         // a spring stands on the highest top of its own landmark under it
         let landmarks = landmarks
@@ -316,15 +333,15 @@ impl Terrain {
     }
 
     /// Whether platform `p` holds on the chord `cell`: a bridge only under, a ledge only on its
-    /// own chord until its landmark is won, anything else always.
+    /// own chord, a broken span never; and once its landmark is won, each of them on every chord,
+    /// its ground made whole. Anything else always.
     #[must_use]
     pub fn holds_on(&self, p: usize, cell: Cell) -> bool {
         let p = &self.platforms[p];
-        let ledge = match p.solid_on {
-            Some(c) => c == cell || p.group.is_some_and(|g| self.won(g)),
-            None => true,
-        };
-        ledge && (!p.under || cell.ring == Ring::Minor)
+        if p.group.is_some_and(|g| self.won(g)) {
+            return true;
+        }
+        !p.broken && p.solid_on.is_none_or(|c| c == cell) && (!p.under || cell.ring == Ring::Minor)
     }
 
     /// One step of `dt` seconds under the chord `cell`: lifts ease toward their height, bridges
@@ -345,9 +362,14 @@ impl Terrain {
             if (want - p.top).abs() < 1e-4 {
                 p.top = want;
             }
-            if p.under || p.solid_on.is_some() {
+            if p.chorded() {
                 let want = if holds { 1.0 } else { self.ghost };
                 p.solid += (want - p.solid) * under_k;
+                // the chord under him says it holds, so it holds now, and only its look eases
+                // the rest of the way; going, it holds a moment as it fades
+                if holds {
+                    p.solid = p.solid.max(0.5);
+                }
             }
         }
     }

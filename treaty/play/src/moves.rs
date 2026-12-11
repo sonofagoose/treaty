@@ -95,8 +95,9 @@ mod tests {
     fn running_makes_no_sound_of_its_own_and_a_jump_one_note_of_the_chord() {
         let mut o = in_the_garden();
         let mut out = Vec::new();
+        // back and to the left, where there is no gap to fall into
         let run = Hands {
-            stick: [0.6, -0.8],
+            stick: [-0.6, 0.8],
             ..Hands::default()
         };
         // ten seconds of running: no footsteps, nothing on a grid; Drip is the only metronome

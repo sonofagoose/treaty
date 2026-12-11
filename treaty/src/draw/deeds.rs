@@ -1,5 +1,5 @@
-//! The songbook's pages for the fight and the swell: the strike, the dodge and the pocket, the
-//! tether and the way home, the swell and its landing. Drawn without words, as every page is: the
+//! The songbook's pages for the fight: the jump over a ring, the strike, the dodge and the pocket,
+//! the tether and the way home. The swell's is in `swell.rs`. Drawn without words, as every page is: the
 //! moment drawn small, Drip's beats across its foot, and the handheld with the control lit in the
 //! rhythm the thing wants.
 
@@ -9,12 +9,14 @@ use accord_draw::hud::Control;
 use accord_draw::{BONE, Draw, TEAL, colour_of};
 use treaty_play::done::Page;
 
-use super::book::{Creature, Sheet, alpha, arc, aster, creature, drip, hum, ripple, ticks};
+use super::book::{Creature, Sheet, alpha, arc, creature, drip, hum, ripple, ticks};
 
 /// The pocket's warm, as the world draws it.
 const WARM: [f32; 4] = [1.0, 0.72, 0.42, 1.0];
 /// The lift's root, F: the terrace's nipper.
 const LIFT: i32 = -1;
+/// E, the root of the hollow's heavy (Em).
+const HEAVY: i32 = 4;
 
 /// A press on beat `on` of a phrase now at beat `at`: bright on the beat, fading within it.
 fn pressed(at: f32, on: f32) -> f32 {
@@ -40,10 +42,11 @@ fn toward(a: [f32; 2], b: [f32; 2]) -> f32 {
 
 pub(super) fn page(d: &mut Draw, s: &Sheet, p: Page, t: f32, beat_s: f32, drawn: f32) {
     match p {
+        Page::Jump => jump(d, s, t, beat_s, drawn),
         Page::Strike => strike(d, s, t, beat_s, drawn),
         Page::Dodge => dodge(d, s, t, beat_s, drawn),
         Page::Tether => tether(d, s, t, beat_s, drawn),
-        Page::Swell => swell(d, s, t, beat_s, drawn),
+        Page::Swell => super::swell::page(d, s, t, beat_s, drawn),
         _ => {}
     }
 }
@@ -170,6 +173,123 @@ fn pocket(d: &mut Draw, s: &Sheet, depth: f32, drawn: f32) {
             alpha(WARM, 0.45 * depth * drawn),
         );
     }
+}
+
+/// A ring on the ground about `foot`, seen from the side and a little above: a flat ellipse, drawn
+/// only inside the page's edge.
+fn ground_ring(d: &mut Draw, s: &Sheet, foot: [f32; 2], r: f32, wide: f32, c: [f32; 4]) {
+    let n = 40;
+    let p = |k: usize| {
+        let a = k as f32 / n as f32 * TAU;
+        [foot[0] + r * a.cos(), foot[1] + 0.22 * r * a.sin()]
+    };
+    for k in 0..n {
+        let (a, b) = (p(k), p(k + 1));
+        if (30.0..=340.0).contains(&a[0]) && (30.0..=340.0).contains(&b[0]) {
+            s.line(d, a, b, wide, c);
+        }
+    }
+}
+
+/// The bottom face over a ring, seen from the side: a heavy gathers for a whole bar, drawing in and
+/// brightening, Drip on Hum's head turned to it in its colour; it comes down on the one and a ring
+/// runs out from it along the ground; B on that tick and Hum is in the air as it passes under him,
+/// so the pocket opens, warm in the corners, and his strikes on the beats after ring bright.
+fn jump(d: &mut Draw, s: &Sheet, t: f32, beat_s: f32, drawn: f32) {
+    let at = (t % (8.0 * beat_s)) / beat_s;
+    let ground = 312.0;
+    let heavy = [270.0, 290.0];
+    let land = 4.0;
+    // the ring reaches Hum's feet six tenths of a beat after it comes down
+    let (stand, speed) = (120.0, 250.0);
+    let passes = land + (heavy[0] - stand) / speed;
+    s.line(
+        d,
+        [50.0, ground],
+        [330.0, ground],
+        1.4,
+        alpha(BONE, 0.3 * drawn),
+    );
+    // in the air for about the 0.68 s of a standing jump, 1.1 beats at 96
+    let aloft = ((at - land) / 1.1).clamp(0.0, 1.0);
+    let up = 70.0 * (PI * aloft).sin();
+    let me = [stand, ground - 12.0 - up];
+    let open = at >= passes;
+    let depth = if open {
+        ((at - passes) / 0.2).min(1.0) * ((8.0 - at) / 0.3).min(1.0)
+    } else {
+        0.0
+    };
+    if open {
+        pocket(d, s, depth, drawn);
+    }
+    if at >= land {
+        let r = (at - land) * speed;
+        let fade = (1.0 - r / 220.0).max(0.0);
+        let c = colour_of(HEAVY);
+        ground_ring(
+            d,
+            s,
+            [heavy[0], ground],
+            r,
+            2.4,
+            alpha(c, 0.95 * fade * drawn),
+        );
+        ground_ring(
+            d,
+            s,
+            [heavy[0], ground - 7.0],
+            r,
+            1.2,
+            alpha(c, 0.5 * fade * drawn),
+        );
+    }
+    let mut hit = 0.0_f32;
+    for b in [6.0, 7.0] {
+        hit = hit.max(pressed(at, b));
+        sweep(d, s, me, heavy, at - b, beat_s, alpha(TEAL, drawn));
+    }
+    let gather = (at / land).min(1.0);
+    let (r, light) = if at < land {
+        (24.0 - 6.0 * gather, 0.5 + 0.5 * gather)
+    } else {
+        (20.0, 0.9 + 0.3 * pressed(at, land))
+    };
+    creature(
+        d,
+        s,
+        Creature {
+            at: heavy,
+            r,
+            fifths: HEAVY,
+            jag: 1.0 - 0.3 * (at - land).max(0.0) / 4.0,
+            light: (light + 0.4 * hit).min(1.0),
+        },
+        t,
+        drawn,
+    );
+    hum(d, s, me, 10.0, 0.5 + 0.5 * hit, drawn);
+    let head = [me[0], me[1] - 32.0];
+    drip(d, s, head, 0.5, drawn);
+    if at < land {
+        let a = toward(head, heavy);
+        s.line(
+            d,
+            head,
+            [head[0] + 16.0 * a.cos(), head[1] + 16.0 * a.sin()],
+            2.0,
+            alpha(colour_of(HEAVY), (0.5 + 0.5 * gather) * drawn),
+        );
+    }
+    ticks(d, s, 8.0, beat_s, t, drawn);
+    let (ctl, glow): (&[Control], f32) = if (3.0..6.0).contains(&at) {
+        (&[Control::Bottom], pressed(at, land))
+    } else if at >= 6.0 {
+        (&[Control::Left], hit)
+    } else {
+        (&[], 0.0)
+    };
+    s.hands(d, ctl, glow, drawn);
 }
 
 /// A creature winds up on Hum for a beat, drawing in and brightening, and Drip on his head turns
@@ -344,61 +464,4 @@ fn tether(d: &mut Draw, s: &Sheet, t: f32, beat_s: f32, drawn: f32) {
         ctl.push(Control::L2);
     }
     s.hands(d, &ctl, 1.0, drawn);
-}
-
-/// R2 held from the one, Drip awake and ticking and Hum growing through the bar, a ring round him
-/// for each beat held; let go on the next one and the chord rings out from him across the ground,
-/// each thing in the chord answering as it reaches it, and one not in the chord keeping still.
-fn swell(d: &mut Draw, s: &Sheet, t: f32, beat_s: f32, drawn: f32) {
-    let at = (t % (8.0 * beat_s)) / beat_s;
-    let me = [110.0, 290.0];
-    let holding = at < 4.0;
-    let tick = (-(at % 1.0) * 5.0).exp();
-    // the asters: two in the chord (C and G, the open fifth) and one not (D)
-    let asters = [
-        ([205.0, 262.0], 0),
-        ([275.0, 318.0], 1),
-        ([335.0, 250.0], 2),
-    ];
-    let ring = if holding {
-        0.0
-    } else {
-        14.0 + (at - 4.0) * 150.0
-    };
-    for (foot, f) in asters {
-        let past = ring - far(me, foot);
-        let answer = if f < 2 && !holding && past > 0.0 {
-            (1.0 - past / 60.0).max(0.0)
-        } else {
-            0.0
-        };
-        aster(d, s, foot, 56.0, f, 0.3 + 0.7 * answer, drawn);
-    }
-    if !holding && ring < 300.0 {
-        let fade = 1.0 - (ring / 300.0);
-        ripple(d, s, me, ring, 2.4, alpha(colour_of(0), 0.9 * fade * drawn));
-    }
-    // a ring round Hum for each beat of the bar held
-    if holding {
-        for k in 0..=(at.floor() as usize).min(3) {
-            s.ring(
-                d,
-                me,
-                18.0 + 5.0 * k as f32,
-                1.2,
-                alpha(colour_of(0), 0.5 * drawn),
-            );
-        }
-    }
-    let size = if holding {
-        12.0 + at * 0.5
-    } else {
-        10.0 + 4.0 * (-(at - 4.0) * 3.0).exp()
-    };
-    hum(d, s, me, size, if holding { 1.0 } else { 0.6 }, drawn);
-    let awake = if holding { 0.4 + 0.6 * tick } else { 0.3 };
-    drip(d, s, [me[0], me[1] - 1.9 * size - 12.0], awake, drawn);
-    ticks(d, s, 8.0, beat_s, t, drawn);
-    let ctl: &[Control] = if holding { &[Control::R2] } else { &[] };
-    s.hands(d, ctl, 1.0, drawn);
 }

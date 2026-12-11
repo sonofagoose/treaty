@@ -1,6 +1,6 @@
 //! How each kind attacks: a line strikes along its whole way and a step aside clears it; a ring
-//! strikes Hum standing and is cleared in the air, opening the pocket; and the conductor keeps
-//! every two kinds off one beat.
+//! strikes Hum standing and is cleared in the air, opening the pocket; the conductor keeps every
+//! two kinds off one beat; and among several, the strike turns to a wild one before a calm one.
 
 use super::tests::{Fighting, combat, turn};
 use super::*;
@@ -127,4 +127,40 @@ fn never_two_landings_on_one_beat_for_every_two_kinds_in_the_file() {
             assert_eq!(beats.len(), n, "kinds {a} and {b} landed together");
         }
     }
+}
+
+#[test]
+fn a_strike_turns_to_the_nearest_wild_one_before_a_nearer_calm_one() {
+    use core::f32::consts::{FRAC_PI_2, PI};
+    let mut f = combat();
+    for k in &mut f.c.n.kinds {
+        k.walk_speed = 0.0;
+    }
+    let hum = f.p.creatures[0].at;
+    let mut calm = f.p.creatures[0];
+    calm.state = State::Listening { bars_left: 99 };
+    calm.at = [hum[0], hum[1], hum[2] - 3.0];
+    let mut wild = f.p.creatures[0];
+    wild.state = State::Wild;
+    wild.at = [hum[0] + 8.0, hum[1], hum[2]];
+    f.p.creatures = vec![calm, wild];
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    let mut t = turn(&clock, 15_000, &f);
+    t.hum = hum;
+    t.face = PI;
+    t.strike = true;
+    f.step(&t, &mut out);
+    let (id, face) = out
+        .iter()
+        .find_map(|o| match o {
+            Out::Struck { id, face, .. } => Some((*id, *face)),
+            _ => None,
+        })
+        .expect("a strike");
+    assert_eq!(id, Some(1), "the wild one is struck");
+    assert!(
+        face.is_some_and(|f| (f - FRAC_PI_2).abs() < 1e-3),
+        "{face:?}"
+    );
 }

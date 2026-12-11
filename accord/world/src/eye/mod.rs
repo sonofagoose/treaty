@@ -57,13 +57,15 @@ pub struct View {
     /// 2026-11-25: the page at the top of the right stick's dial).
     pub page_from: f32,
     /// The reveal (the play's): as the page stands the eye looks `reveal_look` up at the asters'
-    /// heads; then in the Garden it turns to the nearest landmark in `reveal_turn` seconds, up the
+    /// heads; then in the Garden it turns to the first landmark in `reveal_turn` seconds, up the
     /// dial to `reveal_dial` and looking `reveal_gaze` higher, so that it stands whole in the frame
-    /// with Hum before it; holds `reveal_hold`; and comes in behind him in `reveal_in`.
+    /// with Hum before it; passes each of the others in `reveal_pass`; holds `reveal_hold` on the
+    /// last, the nearest; and comes in behind him in `reveal_in`.
     pub reveal_look: f32,
     pub reveal_dial: f32,
     pub reveal_gaze: f32,
     pub reveal_turn: f32,
+    pub reveal_pass: f32,
     pub reveal_hold: f32,
     pub reveal_in: f32,
     /// Gameguy's swing in behind where the body goes, once the right stick has rested

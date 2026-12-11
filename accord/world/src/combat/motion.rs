@@ -103,6 +103,23 @@ impl Combat {
 
 /// Where a creature of `kind` at `c` aiming at `aim` comes to on its beat: for a line, on through
 /// the aim and `through` metres past it, kept within reach of its home; anything else, the aim.
+impl Combat {
+    /// The line creature `c` draws on the ground, if its kind charges along one and it is winding
+    /// up or charging: from where it stands, or set off, to its end past where it aims.
+    #[must_use]
+    pub fn line(&self, c: &Creature) -> Option<([f32; 3], [f32; 3])> {
+        let kind = &self.n.kinds[c.kind];
+        if kind.attack != Attack::Line {
+            return None;
+        }
+        match c.state {
+            State::WindUp { aim, .. } => Some((c.at, line_end(kind, *c, aim))),
+            State::Lunge { start, aim, .. } => Some((start, aim)),
+            _ => None,
+        }
+    }
+}
+
 pub(super) fn line_end(kind: &super::Kind, c: Creature, aim: [f32; 3]) -> [f32; 3] {
     if kind.attack != Attack::Line {
         return aim;

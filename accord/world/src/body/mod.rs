@@ -239,6 +239,11 @@ pub struct Body {
     /// A throw: metres a second, on top of its legs, and the steps left of it.
     throw: [f32; 2],
     throw_steps: u32,
+    /// Aloft, whether its one burst (a dash or a dodge) and its one leap (a throw) are spent;
+    /// landing gives both back (Claude's call: without it, A tapped or the chord stepped again and
+    /// again in the air carries it over any gap).
+    burst_spent: bool,
+    leap_spent: bool,
     /// Where it last stood on firm ground, and a lift back to it: from where, how far along.
     pub safe: [f32; 3],
     rescue: Option<([f32; 3], f32)>,
@@ -287,6 +292,8 @@ impl Default for Body {
             push: [0.0; 2],
             throw: [0.0; 2],
             throw_steps: 0,
+            burst_spent: false,
+            leap_spent: false,
             safe: [0.0; 3],
             rescue: None,
             row: None,
@@ -317,9 +324,10 @@ impl Body {
     /// A dodge along `way` (the world's x and z; none: the way it faces), unless one was too
     /// recent. True if it went.
     pub fn dodge(&mut self, way: [f32; 2], d: &Dodge) -> bool {
-        if self.cooldown > 0.0 || self.rescue.is_some() {
+        if self.cooldown > 0.0 || self.rescue.is_some() || self.burst_spent {
             return false;
         }
+        self.burst_spent = !self.grounded;
         let l = (way[0] * way[0] + way[1] * way[1]).sqrt();
         self.dash = if l > 0.2 {
             [way[0] / l, way[1] / l]
@@ -350,9 +358,10 @@ impl Body {
     /// A dash along `way` (the world's x and z; none: the way it faces), as `d` has it, unless one
     /// was too recent: a throw on top of its legs, and no untouchability. True if it went.
     pub fn dash(&mut self, way: [f32; 2], d: &Dodge) -> bool {
-        if self.cooldown > 0.0 || self.rescue.is_some() {
+        if self.cooldown > 0.0 || self.rescue.is_some() || self.burst_spent {
             return false;
         }
+        self.burst_spent = !self.grounded;
         self.throw(way, d.dash, d.dash_s);
         self.cooldown = d.cooldown;
         true
@@ -371,6 +380,16 @@ impl Body {
         let speed = far / (steps * DT);
         self.throw = [dir[0] * speed, dir[1] * speed];
         self.throw_steps = steps as u32;
+    }
+
+    /// A leap: thrown as `throw` does, once while aloft. False if this leap's throw is spent.
+    pub fn leap(&mut self, way: [f32; 2], far: f32, seconds: f32) -> bool {
+        if self.leap_spent || self.rescue.is_some() {
+            return false;
+        }
+        self.leap_spent = !self.grounded;
+        self.throw(way, far, seconds);
+        true
     }
 
     /// Falling faster than `from`, its fall is cushioned to `part` of what it was, once. True if
@@ -408,6 +427,10 @@ impl Body {
     pub fn walk(&mut self, moves: &Moves, m: &Motion, dodge_speed: f32, out: &mut Vec<Moved>) {
         self.iframes = (self.iframes - DT).max(0.0);
         self.cooldown = (self.cooldown - DT).max(0.0);
+        if self.grounded {
+            self.burst_spent = false;
+            self.leap_spent = false;
+        }
         if self.rescue.is_some() {
             self.act = Act::Lifted;
             return;

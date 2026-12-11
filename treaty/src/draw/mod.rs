@@ -9,6 +9,7 @@ mod drip;
 mod garden;
 mod hum;
 mod pages;
+mod swell;
 mod terrain;
 mod words;
 

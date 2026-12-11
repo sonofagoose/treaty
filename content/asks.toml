@@ -28,11 +28,18 @@ lit = "tick"
 after = 0
 words = "hold R2 on his beat"
 
-[dodge]                   # a creature winding up on Hum: A, on Drip's tick
+[dodge]                   # a creature winding up to come down on Hum: A, on Drip's tick
 need = "winding"
 button = "right"
 lit = "tick"
 after = 2                 # pockets opened
+words = ""
+
+[jump]                    # a creature gathering to come down with a ring, or its ring running out at
+need = "ring-coming"      # Hum: B, on Drip's tick, to be in the air as it passes
+button = "bottom"
+lit = "tick"
+after = 2                 # rings cleared
 words = ""
 
 [strike]                  # a wild creature in the strike's reach: the left face

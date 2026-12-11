@@ -4,17 +4,21 @@
 //! a lighter or heavier pull.
 
 use super::Moves;
+use super::jump::Context;
 
-/// One jump's reach under a pull: how high standing and at a run, how high a tap at a run, how
-/// long it is aloft at a run, and how far it carries on the level at a run.
+/// One jump's reach under a pull: when it is taken, how high standing and at a run, how high a tap
+/// at a run, how long it is aloft at a run, and how far it carries on the level at a run and from
+/// a sprint (the air's slowing left out, so a little farther than it goes).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reach {
     pub name: String,
+    pub when: Context,
     pub stand: f32,
     pub run: f32,
     pub tap: Option<f32>,
     pub aloft: f32,
     pub carry: f32,
+    pub sprint: f32,
 }
 
 impl Moves {
@@ -31,16 +35,18 @@ impl Moves {
                 let (run, up) = arc_up(launch(j.run_rise), g, a);
                 let (stand, _) = arc_up(launch(j.rise), g, a);
                 let down = arc_down(run, g * j.fall.max(0.05), a);
-                let speed = j.forward.map_or(self.run.run_speed * j.keep, |f| {
-                    f.abs() * self.run.run_speed
-                });
+                let fixed = j.forward.map(|f| f.abs() * self.run.run_speed);
+                let speed = fixed.unwrap_or(self.run.run_speed * j.keep);
+                let sprint = fixed.unwrap_or(self.run.sprint_speed * j.keep);
                 Reach {
                     name: name.clone(),
+                    when: j.when,
                     stand,
                     run,
                     tap: j.cut.then_some(a.tap * run),
                     aloft: up + down,
                     carry: speed * (up + down),
+                    sprint: sprint * (up + down),
                 }
             })
             .collect()
@@ -77,8 +83,8 @@ impl Moves {
             .map(|r| {
                 let tap = r.tap.map_or(String::new(), |t| format!(", a tap {t:.1}"));
                 format!(
-                    "{} {:.1}/{:.1} m{tap} ({:.2} s, {:.1} m on)",
-                    r.name, r.stand, r.run, r.aloft, r.carry
+                    "{} {:.1}/{:.1} m{tap} ({:.2} s, {:.1} m on, {:.1} from a sprint)",
+                    r.name, r.stand, r.run, r.aloft, r.carry, r.sprint
                 )
             })
             .collect();

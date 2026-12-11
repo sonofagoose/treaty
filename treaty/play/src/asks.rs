@@ -5,7 +5,7 @@
 //! it goes for good. The rows are tried in their order and the first whose need is up shows.
 
 use accord_world::Content;
-use accord_world::combat::State;
+use accord_world::combat::{Attack, Pack, State};
 use accord_world::content::rows;
 use serde::Deserialize;
 use sonido_theory::{Cell, Ring};
@@ -24,8 +24,10 @@ pub enum Need {
     Hum,
     /// Near a lift on another chord, below where it would stand.
     Lift,
-    /// A creature winding up on Hum.
+    /// A creature winding up on Hum to come down on him: a lunge or a charge.
     Winding,
+    /// A creature winding up to come down with a ring, or its ring running out at Hum.
+    RingComing,
     /// A wild creature in the strike's reach.
     InReach,
     /// A creature calm and listening, near enough to tether.
@@ -158,6 +160,7 @@ impl Play {
             Need::Call | Need::Bar | Need::Hum => 0,
             Need::Lift => d.lifts,
             Need::Winding => d.pockets,
+            Need::RingComing => d.cleared,
             Need::InReach => d.strikes,
             Need::Listening => d.tethers,
             Need::Tethered => d.healed,
@@ -180,7 +183,15 @@ impl Play {
             )),
             _ if !self.free() => None,
             Need::Lift => self.near_lift(r.within).map(Some),
-            Need::Winding => up(self.combat.threat(pack, &self.clock).is_some()),
+            Need::Winding => up(self
+                .combat
+                .threat(pack, &self.clock)
+                .is_some_and(|t| !self.rings(pack, t.id))),
+            Need::RingComing => up(self
+                .combat
+                .threat(pack, &self.clock)
+                .is_some_and(|t| self.rings(pack, t.id))
+                || self.combat.rings.iter().any(|r| !r.passed)),
             Need::InReach => {
                 let s = &self.combat.n.strike;
                 up(pack.creatures.iter().any(|c| {
@@ -210,6 +221,12 @@ impl Play {
             }
             Need::Swelling => up(self.drip.awake && self.voice.swell.is_some_and(|s| s.bars >= 1)),
         }
+    }
+
+    /// Whether creature `id` of `pack` comes down with a ring.
+    fn rings(&self, pack: &Pack, id: usize) -> bool {
+        let kind = pack.creatures.get(id).map(|c| c.kind);
+        kind.is_some_and(|k| self.combat.n.kinds[k].attack == Attack::Ring)
     }
 
     /// The chord of the nearest lift within `within` metres of its edge on another chord, not
@@ -307,5 +324,41 @@ mod tests {
         assert_eq!((a.need, a.button), (Need::Tethered, Button::L2));
         o.done.healed = 1;
         assert_eq!(o.ask(), None, "gone once one is home");
+    }
+
+    #[test]
+    fn a_ring_coming_asks_for_the_jump_and_any_other_wind_up_for_the_dodge() {
+        let mut o = in_the_garden();
+        let kinds = &o.combat.n.kinds;
+        let ring = kinds.iter().position(|k| k.attack == Attack::Ring);
+        let other = kinds.iter().position(|k| k.attack != Attack::Ring);
+        let (Some(ring), Some(other)) = (ring, other) else {
+            panic!("a kind that rings and one that does not");
+        };
+        let at = [o.hum.body.x + 3.0, 0.0, o.hum.body.z];
+        let land = o.clock.index(o.now) + 4;
+        let c = &mut o.garden.pack.creatures[0];
+        c.at = at;
+        c.state = State::WindUp {
+            from: land - 4,
+            land,
+            aim: at,
+        };
+        c.kind = ring;
+        let a = o.ask().expect("a ring coming");
+        assert_eq!(
+            (a.need, a.button, a.lit),
+            (Need::RingComing, Button::Bottom, Lit::Tick)
+        );
+        o.garden.pack.creatures[0].kind = other;
+        let a = o.ask().expect("a lunge coming");
+        assert_eq!((a.need, a.button), (Need::Winding, Button::Right));
+        o.garden.pack.creatures[0].kind = ring;
+        o.done.cleared = 2;
+        assert_ne!(
+            o.ask().map(|a| a.need),
+            Some(Need::RingComing),
+            "gone after two cleared (the strike's may show: it stands in reach)"
+        );
     }
 }

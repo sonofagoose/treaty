@@ -56,8 +56,16 @@ pub struct View {
     /// Past this far up the dial the place lies down toward the page, flat at its top (Morgan,
     /// 2026-11-25: the page at the top of the right stick's dial).
     pub page_from: f32,
+    /// The reveal (the play's): as the page stands the eye looks `reveal_look` up at the asters'
+    /// heads; then in the Garden it turns to the nearest landmark in `reveal_turn` seconds, up the
+    /// dial to `reveal_dial` and looking `reveal_gaze` higher, so that it stands whole in the frame
+    /// with Hum before it; holds `reveal_hold`; and comes in behind him in `reveal_in`.
     pub reveal_look: f32,
-    pub reveal_settle: f32,
+    pub reveal_dial: f32,
+    pub reveal_gaze: f32,
+    pub reveal_turn: f32,
+    pub reveal_hold: f32,
+    pub reveal_in: f32,
     /// Gameguy's swing in behind where the body goes, once the right stick has rested
     /// `follow_after` steps (nought: never, as Tears of the Kingdom's camera).
     pub follow_rate: f32,
@@ -163,8 +171,9 @@ pub struct Follow {
     /// How far out along its line the eye stands: 1 where the dial puts it, less when a solid
     /// pulled it in.
     pull: f32,
-    /// R3's swing: the bearing and the dial it set out from and goes to, and how far along.
-    turning: Option<([f32; 2], [f32; 2], f32)>,
+    /// A swing (R3's, or a scene's): the bearing and the dial it set out from and goes to, how
+    /// far along, and in how many seconds.
+    turning: Option<([f32; 2], [f32; 2], f32, f32)>,
     /// The floors: how far each has risen, the fight's linger, and how far the hand lets them in.
     fight_view: f32,
     fight_after: u32,
@@ -235,14 +244,14 @@ impl Follow {
                 Some(f) => [libm::atan2f(f[0] - body.x, -(f[2] - body.z)), v.focus_dial],
                 None => [body.face, 0.0],
             };
-            self.turning = Some((self.look, to, 0.0));
+            self.turning = Some((self.look, to, 0.0, v.recentre_s));
         }
-        if let Some((from, to, t)) = self.turning {
-            let t = t + DT / v.recentre_s.max(0.05);
+        if let Some((from, to, t, s)) = self.turning {
+            let t = t + DT / s.max(0.05);
             let k = ease(t.min(1.0));
             self.look[0] = from[0] + wrap(to[0] - from[0]) * k;
             self.look[1] = from[1] + (to[1] - from[1]) * k;
-            self.turning = (t < 1.0).then_some((from, to, t));
+            self.turning = (t < 1.0).then_some((from, to, t, s));
         }
         self.swing(v, w);
         self.trail(v, body);
@@ -383,6 +392,12 @@ impl Follow {
             base + up,
             body.z - fz * back + fx * shoulder,
         ]
+    }
+
+    /// A scene's swing: round to the bearing and the dial of `to` in `seconds`, eased, as R3's.
+    /// The hand taking the stick stops it.
+    pub fn swing_to(&mut self, to: [f32; 2], seconds: f32) {
+        self.turning = Some((self.look, to, 0.0, seconds));
     }
 
     /// The right stick taken for something else (the wheel): the view stops turning at once.

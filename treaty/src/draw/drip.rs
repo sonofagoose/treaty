@@ -51,13 +51,15 @@ pub(super) fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels, e: &Eye) {
         );
     }
     // facing a danger, Drip takes its colour and points at it, and on its last beat an arc opens at
-    // Hum's feet toward it; with none, he points the way on in his own (the lit spigot, the pool)
+    // Hum's feet toward it; with none, he points the way on: in his own colour the lit spigot, the
+    // pool, the well, the way up; in a landmark's, the next thing on the way to it (`way.rs`)
     let threat = o
         .free()
         .then(|| o.combat.threat(&o.here().pack, &o.clock))
         .flatten();
-    let colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
-    if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
+    let points = o.points();
+    let colour = points.and_then(|b| b.cell).map_or(TEAL, chord_colour);
+    if let Some(to) = points.map(|b| b.at) {
         let (dx, dz) = (to[0] - p[0], to[2] - p[2]);
         let l = (dx * dx + dz * dz).sqrt().max(1e-3);
         let (ux, uz) = (dx / l, dz / l);

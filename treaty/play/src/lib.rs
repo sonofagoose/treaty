@@ -44,6 +44,7 @@ pub mod moves;
 pub mod numbers;
 pub mod opening;
 pub mod place;
+mod reveal;
 mod setup;
 mod shows;
 mod singing;
@@ -53,6 +54,7 @@ pub mod swell;
 #[cfg(test)]
 pub(crate) mod testing;
 mod view;
+mod way;
 mod ways;
 
 pub use accord_world::eye::Eye;
@@ -68,6 +70,7 @@ pub use numbers::{Cave, Evening, Numbers, Water};
 pub use opening::{Opening, Scene};
 pub use place::Place;
 pub use shows::Ask;
+pub use way::{Beckon, Way};
 
 use crate::spigot::Spigot;
 pub use singing::Singing;
@@ -178,6 +181,8 @@ pub struct Play {
     /// The fight, and Hum's side of it for the light and the sound.
     pub combat: Combat,
     pub fight: Fight,
+    /// How far Hum has come toward a landmark, for where Drip points.
+    pub way: Way,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
     /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the
@@ -309,6 +314,7 @@ impl Play {
         if matches!(self.act, Act::Free(Here::Above) | Act::Free(Here::Below))
             && !self.wheel_open(now)
         {
+            self.reveal(hands, now, out);
             self.follow(hands);
         } else {
             self.hum.follow.let_go();

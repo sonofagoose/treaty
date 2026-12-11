@@ -8,13 +8,50 @@
 //!
 //! So a call says what is left, and where. Every answer is judged by the governor (`mix.rs`).
 
-use accord_world::STEP;
 use accord_world::event::Family;
 use accord_world::harmony::{Call, Strike};
+use accord_world::terrain::Landmark;
+use accord_world::{Home, STEP};
 use sonido_theory::Note;
 
+use crate::numbers::CallSounds;
 use crate::place::Heard;
 use crate::{ANSWERS, CRIES, Play, RATE, SPRINGS, Sound};
+
+/// A landmark's spring answering at `at`, `k` as loud as it can: in its own chord's root, stopped
+/// and dull while it is dry; a bell an octave over it, clear, once it is won.
+pub(crate) fn spring_answer(
+    n: &CallSounds,
+    home: Home,
+    l: &Landmark,
+    won: bool,
+    at: u64,
+    k: f32,
+) -> Strike {
+    let root = home.chord_on(l.cell).root;
+    let source = SPRINGS + u32::from(l.group);
+    if won {
+        Strike {
+            at,
+            family: Family::Bell,
+            note: root.up(Note::OCTAVE),
+            gain: n.won * k,
+            dull: 0.0,
+            source,
+            ring: n.won_ring,
+        }
+    } else {
+        Strike {
+            at,
+            family: Family::StoppedPipe,
+            note: root,
+            gain: n.dry * k,
+            dull: n.dry_dull,
+            source,
+            ring: n.dry_ring,
+        }
+    }
+}
 
 /// The flat distance from `a` (x, y, z) to `b` (x and z).
 fn flat(a: [f32; 3], b: [f32; 2]) -> f32 {
@@ -59,29 +96,15 @@ impl Play {
         for l in &place.terrain.landmarks {
             let d = flat(l.spring, call.from);
             let at = when(d);
-            let root = home.chord_on(l.cell).root;
-            let source = SPRINGS + u32::from(l.group);
-            out.push(Sound::Strike(if place.terrain.won(l.group) {
-                Strike {
-                    at,
-                    family: Family::Bell,
-                    note: root.up(Note::OCTAVE),
-                    gain: n.won * strength * heard(d),
-                    dull: 0.0,
-                    source,
-                    ring: n.won_ring,
-                }
-            } else {
-                Strike {
-                    at,
-                    family: Family::StoppedPipe,
-                    note: root,
-                    gain: n.dry * strength * heard(d),
-                    dull: n.dry_dull,
-                    source,
-                    ring: n.dry_ring,
-                }
-            }));
+            let won = place.terrain.won(l.group);
+            out.push(Sound::Strike(spring_answer(
+                &n,
+                home,
+                l,
+                won,
+                at,
+                strength * heard(d),
+            )));
             place.heard.push((Heard::Spring(l.group), at));
         }
     }

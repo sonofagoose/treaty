@@ -35,3 +35,8 @@ move_gain = 1.5           # a move: this much louder, ringing this much longer, 
 move_ring = 1.6
 call = 1.3                # a call: its ring this much wider and brighter, the things answering whole
 change = 0.8              # a change of chord off his tick chimes this part as loud as on it
+
+[point]                   # where he points the way when nothing threatens (treaty_play::way)
+after = 20.0              # a landmark not yet won, once Hum has come no nearer it for this many seconds:
+                          # the next thing on the way to the nearest one, in its chord's colour
+gain = 0.025              # as he turns to it, a soft note of its chord's root, this loud

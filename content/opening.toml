@@ -88,8 +88,12 @@ pivot = 0.5                # the dial goes round a point this high over his grou
 shoulder_fold = 0.5        # past this far up the dial the shoulder folds away, gone by the top
 page_from = 0.85           # past this far up the dial the place lies down toward the page, flat at
                            # the top (Morgan, 2026-11-25: the page at the top of the dial)
-reveal_look = 0.62         # as the page stands the eye looks up this far (radians) at the asters' heads,
-reveal_settle = 4.0        # and settles back behind Hum over this many seconds in the Garden
+reveal_look = 0.62         # as the page stands the eye looks up this far (radians) at the asters' heads;
+reveal_turn = 2.2          # then in the Garden it turns to the nearest landmark in this many seconds
+reveal_dial = 0.5          # (Claude's), up the dial to here and looking this much higher (radians),
+reveal_gaze = 0.3          # so that it stands whole in the frame with Hum before it, its spring answering;
+reveal_hold = 1.2          # holds this long, and comes in behind Hum, facing it, in this long; the right
+reveal_in = 1.4            # stick taken ends it at once
 follow_rate = 0.0          # Gameguy's swing in behind where Hum goes (it was 1.1, and 1.6 at a sprint):
 follow_sprint = 0.0        # nought, so the eye never swings round by itself, as Tears of the Kingdom's;
 follow_after = 45          # if set, once the right stick has rested this many steps,

@@ -65,6 +65,8 @@ pub struct Scene {
     pub(crate) close_from: [f32; 2],
     /// The caption showing, and since when.
     pub caption: Option<(String, u64)>,
+    /// The reveal, as the Garden is first entered.
+    pub reveal: crate::reveal::Reveal,
 }
 
 impl Play {

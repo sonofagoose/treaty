@@ -7,7 +7,7 @@ use accord_world::Content;
 use serde::Deserialize;
 use sonido_theory::{Note, Role, Voicing};
 
-use crate::{Act, Here, Opening, Play, Sound, secs};
+use crate::{Act, Opening, Play, Sound, secs};
 
 /// His tick: his note over the day's, the one's over his note, how loud the one is and the three
 /// and the two and four as parts of it, and how long a tick rings.
@@ -53,6 +53,15 @@ pub struct Bloom {
     pub change: f32,
 }
 
+/// When he points the way (`content/drip.toml`, `[point]`): after so many seconds with no step
+/// toward a landmark, turning to it with a soft note of its chord's root, this loud.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Point {
+    pub after: f32,
+    pub gain: f32,
+}
+
 /// Drip's numbers.
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -62,6 +71,7 @@ pub struct Numbers {
     pub tick: Tick,
     pub body: Body,
     pub bloom: Bloom,
+    pub point: Point,
 }
 
 impl Numbers {
@@ -159,23 +169,6 @@ impl Play {
             Some(Why::Fight)
         } else if self.voice.humming || self.drip.singing || self.wheel_open(now) {
             Some(Why::Music)
-        } else {
-            None
-        }
-    }
-
-    /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
-    /// spigot once it is lit; the pool once the water runs to it. None before, and none after.
-    #[must_use]
-    pub fn beckons(&self) -> Option<[f32; 3]> {
-        if self.act != Act::Free(Here::Above) || self.under.second {
-            return None;
-        }
-        if self.spigot.flowing {
-            let p = self.pool();
-            Some([p[0], 0.0, p[1]])
-        } else if self.spigot.lit() {
-            Some(self.foot())
         } else {
             None
         }
@@ -342,8 +335,8 @@ impl Play {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Hands;
     use crate::testing::*;
+    use crate::{Hands, Here};
     use accord_world::pulse::Clock;
 
     #[test]
@@ -379,19 +372,6 @@ mod tests {
             0,
             "away: asleep"
         );
-    }
-
-    #[test]
-    fn drip_points_to_the_spigot_once_it_is_lit_and_then_to_the_pool() {
-        let mut o = play();
-        o.act = Act::Free(Here::Above);
-        o.scene.stand = 1.0;
-        assert_eq!(o.beckons(), None, "nothing to show yet");
-        o.spigot.lit_since = Some(0);
-        assert_eq!(o.beckons(), Some(o.foot()));
-        o.spigot.flowing = true;
-        let p = o.pool();
-        assert_eq!(o.beckons(), Some([p[0], 0.0, p[1]]));
     }
 
     #[test]

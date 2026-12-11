@@ -132,6 +132,10 @@ impl Play {
         self.walk(hands, now, out);
         // what a call has struck rings, and passes it on
         self.ring_out(now, out);
+        // how far he has come toward a landmark, for where Drip points
+        if self.in_garden() {
+            self.way_step(now, out);
+        }
     }
 
     /// Hum is near the spigot's foot.

@@ -51,6 +51,7 @@ impl Play {
             mix: Mix::from_content(c).map_err(|e| format!("the governor: {e}"))?,
             combat,
             fight: Fight::default(),
+            way: Way::default(),
             told: Vec::new(),
             begun_late: false,
         };

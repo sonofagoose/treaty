@@ -22,7 +22,7 @@ impl Play {
             stick: hands.stick,
             recentre: hands.recentre,
             // R3 turns to what Drip points at: a danger, or the way on
-            focus: threat.map(|t| t.at).or_else(|| self.beckons()),
+            focus: self.points().map(|b| b.at),
             fight: threat.is_some(),
             sprint: hands.sprint,
             body: &self.hum.body,
@@ -99,13 +99,11 @@ impl Play {
             };
         }
         let v = &self.n.view;
-        // the reveal: as the page stands the eye looks up at the asters' heads, then settles
+        // the reveal: as the page stands the eye looks up at the asters' heads, then turns to the
+        // nearest landmark and comes in behind Hum (`reveal.rs`)
         let gaze = match self.act {
             Act::Opening(Opening::Rise) => v.reveal_look * self.scene.stand,
-            Act::Free(Here::Above) if !self.under.second => {
-                v.reveal_look
-                    * (1.0 - ease(secs(now.saturating_sub(self.since)) / v.reveal_settle.max(0.1)))
-            }
+            Act::Free(Here::Above) if !self.under.second => self.reveal_gaze(now),
             _ => 0.0,
         };
         // behind Hum, never inside a solid nor behind one

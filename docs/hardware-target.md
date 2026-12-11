@@ -221,6 +221,39 @@ with the GPU at 520 MHz and the CPU at 1.248 GHz throughout.
   s against 1.06 s for the whole take), every thing against every ring. Each thing and ring now
   keeps the ground under it, worked out when it is placed or moves: 1.07 s.
 
+## Treaty's whole run on the black (measured 2026-12-10)
+
+The bot played Treaty from the dark to the second evening on the black (`Treaty.sh --bot --frames
+10800`, 180 s, build `1b862e2`, the launcher's pinning and clocks): the opening, the reveal, a
+count-in to 108 a minute, the three landmarks of the first Garden with six creatures brought home,
+the third, the evening, the night, the dawn, down the well, the cave and back up. Its log is
+`results/step8-black-2026-12-10.txt`.
+
+- **The screen showed a frame every 16.74 ms** (59.73 Hz) in every five-second window after the
+  first.
+- **The work in a frame** was at most 3.47 ms on average over a window, and 7.04 ms in the worst
+  single frame after the first five seconds, as Hum came back up into the Garden at the end: 58% of
+  the frame to spare. The first window's worst frame, 19.01 ms, is among the very first frames, in
+  the dark; one like it has been in every run since slice B2 (20.31 ms then, 19.54 ms at step 7).
+- **The slowest sound buffer** took 1,317 µs of its 2,667 (51% to spare), first as the hollow's
+  three creatures came home with the hum landing on the one, and the spigot lit (75 to 81 s).
+- Both had more than 15% to spare, so the purple was not run.
+- **The sound of the same run** (the laptop's, `./dev.sh bot`, `./dev.sh ears`): rough 12.1% of
+  the time, in nine stretches, each at a turn and none longer than 2.05 s. The frequencies are the
+  ears' (the pair it found most rough in the stretch), with the interval between them in cents;
+  what the log says then is beside them:
+
+  | when | most from | the log, then |
+  |---|---|---|
+  | 42.1 to 42.7 s | 349.9 Hz (F4) and 391.4 Hz (G4): 194 cents | the terrace's nipper home on the amen; landmark 1 won |
+  | 53.2 to 53.8 s | 519.7 Hz (C5, 12 cents flat) and 533.9 Hz (C5, 35 cents sharp): 47 cents | the chasm's two home on the full close; landmark 2 won |
+  | 64.3 to 64.9 s and 65.0 to 67.0 s | 587.5 Hz (D5) and 659.2 Hz (E5): 199 cents (205 in the second) | the hollow's fight: a landing, the pocket open, two creatures calmed |
+  | 70.8 to 71.6 s | 441.8 Hz (A4) and 523.5 Hz (C5): 294 cents, a minor third 6 cents narrow | the heavy lands, its ring cleared, the pocket open |
+  | 72.4 to 74.5 s | 261.5 Hz (C4) and 293.0 Hz (D4): 197 cents | the round-up the long way, Em to Am to Dm |
+  | 76.7 to 77.3 s | 491.3 Hz (B4, 9 cents flat) and 523.2 Hz (C5): 109 cents | the spigot lights |
+  | 84.0 to 84.6 s | 586.8 Hz (D5) and 660.9 Hz (E5): 206 cents | the chord to G after the third |
+  | 87.7 to 88.4 s | 392.2 Hz (G4) and 440.3 Hz (A4): 200 cents | lying down in the water |
+
 ## One take plays out the same on every machine tried (measured 2026-11-17)
 
 `toys/wheel/tools/same-take.zig` runs the wheel toy's rules and sound with no picture. It plays

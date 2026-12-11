@@ -1,0 +1,169 @@
+Treaty 0.1.0, on Accord
+content: /roms/ports/treaty/content (1335 numbers on the bench)
+the clock: 96 a minute
+the reach under a pull of 1.00: back 4.6/4.6 m (0.84 s, 5.1 m on, 5.1 from a sprint); kick 4.6/4.6 m (0.84 s, 6.1 m on, 6.1 from a sprint); second 3.2/3.2 m, a tap 1.7 (0.70 s, 6.7 m on, 11.2 from a sprint); side 4.6/4.6 m (0.84 s, 2.5 m on, 2.5 from a sprint); single 2.1/3.0 m, a tap 1.6 (0.68 s, 6.5 m on, 10.9 from a sprint); spin 4.6/5.8 m, a tap 3.0 (1.02 s, 9.8 m on, 16.3 from a sprint); triple 5.8/7.3 m, a tap 3.8 (1.06 s, 10.1 m on, 16.9 from a sprint)
+the reach under a pull of 0.55: back 8.4/8.4 m (1.53 s, 9.2 m on, 9.2 from a sprint); kick 8.4/8.4 m (1.53 s, 11.0 m on, 11.0 from a sprint); second 5.8/5.8 m, a tap 3.0 (1.28 s, 12.3 m on, 20.4 from a sprint); side 8.4/8.4 m (1.53 s, 4.6 m on, 4.6 from a sprint); single 3.8/5.5 m, a tap 2.8 (1.24 s, 11.9 m on, 19.8 from a sprint); spin 8.4/10.5 m, a tap 5.5 (1.85 s, 17.8 m on, 29.6 from a sprint); triple 10.5/13.2 m, a tap 6.9 (1.92 s, 18.5 m on, 30.8 from a sprint)
+the take: results/take-20260416-110050.txt
+display: switched from its 59 Hz mode to its 60 Hz mode
+video: KMSDRM, 640x480, Mali-G31 / OpenGL ES 3.2 v1.g29p1-12eac0.d033ab2a431b2d440b7c941a0e8e1ffa
+controls: GO-Super Gamepad; face buttons by the kernel's codes: bottom 0, right 1, left 3, top 2
+sound: alsa, 48000 Hz, 2 channels, 128-frame buffer (2.67 ms)
+hands: R1 and R2 read with the rest, a frame at a time
+the opening: Wake, at 2.0 s
+the opening: Walk, at 3.5 s
+the opening: Hang, at 5.0 s
+the screen: a frame shown every 16.69 ms on average over 300 frames; the work in a frame 1.80 ms on average, 19.01 ms at most
+the sound: the slowest buffer so far took 309 us of its 2667; real-time priority granted
+the opening: Close, at 6.2 s
+the opening: Hello, at 8.2 s
+the opening: Who, at 8.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.69 ms on average, 4.03 ms at most
+the sound: the slowest buffer so far took 310 us of its 2667; real-time priority granted
+the opening: AskCall, at 11.2 s
+the opening: Called, at 12.3 s
+the opening: What, at 14.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.74 ms on average, 3.75 ms at most
+the sound: the slowest buffer so far took 318 us of its 2667; real-time priority granted
+the opening: Bar, at 17.9 s
+the opening: AskHum, at 20.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.78 ms on average, 3.64 ms at most
+the sound: the slowest buffer so far took 348 us of its 2667; real-time priority granted
+the opening: Inside, at 21.3 s
+the opening: Rise, at 25.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 1.90 ms on average, 4.34 ms at most
+the sound: the slowest buffer so far took 526 us of its 2667; real-time priority granted
+the opening: Garden, at 28.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.59 ms on average, 4.91 ms at most
+the sound: the slowest buffer so far took 543 us of its 2667; real-time priority granted
+the reveal: landmark 2 answers, at 31.0 s
+the reveal: landmark 3 answers, at 32.5 s
+the reveal: landmark 1 answers, at 34.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.84 ms on average, 4.66 ms at most
+the sound: the slowest buffer so far took 543 us of its 2667; real-time priority granted
+the count-in: 4 taps at 108 a minute, and Drip comes in on the one at 37.6 s, at 37.1 s
+the chord: F, at 37.1 s
+the chord comes a step of the long way (C to F), at 37.1 s
+the fight: a creature winds up, at 40.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.74 ms on average, 4.60 ms at most
+the sound: the slowest buffer so far took 563 us of its 2667; real-time priority granted
+the fight: it lands, at 41.5 s
+the fight: the pocket opens, at 41.5 s
+the fight: a creature is calm and listens, at 41.6 s
+the chord: C, at 42.0 s
+the chord comes home, the amen (F to C), at 42.0 s
+the fight: a creature comes home, at 42.0 s
+landmark 1 won: its channel runs, at 42.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.80 ms on average, 5.38 ms at most
+the sound: the slowest buffer so far took 725 us of its 2667; real-time priority granted
+the chord: G, at 47.8 s
+the chord: C, at 49.4 s
+the chord comes home, the full close (G to C), at 49.4 s
+the fight: a creature winds up, at 50.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.95 ms on average, 5.18 ms at most
+the sound: the slowest buffer so far took 753 us of its 2667; real-time priority granted
+the fight: it lands, at 51.5 s
+the fight: the pocket opens, at 51.5 s
+the fight: a creature is calm and listens, at 52.2 s
+the fight: a creature is calm and listens, at 52.3 s
+the chord: G, at 52.6 s
+the chord: C, at 53.1 s
+the chord comes home, the full close (G to C), at 53.1 s
+the fight: a creature comes home, at 53.1 s
+the fight: a creature comes home, at 53.1 s
+landmark 2 won: its channel runs, at 53.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.23 ms on average, 5.51 ms at most
+the sound: the slowest buffer so far took 908 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.95 ms on average, 4.92 ms at most
+the sound: the slowest buffer so far took 908 us of its 2667; real-time priority granted
+the chord: Am, at 61.2 s
+the fight: a creature winds up, at 64.2 s
+the fight: it lands, at 64.8 s
+the fight: the pocket opens, at 64.8 s
+the fight: a creature is calm and listens, at 65.3 s
+the fight: a creature is calm and listens, at 65.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.87 ms on average, 4.90 ms at most
+the sound: the slowest buffer so far took 908 us of its 2667; real-time priority granted
+the fight: a creature winds up, at 68.7 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.87 ms on average, 4.66 ms at most
+the sound: the slowest buffer so far took 908 us of its 2667; real-time priority granted
+the fight: it lands, at 70.9 s
+the fight: a ring runs out, at 70.9 s
+the fight: Hum clears a ring, at 71.2 s
+the fight: the pocket opens, at 71.2 s
+the fight: a creature is calm and listens, at 72.2 s
+the chord: Em, at 72.6 s
+the chord: Am, at 73.1 s
+the chord comes a step of the long way (Em to Am), at 73.1 s
+the chord: Dm, at 73.7 s
+the chord comes a step of the long way (Am to Dm), at 73.7 s
+the chord: F, at 74.8 s
+the chord: C, at 75.3 s
+the chord comes home, the amen (F to C), at 75.3 s
+the fight: a creature comes home, at 75.3 s
+the fight: a creature comes home, at 75.3 s
+the fight: a creature comes home, at 75.3 s
+landmark 3 won: its channel runs, at 75.3 s
+the hum lands, on the one (0.88 full), at 75.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.00 ms on average, 6.04 ms at most
+the sound: the slowest buffer so far took 1287 us of its 2667; real-time priority granted
+the spigot lights: every landmark's water is in the basin, at 76.8 s
+the spigot: the third is found and the water comes, at 80.6 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.96 ms on average, 5.32 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the chord: G, at 84.0 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.00 ms on average, 5.73 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Lie, at 87.6 s
+the opening: River, at 90.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.69 ms on average, 4.75 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.50 ms on average, 4.40 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.53 ms on average, 4.54 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Island, at 102.1 s
+the opening: Song, at 105.1 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.58 ms on average, 5.16 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.61 ms on average, 5.58 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.60 ms on average, 4.44 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.59 ms on average, 4.60 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Night, at 124.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.57 ms on average, 4.64 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Dawn, at 127.8 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.56 ms on average, 5.15 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Garden, at 131.8 s
+the chord: C, at 131.8 s
+the opening: Descend, at 135.4 s
+the chord: Am, at 135.4 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.92 ms on average, 5.39 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Cave, at 138.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.39 ms on average, 4.42 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.08 ms on average, 4.61 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the hum lands, on the one (0.70 full), at 149.9 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.18 ms on average, 4.18 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.14 ms on average, 4.32 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the opening: Ascend, at 156.8 s
+the chord: C, at 156.8 s
+the opening: Garden, at 160.3 s
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 2.89 ms on average, 7.04 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.40 ms on average, 5.46 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.47 ms on average, 5.47 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.42 ms on average, 5.91 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+the screen: a frame shown every 16.74 ms on average over 299 frames; the work in a frame 3.41 ms on average, 6.05 ms at most
+the sound: the slowest buffer so far took 1317 us of its 2667; real-time priority granted
+quit after 10800 frames

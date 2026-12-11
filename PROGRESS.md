@@ -159,7 +159,12 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   went on from it at 108 to the hollow, the third, the night and the cave; a save from the night
   began with the dawn over the island; the bench's row, driven by scripted hands, began again and
   its take played back the same way.
-- **Next in step 8:** the whole run measured at its worst, JJ's three minutes.
+- **The whole run, on the black** (8c): the bot from the dark to the second evening, 180 s. A
+  frame shown every 16.74 ms throughout; the worst frame's work 7.04 ms after the first five
+  seconds (58% spare); the slowest sound buffer 1,317 µs of 2,667 (51% spare), as the hollow's
+  three came home. The purple was not needed. Its sound here: 12.1% rough in nine stretches, each
+  at a turn, the longest 2.05 s; each named in `docs/hardware-target.md`.
+- **Next in step 8:** JJ's three minutes, which are hers to give; then step 8's walkthrough.
 
 ## Log
 

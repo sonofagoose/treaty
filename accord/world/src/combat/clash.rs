@@ -129,8 +129,9 @@ impl Combat {
         }
     }
 
-    /// A strike, if the hands ask and one may come: the arpeggio's next note, on the nearest
-    /// creature within reach if there is one.
+    /// A strike, if the hands ask and one may come: the arpeggio's next note. Hum turns to the
+    /// nearest creature not yet calm within the turn's reach; every creature within reach and in
+    /// front of him is struck, and the note goes on as a wave to the ones farther off.
     pub(super) fn strike(&mut self, t: &Turn, pack: &mut Pack, out: &mut Vec<Out>) {
         if !t.strike || t.now < self.strike_ready || self.down(t.now) {
             return;
@@ -146,42 +147,93 @@ impl Combat {
         self.arp += 1;
         let (_, off) = t.clock.nearest(t.now);
         let on_tick = off <= t.window;
-        let target = pack
+        let strikeable = |c: &super::Creature| {
+            (c.wild() || matches!(c.state, State::Listening { .. }))
+                && (c.at[1] - t.hum[1]).abs() < s.height
+        };
+        // he turns to the nearest within the turn's reach
+        let nearest = pack
             .creatures
             .iter()
-            .enumerate()
-            .filter(|(_, c)| c.wild() || matches!(c.state, State::Listening { .. }))
-            .map(|(i, c)| (i, flat(c.at, t.hum), (c.at[1] - t.hum[1]).abs()))
-            .filter(|&(_, d, dy)| d <= s.reach && dy < s.height)
+            .filter(|c| strikeable(c))
+            .map(|c| (c.at, flat(c.at, t.hum)))
+            .filter(|&(_, d)| d <= s.reach * s.turn)
             .min_by(|a, b| a.1.total_cmp(&b.1));
-        let mut id = None;
-        let mut in_chord = false;
-        if let Some((i, _, _)) = target {
-            let c = &mut pack.creatures[i];
-            in_chord = c.cell == t.cell;
-            let gain = s.calm
-                * if in_chord { s.in_chord } else { 1.0 }
-                * if on_tick { s.on_tick } else { 1.0 };
-            c.flash = 1.0;
-            if c.wild() {
-                c.calm += gain;
-                let max = self.n.kinds[c.kind].calm_max;
-                if c.calm >= max {
-                    c.calm = max;
-                    c.state = State::Listening {
-                        bars_left: self.n.lasso.listening_bars,
-                    };
-                    out.push(Out::Listening { id: i, at: t.now });
-                }
+        let face = nearest.map(|(at, _)| libm::atan2f(at[0] - t.hum[0], -(at[2] - t.hum[2])));
+        let facing = face.unwrap_or(t.face);
+        let (fx, fz) = (libm::sinf(facing), -libm::cosf(facing));
+        // everything within reach and in front of him is struck
+        let mut first: Option<(usize, f32)> = None;
+        for i in 0..pack.creatures.len() {
+            let c = &pack.creatures[i];
+            let d = flat(c.at, t.hum);
+            if !strikeable(c) || d > s.reach {
+                continue;
             }
-            id = Some(i);
+            let (dx, dz) = (c.at[0] - t.hum[0], c.at[2] - t.hum[2]);
+            if d > s.near && (dx * fx + dz * fz) / d < s.front {
+                continue;
+            }
+            if first.is_none_or(|(_, n)| d < n) {
+                first = Some((i, d));
+            }
+            let blow = Blow {
+                cell: t.cell,
+                on_tick,
+                strength: 1.0,
+                at: t.now,
+            };
+            self.calm(pack, i, blow, out);
         }
+        let id = first.map(|(i, _)| i);
+        let in_chord = id.is_some_and(|i| pack.creatures[i].cell == t.cell);
         out.push(Out::Struck {
             id,
             at: t.now,
             note,
             in_chord,
             on_tick,
+            face,
+        });
+        // and its note carries
+        self.waves.push(super::Wave {
+            from: t.hum,
+            reach: 0.0,
+            cell: t.cell,
+            on_tick,
         });
     }
+
+    /// Creature `id` struck by `b`: it flashes, and calms if it is wild, listening once it is calm
+    /// enough.
+    pub(super) fn calm(&self, pack: &mut Pack, id: usize, b: Blow, out: &mut Vec<Out>) {
+        let s = self.n.strike;
+        let c = &mut pack.creatures[id];
+        let gain = s.calm
+            * b.strength
+            * if c.cell == b.cell { s.in_chord } else { 1.0 }
+            * if b.on_tick { s.on_tick } else { 1.0 };
+        c.flash = c.flash.max(b.strength);
+        if c.wild() {
+            c.calm += gain;
+            let max = self.n.kinds[c.kind].calm_max;
+            if c.calm >= max {
+                c.calm = max;
+                c.state = State::Listening {
+                    bars_left: self.n.lasso.listening_bars,
+                };
+                out.push(Out::Listening { id, at: b.at });
+            }
+        }
+    }
+}
+
+/// What strikes a creature: a strike made on `cell`, on the tick or not, at `at`, and how much of
+/// one reaches it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Blow {
+    pub cell: sonido_theory::Cell,
+    pub on_tick: bool,
+    pub strength: f32,
+    pub at: u64,
 }

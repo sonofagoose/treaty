@@ -14,7 +14,13 @@ dash = 6.0                # with nothing threatening the press is a dash instead
 dash_s = 0.15             # after Morgan: "dashes should actually cover some ground"), over this long
 
 [strike]                  # the left face: the next note of the chord's arpeggio
-reach = 4.6               # a creature this near is struck
+reach = 9.0               # a creature this near and in front is struck (Gameguy's, after Morgan: "is
+                          # there supposed to be an attack with some range?"; 4.6 in slice B2)
+turn = 1.5                # Hum turns to the nearest not yet calm within this many reaches (0: never)
+near = 1.5                # past this near, only what is in front is struck: within the angle whose
+front = 0.36              # cosine is this (69 degrees either side)
+wave = 25.0               # the note carries on at the speed of sound to here, striking each creature
+wave_least = 0.4          # past the reach once: whole at the reach, this much at the wave's end
 cooldown = 0.20           # between strikes; in the pocket a sixth of a beat,
 flurry_min = 0.07         # but no less than this
 flurry_max = 0.11         # and no more

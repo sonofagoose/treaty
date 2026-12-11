@@ -63,6 +63,9 @@ pocket_gain = 0.05         # the pocket opening: a fork on the chord's root, an 
 pocket_ring = 1.5          # ringing this long (Gameguy's)
 sour_gain = 0.035          # a calm creature wild again, unheard: a sour note sinking to its root
 run_gain = 0.03            # a landmark's water running down its channel: a run down its chord
+tick_fork_gain = 0.04      # a strike on Drip's tick: the fork with its octave over its note (Gameguy's
+tick_fork_ring = 0.5       # timed strike), ringing this long
+wave_gain = 0.03           # a strike's wave arriving at a creature past the reach: its root rings
 
 [view]                    # the eye behind Hum, as Tears of the Kingdom's camera and Gameguy's (accord_world::eye)
 back = 6.5                 # the walking view, the dial's middle, Gameguy's at cam_zoom 1.0 (held): the eye

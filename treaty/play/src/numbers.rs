@@ -76,6 +76,11 @@ pub struct FightSounds {
     pub sour_gain: f32,
     /// A landmark's water running down its channel: a run down its chord, each note this loud.
     pub run_gain: f32,
+    /// A strike on Drip's tick: the fork with its octave over its note, this loud, ringing this long.
+    pub tick_fork_gain: f32,
+    pub tick_fork_ring: f32,
+    /// A strike's wave arriving at a creature: its root rings, this loud at a whole strike.
+    pub wave_gain: f32,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]

@@ -35,8 +35,10 @@ fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
         clock,
         window: 0.175,
         hum: [home[0] + 3.0, home[1], home[2]],
+        face: 0.0,
         untouchable: true,
         held: false,
+        sound_speed: 60.0,
         home: Home::default(),
         cell: Cell::major(0),
         third: false,
@@ -351,4 +353,75 @@ fn while_time_is_thick_the_pack_waits_and_nothing_lands() {
         State::WindUp { land: now, .. } => assert!(now >= land + 7, "{land} then {now}"),
         other => panic!("{other:?}"),
     }
+}
+
+/// The nipper listening and standing still, Hum on its level `far` metres south of it facing
+/// `face`, turning to the nearest within `turning` reaches; he strikes once and the fight goes on
+/// for 40 steps.
+fn struck_from(far: f32, face: f32, turning: f32) -> Vec<Out> {
+    let mut c = combat();
+    c.c.n.strike.turn = turning;
+    for k in &mut c.c.n.kinds {
+        k.walk_speed = 0.0;
+    }
+    c.p.creatures[0].state = State::Listening { bars_left: 99 };
+    let at = c.p.creatures[0].at;
+    let clock = Clock::new(96, 0);
+    let mut out = Vec::new();
+    for step in 0..40u64 {
+        let mut t = turn(&clock, 15_000 + step * 800, &c);
+        t.hum = [at[0], at[1], at[2] + far];
+        t.face = face;
+        t.strike = step == 0;
+        c.step(&t, &mut out);
+    }
+    out
+}
+
+#[test]
+fn a_strike_turns_hum_to_the_nearest_and_strikes_what_is_in_front() {
+    use core::f32::consts::PI;
+    let struck = |out: &[Out]| {
+        out.iter()
+            .find_map(|o| match o {
+                Out::Struck { id, face, .. } => Some((*id, *face)),
+                _ => None,
+            })
+            .expect("a strike")
+    };
+    // 8 m off with his back to it, he turns to it and it is struck
+    let (id, face) = struck(&struck_from(8.0, PI, 1.5));
+    assert_eq!(id, Some(0));
+    assert!(face.is_some_and(|f| f.abs() < 1e-3), "{face:?}");
+    // never turning: behind him it is not struck, unless it is within a metre and a half
+    assert_eq!(struck(&struck_from(8.0, PI, 0.0)), (None, None));
+    assert_eq!(struck(&struck_from(1.0, PI, 0.0)).0, Some(0));
+    // in front is within 69 degrees either side of the way he faces
+    assert_eq!(struck(&struck_from(8.0, PI / 3.0, 0.0)).0, Some(0));
+    assert_eq!(struck(&struck_from(8.0, -PI / 3.0, 0.0)).0, Some(0));
+    assert_eq!(struck(&struck_from(8.0, 75f32.to_radians(), 0.0)).0, None);
+    // past the reach it is not struck, but turned to
+    let (id, face) = struck(&struck_from(12.0, PI, 1.5));
+    assert_eq!(id, None);
+    assert!(face.is_some());
+}
+
+#[test]
+fn a_strikes_note_carries_weaker_the_farther_out_to_its_end() {
+    let waved = |far: f32| {
+        struck_from(far, 0.0, 1.5).iter().find_map(|o| match o {
+            Out::Waved { at, strength, .. } => Some((*at, *strength)),
+            _ => None,
+        })
+    };
+    // within reach it is struck, and the wave passes it by
+    assert!(waved(5.0).is_none());
+    // past it, whole at the reach and 0.4 of a strike at 25 m, arriving at the speed of sound
+    for (far, whole) in [(9.5, 1.0 - 0.6 * 0.5 / 16.0), (17.0, 0.7), (25.0, 0.4)] {
+        let (at, strength) = waved(far).expect("reached");
+        assert!((strength - whole).abs() < 1e-4, "{far} m: {strength}");
+        let late = (at - 15_000) as f32 / 48_000.0;
+        assert!((late - far / 60.0).abs() < 2.0 / 60.0, "{far} m: {late} s");
+    }
+    assert!(waved(26.0).is_none(), "the wave dies at its end");
 }

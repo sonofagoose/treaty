@@ -19,8 +19,8 @@ pub struct Fight {
     /// When Hum last took a blow (0: never), and where and when he last dodged.
     pub hit_at: u64,
     pub dodged: Option<([f32; 3], u64)>,
-    /// When Hum last struck, and the chord he struck in.
-    pub struck: Option<(u64, sonido_theory::Cell)>,
+    /// Hum's last strike: when, in what chord, the way he faced, and whether it was on the tick.
+    pub struck: Option<Struck>,
     /// The landings of the last second: when, where, and in what chord, for their flash.
     pub landings: Vec<(u64, [f32; 3], sonido_theory::Cell)>,
 }
@@ -35,6 +35,15 @@ impl Default for Fight {
             landings: Vec::new(),
         }
     }
+}
+
+/// A strike, for its light.
+#[derive(Clone, Copy, Debug)]
+pub struct Struck {
+    pub at: u64,
+    pub cell: sonido_theory::Cell,
+    pub face: f32,
+    pub on_tick: bool,
 }
 
 /// The first held-tone slot a creature's swell sounds in: the cave's ground has 1 and 2.
@@ -75,6 +84,7 @@ impl Play {
             clock: &self.clock,
             window,
             hum: [self.hum.body.x, self.hum.body.y, self.hum.body.z],
+            face: self.hum.body.face,
             untouchable: self.hum.body.iframes > 0.0,
             home: self.harmony.home,
             cell: self.harmony.cell,
@@ -83,6 +93,7 @@ impl Play {
             dodged,
             hum_held: hands.hum_held,
             held: self.wheel_open(now),
+            sound_speed: self.harmony.faces.sound_speed,
         };
         let mut said = Vec::new();
         let pack = if self.in_cave() {
@@ -223,10 +234,35 @@ impl Play {
                 note,
                 in_chord,
                 on_tick,
+                face,
                 ..
             } => {
                 self.done.strikes += 1;
-                self.fight.struck = Some((at, self.harmony.cell));
+                // he turns to the nearest; on the tick a fork with its octave rings an octave over
+                // the note, in Gameguy's fork's register, clear of the chords below it
+                if let Some(face) = face {
+                    self.hum.body.face = face;
+                }
+                self.fight.struck = Some(Struck {
+                    at,
+                    cell: self.harmony.cell,
+                    face: self.hum.body.face,
+                    on_tick,
+                });
+                if on_tick {
+                    let n = self.n.fight;
+                    out.push(strike(
+                        at,
+                        Family::ForkOctave,
+                        note.up(Note::OCTAVE).up(Note::OCTAVE),
+                        n.tick_fork_gain,
+                        0.0,
+                        Source::Strike,
+                    ));
+                    if let Some(Sound::Strike(s)) = out.last_mut() {
+                        s.ring = n.tick_fork_ring;
+                    }
+                }
                 let (family, dull) = if in_chord {
                     (Family::Bell, 0.0)
                 } else {
@@ -241,6 +277,22 @@ impl Play {
                     dull,
                     Source::Strike,
                 ));
+            }
+            Out::Waved { id, at, strength } => {
+                // the note arriving: the creature rings its root, as hard as the wave met it
+                let note = root_of(self, id).up(Note::OCTAVE);
+                let gain = self.n.fight.wave_gain * strength;
+                out.push(strike(
+                    at,
+                    Family::String,
+                    note,
+                    gain,
+                    0.0,
+                    Source::Creature,
+                ));
+                if let Some(Sound::Strike(s)) = out.last_mut() {
+                    s.ring = 0.6;
+                }
             }
             Out::Listening { id, at } => {
                 let note = root_of(self, id).up(Note::OCTAVE).up(Note::OCTAVE);

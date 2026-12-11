@@ -87,7 +87,16 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         (composure * rings as f32).round() as usize
     };
     let knock = levels.get(Source::Knock.id());
-    let light = awake * (0.55 + (8.0 * hum_level + 2.5 * call_level + 6.0 * knock).min(0.45));
+    // a strike on Drip's tick flashes him for a fifth of a second
+    let flash = o
+        .fight
+        .struck
+        .filter(|s| s.on_tick && now >= s.at)
+        .map_or(0.0, |s| {
+            (1.0 - (now - s.at) as f32 / (RATE as f32 * 0.2)).max(0.0)
+        });
+    let light =
+        awake * (0.55 + (8.0 * hum_level + 2.5 * call_level + 6.0 * knock + flash).min(0.45));
     let hc = with(BONE, light);
     let lie_k = o.lying(now);
     // lying down: his height turns into a length along the water, as the page laid things flat
@@ -116,18 +125,40 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         0.05,
         with(BONE, 0.12 * awake),
     );
-    // a strike: a brief arc of the chord's colour before him
-    if let Some((at, cell)) = o.fight.struck {
-        let t = now.saturating_sub(at) as f32 / RATE as f32;
-        if now >= at && t < 0.18 {
-            let fade = 1.0 - t / 0.18;
-            let before = Round {
-                u: [0.0, 0.0, -1.0],
-                v: [1.0, 0.0, 0.0],
-                ..Round::level([bx, by + 0.6, bz], 1.0 + 0.6 * t / 0.18)
-            };
-            let arc = before.arc(o.hum.body.face - 1.1, o.hum.body.face + 1.1);
-            d.round(&arc, 10, 0.1, with(chord_colour(cell), 0.95 * fade), &lay);
+    // a strike: an arc on the ground before him, sweeping out to its reach in a fifth of a second,
+    // in the chord's colour edged with bone; and its note carrying, a ring going out to the wave's
+    // end
+    let reach = o.combat.n.strike.reach;
+    if let Some(s) = o.fight.struck {
+        let t = now.saturating_sub(s.at) as f32 / RATE as f32;
+        if now >= s.at && t < 0.2 {
+            let k = t / 0.2;
+            let fade = 1.0 - k;
+            let ground = o.footing() + 0.05;
+            for (r, colour, width) in [
+                (reach * (0.55 + 0.45 * k), chord_colour(s.cell), 0.16),
+                (reach * (0.55 + 0.45 * k) - 0.25, BONE, 0.06),
+            ] {
+                let before = Round {
+                    u: [0.0, 0.0, -1.0],
+                    v: [1.0, 0.0, 0.0],
+                    ..Round::level([bx, ground, bz], r)
+                };
+                let arc = before.arc(s.face - 1.1, s.face + 1.1);
+                d.round(&arc, 24, width, with(colour, 0.95 * fade), &lay);
+            }
+        }
+    }
+    let wave = o.combat.n.strike.wave;
+    for w in &o.combat.waves {
+        if w.reach > reach {
+            let fade = 1.0 - (w.reach - reach) / (wave - reach).max(0.01);
+            d.ground_ring(
+                [w.from[0], w.from[1] + 0.03, w.from[2]],
+                w.reach,
+                0.08,
+                with(chord_colour(w.cell), 0.5 * fade),
+            );
         }
     }
     // humming together: the shape of the fifth they sing, three by two, blooming on the page between

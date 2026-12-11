@@ -91,8 +91,10 @@ below, going over home brings him back up.
   is one: the spigot once it lights, then the pool.
 - Dodge on the tick, or jump the ring on its beat, and the pocket opens: the world at 0.4 for a bar,
   the sound warm and muffled, your strikes bright on top. Off the beat a dodge still gets you clear.
-- Each strike plays the next note of the chord's arpeggio. In the creature's own chord it calms
-  twice as fast, on the tick a third again. Calm, it stops and listens.
+- Hum turns to the nearest creature and strikes everything in front of him within 9 m; the note
+  carries on as a wave out to 25 m, weaker as it goes (Morgan: "is there supposed to be an attack
+  with some range?"). Each strike plays the next note of the chord's arpeggio. In the creature's own
+  chord it calms twice as fast, on the tick a third again. Calm, it stops and listens.
 - Hold R2 and the listening ones are tethered. Step the chord home: each locks as you pass its
   chord, and on C they bloom together into lights that orbit Hum and voices in your band. The wheel
   shows each creature on its wedge.

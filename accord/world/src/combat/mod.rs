@@ -21,10 +21,12 @@ mod pack;
 mod round_up;
 #[cfg(test)]
 mod tests;
+mod wave;
 
 pub use creature::{Creature, Kind, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 pub use pack::Pack;
+pub use wave::Wave;
 
 use sonido_theory::{Cell, Note};
 
@@ -47,15 +49,18 @@ pub struct Turn<'a> {
     pub clock: &'a Clock,
     /// How near a beat a press is on it, seconds.
     pub window: f32,
-    /// Hum: where his feet are, untouchable now, the chord under him and whether the third is
-    /// found.
+    /// Hum: where his feet are, the way he faces, untouchable now, the chord under him and whether
+    /// the third is found.
     pub hum: [f32; 3],
+    pub face: f32,
     pub untouchable: bool,
     pub home: Home,
     pub cell: Cell,
     pub third: bool,
     /// The pack waiting while time is thick: nothing winds up, and wind-ups wait.
     pub held: bool,
+    /// How fast a sound travels, metres a second: a strike's wave goes at it.
+    pub sound_speed: f32,
     /// The hands: a strike, a dodge that went, the hum held.
     pub strike: bool,
     pub dodged: bool,
@@ -91,13 +96,21 @@ pub enum Out {
         at: u64,
         until: u64,
     },
-    /// A strike sounded `note`, on the creature `id` if it reached one; in its chord, on the beat.
+    /// A strike sounded `note`, on the nearest creature `id` if it reached one; in its chord, on
+    /// the beat; Hum turned to face `face` if he turned to one.
     Struck {
         id: Option<usize>,
         at: u64,
         note: Note,
         in_chord: bool,
         on_tick: bool,
+        face: Option<f32>,
+    },
+    /// A strike's wave reached creature `id` past the reach, this strong of a strike.
+    Waved {
+        id: usize,
+        at: u64,
+        strength: f32,
     },
     /// A creature calmed: it listens.
     Listening {
@@ -166,6 +179,8 @@ pub struct Combat {
     /// When the next strike may come, and the arpeggio's next note.
     strike_ready: u64,
     arp: usize,
+    /// The strikes' notes carrying outward.
+    pub waves: Vec<Wave>,
     /// When the last dodge went.
     dodged_at: Option<u64>,
     /// Where Hum stood when he dodged.
@@ -204,6 +219,7 @@ impl Combat {
             down_until: None,
             strike_ready: 0,
             arp: 0,
+            waves: Vec::new(),
             dodged_at: None,
             dodged_from: [0.0; 3],
             next_beat: None,
@@ -311,6 +327,7 @@ impl Combat {
             motion::orbit(c, t);
         }
         self.strike(t, pack, out);
+        self.carry(t, pack, out);
         self.round_up(t, pack, out);
     }
 

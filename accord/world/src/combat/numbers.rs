@@ -11,6 +11,18 @@ use crate::body::Dodge;
 pub struct Strikes {
     /// How near a creature must be for a strike to reach it, in metres.
     pub reach: f32,
+    /// Hum turns to face the nearest creature not yet calm within this many times the reach
+    /// (0: he never turns).
+    pub turn: f32,
+    /// Past `near` metres, only what is in front of him is struck: within the angle whose cosine
+    /// is `front`.
+    pub near: f32,
+    pub front: f32,
+    /// Its note carries as a wave at the speed of sound out to `wave` metres, and strikes each
+    /// creature past the reach once as it arrives: whole at the reach, `wave_least` of it at the
+    /// wave's end.
+    pub wave: f32,
+    pub wave_least: f32,
     /// Seconds between strikes; in the pocket a sixth of a beat, but within these.
     pub cooldown: f32,
     pub flurry_min: f32,

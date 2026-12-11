@@ -16,6 +16,7 @@ pub mod pulse;
 pub mod solid;
 pub mod steer;
 pub mod terrain;
+pub mod things;
 
 pub use content::Content;
 pub use event::{Event, Family, What};

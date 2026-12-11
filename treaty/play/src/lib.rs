@@ -280,7 +280,7 @@ impl Play {
             } else {
                 &mut self.garden.things
             };
-            self.harmony.react(things);
+            things.react(&self.harmony);
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view

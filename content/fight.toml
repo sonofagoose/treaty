@@ -10,6 +10,8 @@ time = 0.20               # how long it dashes
 iframes = 0.20            # how long nothing touches Hum
 cooldown = 0.35           # before the next
 on = "right"              # the face it is on: "right" (A, beside the sprint it starts) or "top" (X)
+dash = 6.0                # with nothing threatening the press is a dash instead: this far (Gameguy's,
+dash_s = 0.15             # after Morgan: "dashes should actually cover some ground"), over this long
 
 [strike]                  # the left face: the next note of the chord's arpeggio
 reach = 4.6               # a creature this near is struck

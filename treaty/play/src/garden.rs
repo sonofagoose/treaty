@@ -268,6 +268,7 @@ impl Play {
                             slot: 1 + i as u8,
                             note,
                             gain: self.cave.ground_gain,
+                            source: crate::Source::Ground,
                         });
                     }
                 }

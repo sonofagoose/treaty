@@ -119,6 +119,7 @@ impl Play {
                             slot: 1 + i as u8,
                             note,
                             gain: 0.0,
+                            source: crate::Source::Ground,
                         });
                     }
                 }

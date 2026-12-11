@@ -69,6 +69,13 @@ pub struct FightSounds {
     pub down_gain: f32,
     /// A creature home, sounding in the band: how loud.
     pub band_gain: f32,
+    /// The pocket opening: a fork on the chord's root, this loud, ringing this long.
+    pub pocket_gain: f32,
+    pub pocket_ring: f32,
+    /// A calm creature wild again: a sour note sinking to its root, this loud.
+    pub sour_gain: f32,
+    /// A landmark's water running down its channel: a run down its chord, each note this loud.
+    pub run_gain: f32,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]

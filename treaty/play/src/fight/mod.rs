@@ -5,14 +5,14 @@ use accord_world::Family;
 use accord_world::STEP;
 use accord_world::body::stick_to_world;
 use accord_world::combat::{Out, Turn};
-use accord_world::harmony::Strike;
+use accord_world::harmony::{Strike, arpeggio};
 use accord_world::pulse::{AudioFeel, TimeFeel};
 use sonido_theory::Note;
 
 use crate::{Hands, Play, RATE, Sound, Source, secs};
 
 /// Hum's side of the fight, for the light and the sound.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Fight {
     /// How time moves now: the world, the beat, Hum, the sound's warmth.
     pub feel: TimeFeel,
@@ -21,6 +21,8 @@ pub struct Fight {
     pub dodged: Option<([f32; 3], u64)>,
     /// When Hum last struck, and the chord he struck in.
     pub struck: Option<(u64, sonido_theory::Cell)>,
+    /// The landings of the last second: when, where, and in what chord, for their flash.
+    pub landings: Vec<(u64, [f32; 3], sonido_theory::Cell)>,
 }
 
 impl Default for Fight {
@@ -30,6 +32,7 @@ impl Default for Fight {
             hit_at: 0,
             dodged: None,
             struck: None,
+            landings: Vec::new(),
         }
     }
 }
@@ -42,11 +45,17 @@ impl Play {
     pub(crate) fn fight_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let dodge = self.combat.n.dodge;
         let way = stick_to_world(hands.stick, self.hum.steer.yaw());
-        let dodged = hands.dodge && !self.combat.down(now) && self.hum.body.dodge(way, &dodge);
+        // A pressed: with a danger near, the dodge; with none, a dash that covers ground
+        let danger = self.combat.engaged(&self.here().pack, self.hum_at());
+        let pressed = hands.dodge && !self.combat.down(now);
+        let dodged = pressed && danger && self.hum.body.dodge(way, &dodge);
+        let dashed = pressed && !danger && self.hum.body.dash(way, &dodge);
         if dodged {
             self.done.dodges += 1;
             self.fight.dodged = Some(([self.hum.body.x, self.hum.body.y, self.hum.body.z], now));
-            // a dodge is a move like any other: a note of the chord under him, breathed
+        }
+        if dodged || dashed {
+            // a dodge or a dash is a move like any other: a note of the chord under him, breathed
             let n = self.n.fight;
             let root = self.harmony.chord().root;
             out.push(Sound::Strike(Strike {
@@ -129,12 +138,14 @@ impl Play {
                     slot,
                     note,
                     gain: 0.035,
+                    source: Source::Creature,
                 });
                 out.push(Sound::Held {
                     at: land_at,
                     slot,
                     note,
                     gain: 0.0,
+                    source: Source::Creature,
                 });
                 self.tell(format!(
                     "the fight: a creature winds up, at {:.1} s",
@@ -146,6 +157,11 @@ impl Play {
                     .checked_down(Note::OCTAVE)
                     .unwrap_or(root_of(self, id));
                 out.push(strike(at, Family::Skin, low, 0.05, 0.3, Source::Creature));
+                // where it lands flashes, in its chord's colour
+                let c = &self.here().pack.creatures[id];
+                let (mark, cell) = (c.at, c.cell);
+                self.fight.landings.retain(|l| at < l.0 + RATE as u64);
+                self.fight.landings.push((at, mark, cell));
                 self.tell(format!("the fight: it lands, at {:.1} s", secs(at)));
             }
             Out::Hit { at, way } => {
@@ -183,6 +199,20 @@ impl Play {
             }
             Out::Pocket { at, .. } => {
                 self.done.pockets += 1;
+                // the pocket opens with a long fork on the chord's root
+                let root = self.harmony.chord().root.up(Note::OCTAVE);
+                let n = self.n.fight;
+                out.push(strike(
+                    at,
+                    Family::Fork,
+                    root,
+                    n.pocket_gain,
+                    0.0,
+                    Source::Strike,
+                ));
+                if let Some(Sound::Strike(s)) = out.last_mut() {
+                    s.ring = n.pocket_ring;
+                }
                 self.tell(format!(
                     "the fight: a dodge on the beat opens the pocket, at {:.1} s",
                     secs(at)
@@ -258,7 +288,36 @@ impl Play {
                     secs(at)
                 ));
             }
+            Out::Unsettled { id, at } => {
+                // calm run out unheard: a short sour note sinking to its root
+                let root = root_of(self, id);
+                let sour = root.up(Note::DIATONIC_SEMITONE);
+                let gain = self.n.fight.sour_gain;
+                out.push(strike(at, Family::Bar, sour, gain, 0.5, Source::Creature));
+                out.push(strike(
+                    at + RATE as u64 / 8,
+                    Family::Bar,
+                    root,
+                    gain,
+                    0.5,
+                    Source::Creature,
+                ));
+                self.tell(format!(
+                    "the fight: a calm creature, untethered, is wild again, at {:.1} s",
+                    secs(at)
+                ));
+            }
             Out::GroupHealed { group, at } => {
+                // the water runs down the landmark's channel: a run down its chord as it goes
+                if let Some(c) = self.here().pack.creatures.iter().find(|c| c.group == group) {
+                    let notes = arpeggio(self.harmony.home.chord_on(c.cell), self.harmony.third);
+                    let fill = self.here().terrain.basin.map_or(1.5, |b| b.fill_s);
+                    let gain = self.n.fight.run_gain;
+                    for (k, note) in notes.iter().rev().enumerate() {
+                        let when = at + (fill * k as f32 / notes.len() as f32 * RATE as f32) as u64;
+                        out.push(strike(when, Family::Bell, *note, gain, 0.0, Source::Band));
+                    }
+                }
                 if self.in_cave() {
                     self.below.terrain.flow(group, at);
                 } else {
@@ -326,93 +385,4 @@ impl Play {
 }
 
 #[cfg(test)]
-mod tests {
-    use accord_world::combat::State;
-    use accord_world::pulse::Clock;
-    use sonido_theory::Cell;
-
-    use crate::testing::play;
-    use crate::{Act, Hands, Here, Play, Sound};
-
-    /// The play in the Garden, the page stood, Hum on the terrace a few metres off the nipper.
-    fn on_the_terrace() -> Play {
-        let mut o = play();
-        o.act = Act::Free(Here::Above);
-        o.scene.stand = 1.0;
-        o.clock = Clock::new(o.clock.bpm(), 0);
-        let home = o.garden.pack.creatures[0].home;
-        o.hum.body.x = home[0] + 3.0;
-        o.hum.body.y = home[1];
-        o.hum.body.z = home[2];
-        o
-    }
-
-    #[test]
-    fn drip_ticks_once_a_beat_and_counts_the_danger_in_in_its_chord() {
-        let mut o = on_the_terrace();
-        o.harmony.cell = Cell::major(11);
-        let mut out = Vec::new();
-        for step in 0..600u64 {
-            o.hum.body.iframes = 1.0;
-            o.step(&Hands::default(), step * 800, &mut out);
-        }
-        let ticks: Vec<(u64, Option<sonido_theory::Note>)> = out
-            .iter()
-            .filter_map(|s| match s {
-                Sound::DripTick { at, pitch, .. } => Some((*at, *pitch)),
-                _ => None,
-            })
-            .collect();
-        assert!(!ticks.is_empty(), "Drip wakes for the fight");
-        let mut ats: Vec<u64> = ticks.iter().map(|t| t.0).collect();
-        ats.dedup();
-        assert_eq!(ats.len(), ticks.len(), "one tick a beat");
-        // counting the nipper in: its root as it winds up, the octave as it lands
-        let f = sonido_theory::Key::C.chord_on(Cell::major(11)).root;
-        let pitched: Vec<sonido_theory::Note> = ticks.iter().filter_map(|t| t.1).collect();
-        assert!(pitched.contains(&f), "{pitched:?}");
-        assert!(pitched.contains(&f.up(sonido_theory::Note::OCTAVE)));
-    }
-
-    #[test]
-    fn the_round_up_brings_it_home_and_the_channel_runs() {
-        let mut o = on_the_terrace();
-        o.harmony.cell = Cell::major(11);
-        o.garden.pack.creatures[0].state = State::Listening { bars_left: 4 };
-        let mut out = Vec::new();
-        let held = Hands {
-            hum_held: true,
-            ..Hands::default()
-        };
-        o.step(&held, 10_000, &mut out);
-        assert_eq!(
-            o.garden.pack.creatures[0].state,
-            State::Lassoed { locked: true }
-        );
-        // home with the hum held
-        o.step(
-            &Hands {
-                sharp: true,
-                ..held
-            },
-            11_000,
-            &mut out,
-        );
-        assert!(
-            o.combat.band.first().is_some_and(|c| c.healed()),
-            "home, in the band"
-        );
-        assert!(
-            o.garden.pack.creatures.is_empty(),
-            "and gone from the place"
-        );
-        assert!(
-            o.garden
-                .terrain
-                .channels
-                .iter()
-                .any(|c| c.group == 0 && c.flowing_since.is_some())
-        );
-        assert_eq!(o.done.healed, 1);
-    }
-}
+mod tests;

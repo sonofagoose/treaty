@@ -59,7 +59,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     } else {
         garden::draw(o, d, now, levels);
         terrain::draw(o, d, now);
-        creatures::draw(o, d, now);
+        creatures::draw(o, d, now, levels);
     }
     let g = &o.harmony;
     let ev = o.evening;
@@ -77,9 +77,17 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         0.0
     };
     let (bx, bz) = (bx + shaken, bz - shaken * 0.6);
+    // each blow takes one of his rings, from the top down; knocked down, all of them; and a knock
+    // against anything flashes him
     let composure = f32::from(o.combat.composure) / f32::from(o.combat.n.hit.composure.max(1));
-    let light =
-        awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45)) * (0.55 + 0.45 * composure);
+    let rings = o.hum.figure.ring.len();
+    let lit = if o.combat.down(now) {
+        0
+    } else {
+        (composure * rings as f32).round() as usize
+    };
+    let knock = levels.get(Source::Knock.id());
+    let light = awake * (0.55 + (8.0 * hum_level + 2.5 * call_level + 6.0 * knock).min(0.45));
     let hc = with(BONE, light);
     let lie_k = o.lying(now);
     // lying down: his height turns into a length along the water, as the page laid things flat
@@ -100,7 +108,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         feet: [bx, by, bz],
         ..o.hum.pose
     };
-    hum::figure(d, &o.hum.figure, &pose, 0.05, hc, &lay);
+    hum::figure(d, &o.hum.figure, &pose, 0.05, hc, lit, &lay);
     // his shadow ring on whatever is under him
     d.ground_ring(
         [bx, o.footing() + 0.02, bz],

@@ -135,6 +135,10 @@ pub struct Dodge {
     pub iframes: f32,
     pub cooldown: f32,
     pub on: Face,
+    /// With nothing threatening, the same press is a dash: this far, over this long, on top of
+    /// whatever the legs do (Gameguy's, after Morgan: "dashes should actually cover some ground").
+    pub dash: f32,
+    pub dash_s: f32,
 }
 
 /// A face button, by where it sits.
@@ -341,6 +345,17 @@ impl Body {
             self.grounded = false;
             self.vy = 3.0;
         }
+    }
+
+    /// A dash along `way` (the world's x and z; none: the way it faces), as `d` has it, unless one
+    /// was too recent: a throw on top of its legs, and no untouchability. True if it went.
+    pub fn dash(&mut self, way: [f32; 2], d: &Dodge) -> bool {
+        if self.cooldown > 0.0 || self.rescue.is_some() {
+            return false;
+        }
+        self.throw(way, d.dash, d.dash_s);
+        self.cooldown = d.cooldown;
+        true
     }
 
     /// Thrown along `way` (the world's x and z; none: the way it faces), `far` metres over

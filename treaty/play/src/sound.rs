@@ -55,12 +55,14 @@ pub enum Sound {
         pitch: Option<Note>,
         wobble: bool,
     },
-    /// A held tone in a slot (`gain` 0: quiet): the cave's ground, a creature winding up.
+    /// A held tone in a slot (`gain` 0: quiet): the cave's ground, a creature winding up; and
+    /// whose it is, for the light.
     Held {
         at: u64,
         slot: u8,
         note: Note,
         gain: f32,
+        source: Source,
     },
 }
 
@@ -104,11 +106,13 @@ impl Sound {
                 slot,
                 note,
                 gain,
+                source,
             } => Sound::Held {
                 at: at + by,
                 slot,
                 note,
                 gain,
+                source,
             },
         }
     }

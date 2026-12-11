@@ -4,10 +4,11 @@
 //! once home.
 
 use accord_draw::{BONE, Draw, Round};
+use accord_sound::Levels;
 use accord_world::RATE;
 use accord_world::combat::State;
 use sonido_theory::Cell;
-use treaty_play::Play;
+use treaty_play::{Play, Source};
 
 use super::{chord_colour, with};
 
@@ -22,11 +23,24 @@ fn apart(a: Cell, b: Cell) -> f32 {
     }
 }
 
-pub fn draw(o: &Play, d: &mut Draw, now: u64) {
+pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     if o.scene.stand < 0.99 || !o.in_garden() {
         return;
     }
     let secs = now as f32 / RATE as f32;
+    // where a creature lands flashes on the ground, in its chord's colour
+    for &(at, mark, cell) in &o.fight.landings {
+        if now < at || now - at > RATE as u64 * 2 / 5 {
+            continue;
+        }
+        let t = (now - at) as f32 / (RATE as f32 * 0.4);
+        d.ground_ring(
+            [mark[0], mark[1] + 0.03, mark[2]],
+            0.5 + 1.5 * t,
+            0.12,
+            with(chord_colour(cell), 0.9 * (1.0 - t)),
+        );
+    }
     let hum = [
         o.hum.body.x,
         o.hum.body.y + o.hum.figure.middle,
@@ -49,7 +63,15 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         let bright = 0.75 + 0.6 * c.flash;
         match c.state {
             State::Healed { .. } => {
-                ring(d, p, 0.18, 8, with(colour, 0.9));
+                // home, a light about Hum's head, pulsing as the band sounds
+                let band = levels.get(Source::Band.id());
+                ring(
+                    d,
+                    p,
+                    0.18 * (1.0 + 2.0 * band),
+                    8,
+                    with(colour, (0.6 + 6.0 * band).min(1.0)),
+                );
                 continue;
             }
             State::Listening { .. } => {

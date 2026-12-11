@@ -61,8 +61,16 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         (1.0 - (dx * dx + dz * dz).sqrt() / 14.0).clamp(0.0, 1.0)
     };
     let pipe_level = levels.get(Source::Pipe.id());
-    // its knock, Hum's coming against it, lights it as it sounds
-    let knock_level = levels.get(Source::Knock.id());
+    // its knock, Hum's coming against it, lights it as it sounds: only his knock against it
+    let at_it = {
+        let (dx, dz) = (bx - f[0], bz - f[2]);
+        (dx * dx + dz * dz).sqrt() < 2.6
+    };
+    let knock_level = if at_it {
+        levels.get(Source::Knock.id())
+    } else {
+        0.0
+    };
     let lit = (0.08
         + 0.55 * near * awake
         + 1.5 * call_level

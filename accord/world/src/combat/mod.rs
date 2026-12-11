@@ -121,6 +121,11 @@ pub enum Out {
         note: Note,
         full: bool,
     },
+    /// A calmed creature heard no tether in time, and is wild again.
+    Unsettled {
+        id: usize,
+        at: u64,
+    },
     /// Every creature of a landmark is home.
     GroupHealed {
         group: u8,
@@ -319,10 +324,11 @@ impl Combat {
         let at = t.clock.at(k);
         let one = t.clock.is_one(k);
         if one {
-            for c in &mut pack.creatures {
+            for (id, c) in pack.creatures.iter_mut().enumerate() {
                 if let State::Listening { bars_left } = c.state {
                     c.state = if bars_left <= 1 {
                         c.calm = 0.0;
+                        out.push(Out::Unsettled { id, at });
                         State::Wild
                     } else {
                         State::Listening {

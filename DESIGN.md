@@ -40,12 +40,24 @@ face, sprints when held; pressed with nothing threatening it dashes 6 m (Morgan:
 actually cover some ground"), and with a danger near it dodges (tried in his hands first; if it
 fights the sprint, the dodge moves to the top face). The left face strikes. The top face names
 things in the songbook. L1 steps the chord a fifth flatward and L2 a fifth sharpward; down and up on
-the D-pad go under, to the relative minor, and back. R1 tapped calls; held, it opens the wheel and
-time thickens to a quarter. R2 held hums: each bar held swells, a voice joining on its one, and let
+the D-pad go under, to the relative minor, and back. R1 tapped calls, and the call sounds the land:
+its ring reaches the whole place, each thing answering as it arrives, softer with distance, and
+passing it on to its kin; a wild creature cries back low in its root; a landmark's spring answers
+stopped and dull while dry, clear once won. Held, R1 opens the wheel and time thickens to a
+quarter. R2 held hums: each bar held swells, a voice joining on its one, and let
 go on Drip's tick after a bar it lands, the chord ringing out from Hum, fullest on the one; Drip
 sings along with a hum come in on his beat; in a fight R2 tethers. Start opens the songbook, Select
 the bench, both together quit. L3 marks a moment in the take. Nothing needs the right stick and a
 face button at once.
+
+**Taught by need** (Morgan, 2026-11-21, after his first real play got lost at Drip: show each verb
+by need, answer every try). When a thing is needed, the handheld is drawn small beside Drip with its
+control lit, flashing on his tick for what is judged there and glowing for what is held: near a lift
+on another chord, the trigger toward its chord (and the lift shows faintly where it would stand); a
+creature winding up on Hum, A; one in reach, the strike; one calm and listening, R2; creatures
+tethered, the trigger toward the chord they lock on, then home; a hum held a bar, R2 let go. Each
+ask goes for good once its thing has been done a few times. The songbook has a page for each thing
+Hum can do, drawn without words, and opens on the page of what is needed now.
 
 **Moving.** Moving feels and works as Super Mario Sunshine's (its decompiled numbers, scaled to
 Hum): a quick start that eases near the top, turns that stay tight at speed, a skid, and the jumps
@@ -74,7 +86,12 @@ quarter, Hum's legs too, and what rings rings longer; the pack waits; each creat
 wedge, and a wedge rested on hums its chord before it is chosen.
 
 **The first Garden.** When the page stands up Hum is at the dry basin under the spigot, and three
-landmarks are in sight (working names until Morgan and JJ name them):
+landmarks are in sight (working names until Morgan and JJ name them). The first time, the eye, still
+the scene's, lifts and turns until the nearest landmark stands whole in the frame, its dry spring
+answering, then comes in behind Hum facing it, and the view is the hand's. A landmark reads as a
+goal from anywhere: a spring at its top stands a line of its chord's colour, dim and trembling while
+it is dry, bright with water falling from it once won; its rim is in its chord's colour; its channel
+runs dashed and dry to the basin, where a dark ring waits for each landmark.
 1. the High Terrace: steps that rise on F; one nipper;
 2. the Broken Chasm: a gap crossed by the leap; a nipper and a charger;
 3. the Sunken Hollow: reached by bridges that exist under; a nipper, a charger and a heavy.
@@ -93,8 +110,11 @@ below, going over home brings him back up.
   bar, on the one, with a ring you jump. Never two on one beat. They swell as they wind up; they
   never tick.
 - Drip stays on Hum's head, turns to face the danger landing soonest, takes its colour, and counts
-  its wind-up in its notes. With no danger he points, in his own colour, at the way on once there
-  is one: the spigot once it lights, then the pool.
+  its wind-up in its notes. With no danger he points the way on once there is one: in his own
+  colour the spigot once it lights, then the pool, the well on the second evening, and under the
+  Garden, once Hum has hummed there, the way back up; and after twenty seconds with no step toward a
+  landmark not yet won, in that landmark's colour at the next thing on the way to it, with a soft
+  note.
 - Dodge on the tick, or jump the ring on its beat, and the pocket opens: the world at 0.4 for a bar,
   the sound warm and muffled, your strikes bright on top. Off the beat a dodge still gets you clear.
 - Hum turns to the nearest creature and strikes everything in front of him within 9 m; the note

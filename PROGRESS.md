@@ -80,9 +80,32 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   - Measured on the black (the bot through both evenings): a frame every 16.74 ms; at most 2.86 ms
     of work a frame on average, 5.48 ms in the worst; the slowest sound buffer 862 µs of 2,667
     (`results/step4-black-2026-12-10.txt`).
-- **Next:** step 5, the Garden shows itself.
+- **Step 5, the Garden shows itself, is on the black** (`82f0475`), not yet played by him:
+  - the reveal: as the Garden is first entered the eye lifts and turns until the terrace stands
+    whole in the frame, its dry spring answering, then comes in behind Hum facing it;
+  - a landmark reads as a goal: its spring a standing line of its chord's colour, dim and trembling
+    while dry, water falling once won; its rim in that colour; its channel dashed and dry;
+  - the call sounds the land: things answer across the whole place, softer with distance, and pass
+    it on to their kin; a wild creature cries back low; a spring answers dry or clear;
+  - Drip points the way: after 20 s with no step toward a landmark, at the next thing on the way to
+    it in its colour; the well on the second evening, the way up under the Garden;
+  - asks by need (`content/asks.toml`): the handheld small beside Drip, its control lit, for a
+    lift, a wind-up, a strike, a tether, the way home, a landing, each gone after a few; a lift
+    on another chord shows where it would stand;
+  - the songbook's new pages: the strike, the dodge and the pocket, the tether and home, the swell
+    and its landing, the dash; it opens on the page of what is needed now; its words are content;
+  - the water's run falls through the home chord as a landmark is won.
+  - Measured. Here, headless: 4.0% rough, the longest rough stretch 0.94 s (the bloom's F ringing
+    into home's G for half a second after the chord comes home: the round-up he played), peak
+    0.507. On the black: a frame every 16.74 ms; at most 2.86 ms of work a frame on average,
+    5.46 ms in the worst; the slowest sound buffer 883 µs of 2,667
+    (`results/step5-black-2026-12-10.txt`).
+- **Next:** step 6, the band on Sonido, measured first.
 
 ## Log
+
+- **2026-12-10.** Step 5, the Garden shows itself: the reveal, landmarks as goals, the call
+  sounding the land, Drip pointing, asks by need, the songbook's new pages. On the black.
 
 - **2026-12-10.** Step 4, the feel: the dash, the strike's reach and wave, every cue a sound and a
   light, the breathing body, solid stalks, the page at the top of the dial, the governor. On the

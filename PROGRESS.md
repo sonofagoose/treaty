@@ -13,8 +13,8 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   before his first chord change, no press of A in the fight, no pocket, and four minutes lost after
   Landmark 1. Three of his rules were broken, rhythm lived only in fights, and two rows of
   `HELD.md` were not in the build. `HELD.md` now says where each row lives in Treaty.
-- **The band keeps no time of its own.** A creature home sounds once when the chord changes, and
-  on the bar's one only while Drip ticks (it played every bar's one while he slept).
+- **The band keeps no time of its own** (it played every bar's one while Drip slept); what it
+  plays now is step 6's.
 - **The opening's bar of calls lets everyone through.** Asked for two bars, the beat's window
   widens, to half a beat by six; from then any four calls earn the hum, and Drip's ripples grow
   plainer with the help. A test holds it: half a beat off every beat is through by eight bars.
@@ -100,9 +100,31 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     0.507. On the black: a frame every 16.74 ms; at most 2.86 ms of work a frame on average,
     5.46 ms in the worst; the slowest sound buffer 883 µs of 2,667
     (`results/step5-black-2026-12-10.txt`).
-- **Next:** step 6, the band on Sonido, measured first.
+- **Step 6, the band on Sonido, is on the black** (`47c89b3`), not yet heard by him:
+  - Sonido's synth renders a block at a call (its pull request 12, merged as `544dc9e`), with a
+    test that it never asks for memory, and its twelve patches measured on the black
+    (`results/band-cost-black-2026-12-10.txt`);
+  - the engine's band: four parts, each Sonido's synth on a factory patch
+    (`content/sound/band.toml`: kalimba, DX glass EP, FM pluck bass, vibraphone), part of the bed
+    the pocket warms, sent to each room; on the speaker a note under G3 sounds an octave up;
+  - a creature home sings its kind's tone of the chord on its kind's part (the nipper: the third,
+    the octave until it is found, on the kalimba). It strums the chord a beat after its bloom,
+    answers each change of chord once, plays on the two and the four while Drip ticks, and lands
+    with a hum. While he sleeps it is silent.
+  - Measured. Here, headless: 3.6% rough, the longest rough stretch 0.77 s (the bloom's F, as
+    before), peak 0.516. On the black: a frame every 16.74 ms; at most 2.94 ms of work a frame on
+    average, 6.44 ms in the worst; the slowest sound buffer 817 µs of 2,667
+    (`results/step6-black-2026-12-10.txt`). The band at its fullest (four parts of four notes) took
+    574 µs alone in the middle buffer, so about 1.4 ms with the rest is an estimate for step 7 to
+    measure.
+- **Next:** step 7, the whole first Garden: the Broken Chasm, the Sunken Hollow, the charger and
+  the heavy, as content.
 
 ## Log
+
+- **2026-12-10.** Step 6, the band on Sonido: Sonido's synth a block at a call, measured on the
+  black; the engine's band of four parts; a creature home plays its kind's tone on its kind's part,
+  in Drip's time. On the black.
 
 - **2026-12-10.** Step 5, the Garden shows itself: the reveal, landmarks as goals, the call
   sounding the land, Drip pointing, asks by need, the songbook's new pages. On the black.

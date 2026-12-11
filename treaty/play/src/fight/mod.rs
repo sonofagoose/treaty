@@ -361,15 +361,21 @@ impl Play {
                 ));
             }
             Out::GroupHealed { group, at } => {
-                // the water runs down the landmark's channel: a run down its chord as it goes
-                if let Some(c) = self.here().pack.creatures.iter().find(|c| c.group == group) {
-                    let notes = arpeggio(self.harmony.home.chord_on(c.cell), self.harmony.third);
-                    let fill = self.here().terrain.basin.map_or(1.5, |b| b.fill_s);
-                    let gain = self.n.fight.run_gain;
-                    for (k, note) in notes.iter().rev().enumerate() {
-                        let when = at + (fill * k as f32 / notes.len() as f32 * RATE as f32) as u64;
-                        out.push(strike(when, Family::Bell, *note, gain, 0.0, Source::Band));
-                    }
+                // the water runs down the landmark's channel into the basin, and its creatures have
+                // come home: a run falling through the home chord to its root as it goes (the
+                // bloom has just sounded the landmark's own chord; its root again over home's fifth
+                // would rub a whole tone for a second)
+                let a = arpeggio(self.harmony.chord(), self.harmony.third);
+                let notes = if self.harmony.third {
+                    vec![a[3], a[2], a[1], a[0]]
+                } else {
+                    vec![a[2], a[1], a[0]]
+                };
+                let fill = self.here().terrain.basin.map_or(1.5, |b| b.fill_s);
+                let gain = self.n.fight.run_gain;
+                for (k, note) in notes.iter().enumerate() {
+                    let when = at + (fill * k as f32 / notes.len() as f32 * RATE as f32) as u64;
+                    out.push(strike(when, Family::Bell, *note, gain, 0.0, Source::Band));
                 }
                 if self.in_cave() {
                     self.below.terrain.flow(group, at);

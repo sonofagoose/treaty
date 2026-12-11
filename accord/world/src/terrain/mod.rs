@@ -204,7 +204,9 @@ pub struct Terrain {
     names: Vec<String>,
     pub voids: Vec<Void>,
     pub channels: Vec<Channel>,
+    /// The landmarks, and each one's name.
     pub landmarks: Vec<Landmark>,
+    landmark_names: Vec<String>,
     /// Seconds a lift and a bridge take to come most of the way.
     pub lift_ease_s: f32,
     pub under_ease_s: f32,
@@ -268,6 +270,7 @@ impl Terrain {
                 ));
             }
         }
+        let landmark_names = landmarks.iter().map(|(name, _)| name.clone()).collect();
         // a spring stands on the highest top of its own landmark under it
         let landmarks = landmarks
             .iter()
@@ -290,6 +293,7 @@ impl Terrain {
             file: file.to_string(),
             basin: f.basin,
             landmarks,
+            landmark_names,
             platforms,
             names,
             voids: voids.into_iter().map(|(_, v)| v).collect(),

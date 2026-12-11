@@ -428,6 +428,7 @@ impl Play {
                     self.garden.terrain.flow(group, at);
                 }
                 self.way_won(at);
+                self.keep = true;
                 self.tell(format!(
                     "landmark {} won: its channel runs, at {:.1} s",
                     group + 1,

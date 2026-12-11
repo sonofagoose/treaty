@@ -59,6 +59,12 @@ pub struct Place {
 }
 
 impl Place {
+    /// Its name: its folder's under `places/`.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     /// The place named `name`, from its folder; its things each of one of `kinds`, its creatures
     /// of one of `creatures`.
     pub fn from_content(

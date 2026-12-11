@@ -114,6 +114,7 @@ impl Play {
                     )),
                     crate::spigot::Out::Third { at } => {
                         self.harmony.third = true;
+                        self.keep = true;
                         out.push(Sound::Open { third: true });
                         out.push(Sound::Chord {
                             at,

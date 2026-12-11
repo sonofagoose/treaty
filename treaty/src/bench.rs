@@ -1,5 +1,6 @@
 //! The bench, in the pause menu: every number in `content/`, nudged by hand and heard at once, kept
 //! with A into `content/hand.toml` (and so held), let go with B. Every move has a sound and a light.
+//! Its first row begins the story again from the dark: nudged on, then A.
 
 use accord_draw::{Draw, hud};
 use accord_plat::{Buttons, Input};
@@ -14,6 +15,8 @@ pub enum Did {
     Nothing,
     /// A number changed for now (a preview) or for good (kept): here is the content to play from.
     Changed(Box<Content>),
+    /// The first row, nudged on and kept: the story begins again from the dark.
+    FromTheDark,
     /// The bench was closed: play from the kept content again.
     Closed,
 }
@@ -24,13 +27,19 @@ pub struct Bench {
     cursor: usize,
     held: u32,
     preview: Option<(String, f64)>,
+    /// The first row nudged on.
+    dark: bool,
 }
+
+/// The first row's words.
+const DARK: &str = "from the dark: nudge on, then A begins again";
 
 impl Bench {
     pub fn open(&mut self) {
         self.open = true;
         self.held = 0;
         self.preview = None;
+        self.dark = false;
     }
 
     pub fn input(
@@ -43,9 +52,8 @@ impl Bench {
         control: &mut Control,
     ) -> Did {
         let numbers = content.numbers();
-        if numbers.is_empty() {
-            return Did::Nothing;
-        }
+        // the rows: the first begins again from the dark, then every number
+        let rows = numbers.len() + 1;
         let cue = |control: &mut Control, c: Cue| {
             control.send(Message::Event(palette.cue(c, now, day, Source::Shell.id())));
         };
@@ -57,26 +65,31 @@ impl Bench {
         if input.pressed.has(Buttons::DPAD_UP) && self.cursor > 0 {
             self.cursor -= 1;
             self.preview = None;
+            self.dark = false;
             cue(control, Cue::Move);
         }
-        if input.pressed.has(Buttons::DPAD_DOWN) && self.cursor + 1 < numbers.len() {
+        if input.pressed.has(Buttons::DPAD_DOWN) && self.cursor + 1 < rows {
             self.cursor += 1;
             self.preview = None;
+            self.dark = false;
             cue(control, Cue::Move);
         }
         // L1 and L2 jump to the group before or after: the numbers of one table go together
-        let group = |k: usize| {
-            numbers[k]
-                .key
-                .rsplit_once('.')
-                .map_or(numbers[k].key.as_str(), |g| g.0)
-                .to_string()
+        let group = |k: usize| match k {
+            0 => String::new(),
+            k => {
+                let key = &numbers[k - 1].key;
+                key.rsplit_once('.')
+                    .map_or(key.as_str(), |g| g.0)
+                    .to_string()
+            }
         };
         if input.pressed.has(Buttons::L2) {
             let here = group(self.cursor);
-            if let Some(k) = (self.cursor + 1..numbers.len()).find(|&k| group(k) != here) {
+            if let Some(k) = (self.cursor + 1..rows).find(|&k| group(k) != here) {
                 self.cursor = k;
                 self.preview = None;
+                self.dark = false;
                 cue(control, Cue::Move);
             }
         }
@@ -88,10 +101,27 @@ impl Bench {
             }
             self.cursor = k;
             self.preview = None;
+            self.dark = false;
             cue(control, Cue::Move);
         }
-        self.cursor = self.cursor.min(numbers.len() - 1);
-        let row = &numbers[self.cursor];
+        self.cursor = self.cursor.min(rows - 1);
+        if self.cursor == 0 {
+            // the first row: either way flips it, and A with it on begins again
+            let side =
+                input.pressed.has(Buttons::DPAD_RIGHT) || input.pressed.has(Buttons::DPAD_LEFT);
+            if side {
+                self.dark = !self.dark;
+                cue(control, if self.dark { Cue::Up } else { Cue::Down });
+            }
+            if input.pressed.has(Buttons::RIGHT) && self.dark {
+                self.dark = false;
+                self.open = false;
+                cue(control, Cue::Confirm);
+                return Did::FromTheDark;
+            }
+            return Did::Nothing;
+        }
+        let row = &numbers[self.cursor - 1];
         let side = if input.held.has(Buttons::DPAD_RIGHT) {
             1.0
         } else if input.held.has(Buttons::DPAD_LEFT) {
@@ -151,9 +181,15 @@ impl Bench {
 
     pub fn draw(&self, d: &mut Draw, content: &Content) {
         let numbers = content.numbers();
-        let rows: Vec<hud::Row<'_>> = numbers
-            .iter()
-            .map(|n| {
+        let first = hud::Row {
+            key: DARK,
+            value: f64::from(u8::from(self.dark)),
+            by_hand: false,
+            integer: false,
+            boolean: true,
+        };
+        let rows: Vec<hud::Row<'_>> = std::iter::once(first)
+            .chain(numbers.iter().map(|n| {
                 let value = self
                     .preview
                     .as_ref()
@@ -166,7 +202,7 @@ impl Bench {
                     integer: n.integer,
                     boolean: n.boolean,
                 }
-            })
+            }))
             .collect();
         hud::bench(d, &rows, self.cursor);
     }

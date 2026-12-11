@@ -52,6 +52,14 @@ bar it lands, the chord ringing out from Hum, fullest on the one; Drip sings alo
 in on his beat; in a fight R2 tethers. Start opens the songbook, Select the bench, both together
 quit. L3 marks a moment in the take. Nothing needs the right stick and a face button at once.
 
+**Kept.** The story is kept on the card at its turns: the opening's end, each landmark won, the
+third found, the night, and back up from under the Garden. The game begins again where it was: the
+landmarks won with their water running, the creatures home in the band, the third, the evenings
+slept, the tempo counted in, the first day as the pools under the Garden remember it, and what Hum
+has done; free in the Garden where he stood (the reveal passing what is left), or, after a night,
+with the dawn over the island. The bench's first row, nudged on and kept, begins the story from the
+dark, and sets the old save aside rather than losing it.
+
 **Taught by need** (Morgan, 2026-11-21, after his first real play got lost at Drip: show each verb
 by need, answer every try). When a thing is needed, the handheld is drawn small beside Drip with its
 control lit, flashing on his tick for what is judged there and glowing for what is held: near a lift

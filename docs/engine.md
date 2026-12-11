@@ -77,15 +77,17 @@ treaty/                the game
           garden.rs (a step free in a place; the Garden's beats), evening.rs (Ending, Dusk),
           cave.rs (Under: the second evening, the well), spigot.rs (the Garden's instrument),
           moves.rs (the moves sounded), shows.rs (what the play says of itself to the drawing),
-          done.rs (what Hum has done, the songbook's pages), hands.rs, sound.rs (Sound, Source),
+          done.rs (what Hum has done, the songbook's pages), save.rs (the story kept at its turns,
+          and put back), hands.rs, sound.rs (Sound, Source),
           bot/ (the scripted player: mod.rs by act, way.rs the beat and the way, fight.rs,
           landmark.rs how it wins each landmark), landmarks.rs (the tests that each landmark needs
           what it is built to need), testing.rs (what the tests start from)
   src/    crate treaty: the program. main.rs, app.rs (the Game a frame works on), run.rs (the live
           and headless loops), files.rs, input.rs, script.rs (hands as lines, scripted or taken),
-          record.rs (a take of his hands on the handheld), voice.rs (the play's sounds as Sonido's
-          messages), draw/ (the scene, Hum's figure, the Garden, the cave, the words, the
-          songbook's leaves and pages), book.rs, bench.rs, shell.rs
+          record.rs (a take of his hands on the handheld), keep.rs (the save on the card: read at
+          the start, written on a thread of its own, set aside from the dark), voice.rs (the
+          play's sounds as Sonido's messages), draw/ (the scene, Hum's figure, the Garden, the
+          cave, the words, the songbook's leaves and pages), book.rs, bench.rs, shell.rs
 tools/    ears/ (roughness, loudness and balance of a sound), read_take.py (what a take holds),
           zig-cc-aarch64.sh (the handhelds' linker), wrapmd.py
 content/  every number (content/README.md); a place is a folder, places/<name>/

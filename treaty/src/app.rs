@@ -70,6 +70,8 @@ pub struct Game {
     pub log: Log,
     /// The take of this session's hands, if one is being kept.
     pub record: Option<crate::record::Recorder>,
+    /// Where the save is kept, if anywhere (`keep.rs`).
+    pub keep: crate::keep::Keep,
 }
 
 impl Game {
@@ -139,6 +141,7 @@ impl Game {
             both_seen: false,
             log,
             record: None,
+            keep: crate::keep::Keep::at(None),
         };
         Ok((game, voice))
     }
@@ -300,6 +303,7 @@ impl Game {
             self.control.send(m);
         }
         self.opening = Some(o);
+        self.keep_save();
     }
 
     pub fn frame(&mut self, input: &Input, now: u64, kernel: bool) {
@@ -350,6 +354,7 @@ impl Game {
                 &mut self.control,
             ) {
                 Did::Changed(c) => self.play_from(&c, "the bench"),
+                Did::FromTheDark => self.begin_again(),
                 Did::Closed => {
                     let content = self.content.clone();
                     self.play_from(&content, "the bench closed");

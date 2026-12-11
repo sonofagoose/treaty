@@ -160,6 +160,11 @@ impl Recorder {
     pub fn mark(&mut self, step: u64) {
         self.line(step, &Line::Mark);
     }
+
+    /// The bench began the story again from the dark.
+    pub fn dark(&mut self, step: u64) {
+        self.line(step, &Line::Dark);
+    }
 }
 
 impl Drop for Recorder {

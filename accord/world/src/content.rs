@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 use toml::Value;
 
@@ -51,6 +52,17 @@ pub fn rows<T: DeserializeOwned>(
                 .map_err(|e| format!("{file}: {what} {name}: {e}"))
         })
         .collect()
+}
+
+/// A text that is not content (a save), read as strictly as content is: `name` says where it came
+/// from, for a text that does not read.
+pub fn read<T: DeserializeOwned>(text: &str, name: &str) -> Result<T, String> {
+    toml::from_str(text).map_err(|e| format!("{name}: {e}"))
+}
+
+/// A value as the text [`read`] reads back.
+pub fn write<T: Serialize>(value: &T) -> Result<String, String> {
+    toml::to_string(value).map_err(|e| e.to_string())
 }
 
 /// Every file of the content, read once, with the hand's values applied.

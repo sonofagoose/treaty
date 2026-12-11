@@ -197,6 +197,9 @@ pub fn live(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32 {
         }
         if let Some(s) = script.as_mut() {
             let due = s.due(frame);
+            if due.dark {
+                game.begin_again();
+            }
             input.held |= due.input.held;
             input.pressed |= due.input.pressed;
             input.released |= due.input.released;
@@ -324,6 +327,9 @@ pub fn headless(a: &Args, mut game: Game, mut voice: accord_sound::Voice) -> i32
             }
             game.content = content.clone();
             game.play_from(&content, "the take");
+        }
+        if due.dark {
+            game.begin_again();
         }
         if game.opening.is_some() {
             for (b, down, at) in due.stamped {

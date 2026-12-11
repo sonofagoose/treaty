@@ -110,6 +110,12 @@ def main():
         said, frames, buffers = [], [], []
     else:
         said, frames, buffers = read_log(log)
+        # where the story began: from a save, or from the dark
+        for line in log.read_text().splitlines():
+            if line.startswith("the save: ") and " read: " in line:
+                print("began from the save: " + line.split(" read: ", 1)[1])
+            elif line.startswith("the save does not read"):
+                print(line)
 
     # the opening
     beats = [(t, s.split(":", 1)[1].strip()) for t, s in said if s.startswith("the opening:")]

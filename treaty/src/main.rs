@@ -12,6 +12,7 @@ mod book;
 mod draw;
 mod files;
 mod input;
+mod keep;
 mod record;
 mod run;
 mod script;
@@ -38,9 +39,13 @@ pub struct Args {
     pub bot: bool,
     /// Draw every page of the songbook into this folder, and stop.
     pub book: Option<PathBuf>,
+    /// The save: read as the game starts and written at the story's turns (`keep.rs`); or read
+    /// only, for a take begun from one.
+    pub save: Option<PathBuf>,
+    pub from: Option<PathBuf>,
 }
 
-const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE] [--record FILE] [--book DIR]";
+const USAGE: &str = "treaty [--headless] [--windowed] [--shell] [--bot] [--frames N] [--dump DIR] [--dump-every K] [--wav FILE] [--hands FILE] [--content DIR] [--log FILE] [--record FILE] [--book DIR] [--save FILE] [--from FILE]";
 
 fn args() -> Result<Args, String> {
     let mut a = Args {
@@ -57,6 +62,8 @@ fn args() -> Result<Args, String> {
         shell: false,
         bot: false,
         book: None,
+        save: None,
+        from: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -88,6 +95,8 @@ fn args() -> Result<Args, String> {
             "--content" => a.content = Some(value("--content")?.into()),
             "--log" => a.log = Some(value("--log")?.into()),
             "--record" => a.record = Some(value("--record")?.into()),
+            "--save" => a.save = Some(value("--save")?.into()),
+            "--from" => a.from = Some(value("--from")?.into()),
             _ => return Err(format!("not a flag: {arg}\n{USAGE}")),
         }
     }
@@ -126,6 +135,10 @@ fn main() {
             std::process::exit(1);
         }
     };
+    game.keep = keep::Keep::at(a.save.clone());
+    if let Some(path) = a.from.as_ref().or(a.save.as_ref()) {
+        game.read_save(path, a.from.is_none());
+    }
     if let Some(path) = &a.record {
         let build = std::fs::read_to_string("build.txt").unwrap_or_else(|_| "unknown".into());
         let bpm = game.opening.as_ref().map_or(0, |o| o.clock.bpm());

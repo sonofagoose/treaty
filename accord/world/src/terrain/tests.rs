@@ -55,6 +55,7 @@ fn lift_and_bridge() -> Terrain {
         }],
         channels: Vec::new(),
         landmarks: Vec::new(),
+        landmark_names: Vec::new(),
         lift_ease_s: 0.35,
         under_ease_s: 0.25,
         ghost: 0.15,

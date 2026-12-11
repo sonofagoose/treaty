@@ -5,8 +5,18 @@ use super::*;
 
 impl Play {
     /// The play from content, its first sample `now`: every part read, or the first that does not
-    /// read named.
+    /// read named. It begins in the dark, or in the Garden if the bench says so
+    /// (`begin_in_garden`).
     pub fn from_content(c: &Content, now: u64) -> Result<Play, String> {
+        let mut play = Play::from_the_dark(c, now)?;
+        if play.n.time.begin_in_garden {
+            play.begin_in_garden(now);
+        }
+        Ok(play)
+    }
+
+    /// The play from content, begun in the dark whatever the bench says.
+    pub fn from_the_dark(c: &Content, now: u64) -> Result<Play, String> {
         let n = Numbers::from_content(c).map_err(|e| format!("the opening: {e}"))?;
         let moves = Moves::from_content(c).map_err(|e| format!("Hum's moves: {e}"))?;
         let figure = Figure::from_content(c).map_err(|e| format!("Hum's figure: {e}"))?;
@@ -24,8 +34,7 @@ impl Play {
         let pulse = PulseNumbers::from_content(c).map_err(|e| format!("the beat: {e}"))?;
         harmony.enter(place.home);
         let day = place.home.key.tonic();
-        let late = n.time.begin_in_garden;
-        let mut play = Play {
+        Ok(Play {
             n,
             hum: Hum::new(moves, figure),
             act: Act::Opening(Opening::Dark),
@@ -58,17 +67,14 @@ impl Play {
             book: crate::done::Words::from_content(c)?,
             told: Vec::new(),
             begun_late: false,
-        };
-        if late {
-            play.begin_in_garden(now);
-        }
-        Ok(play)
+            keep: false,
+        })
     }
 
     /// The play as the opening leaves it, without the opening: the page stood, Hum before the
     /// spigot and facing it, Drip come down to his head, home under him. For trying a thing on the
     /// bench without the opening each time (`begin_in_garden` in `opening.toml`).
-    fn begin_in_garden(&mut self, now: u64) {
+    pub(crate) fn begin_in_garden(&mut self, now: u64) {
         let m = self.mouth();
         self.hum.body.x = m[0];
         self.hum.body.z = m[2] + self.n.page.before_drip;

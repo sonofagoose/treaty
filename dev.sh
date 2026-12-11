@@ -88,6 +88,13 @@ case "${1:-}" in
     # its session's log comes home with it, for ./dev.sh read
     L="$(dirname "$F")/$(basename "$F" | sed 's/^take-/treaty-/')"
     "$HOST" pull "$UNIT" "$L" results/ 2>/dev/null && chmod 644 "results/$(basename "$L")" || true
+    # a take begun from a save comes home with it, and plays back from it
+    S="$(dirname "$F")/$(basename "$F" .txt | sed 's/^take-/save-/').toml"
+    FROM=()
+    if [ -n "$("$HOST" ssh "$UNIT" "test -f '$S' && echo yes" | tr -d '\r')" ]; then
+      "$HOST" pull "$UNIT" "$S" results/ && chmod 644 "results/$(basename "$S")"
+      FROM=(--from "results/$(basename "$S")")
+    fi
     made=$(sed -n 's/^# build \([0-9a-f]*\).*/\1/p' "$T" | head -1)
     if [ -n "$made" ] && [ "$made" != "$(git rev-parse --short HEAD)" ]; then
       echo "   the take was made on build $made, and this is $(git rev-parse --short HEAD): its replay may part from his path"
@@ -95,7 +102,7 @@ case "${1:-}" in
     cargo build --release -q -p treaty
     rm -rf target/take && mkdir -p target/take && cp -r content target/take/content
     rm -f target/take/content/hand.toml
-    SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless --hands "$T" \
+    SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./target/release/treaty --headless --hands "$T" "${FROM[@]}" \
       --content target/take/content --dump target/take/frames --dump-every "${EVERY:-6}" \
       --wav target/take/take.wav --log target/take/log.txt > /dev/null 2>&1 || true
     grep -E 'mark|the opening:|landmark|ran ' target/take/log.txt || true

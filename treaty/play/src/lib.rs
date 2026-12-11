@@ -47,6 +47,7 @@ pub mod numbers;
 pub mod opening;
 pub mod place;
 mod reveal;
+pub mod save;
 mod setup;
 mod shows;
 mod singing;
@@ -196,9 +197,11 @@ pub struct Play {
     pub book: done::Words,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
-    /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the
-    /// Garden's room and the home chord, as the opening would have.
+    /// The play began in the Garden (the bench's `begin_in_garden`, or a save): its first step asks
+    /// for the Garden's room and the home chord, as the opening would have.
     begun_late: bool,
+    /// A turn of the story has passed, to be kept (`save.rs`).
+    pub(crate) keep: bool,
 }
 
 fn secs(samples: u64) -> f32 {
@@ -222,6 +225,11 @@ impl Play {
     }
 
     fn go(&mut self, phase: Act, now: u64) {
+        // the story's turns are kept: the opening's end, the night, and back up from under
+        self.keep |= matches!(
+            (self.act, phase),
+            (Act::Opening(_) | Act::Up, Act::Free(Here::Above)) | (_, Act::Ending(Ending::Night))
+        );
         self.act = phase;
         if !self.free() {
             // out of a place, Drip sleeps
@@ -296,11 +304,7 @@ impl Play {
         self.now = now;
         self.hum.moved.clear();
         if std::mem::take(&mut self.begun_late) {
-            out.push(Sound::Room(self.garden.room.clone()));
-            out.push(Sound::Chord {
-                at: now,
-                chord: Some(self.harmony.chord()),
-            });
+            self.begin_late(now, out);
         }
         let t = secs(now.saturating_sub(self.since));
         // the hands: a call rings whenever Hum is awake; a hum is his own

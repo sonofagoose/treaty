@@ -149,7 +149,17 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   later than before. The songbook has its page. The bot counts in at 108 after the reveal, and the
   rest of its run plays at 108: all three landmarks, the third, both evenings; 12.1% rough, the
   longest stretch 2.05 s, the peak 0.711 as the hollow's three come home with the hum landing.
-- **Next in step 8:** the save, the whole run measured at its worst, JJ's three minutes.
+- **The save is built.** The story is kept in `keep/save.toml` on the unit at its turns (the
+  opening's end, each landmark won, the third, the night, back up from under the Garden) on a
+  thread of its own, and read at the start: landmarks won, creatures home, the third, the evenings,
+  the tempo, the first day's path for the pools, the day's chords for the song, `Done`. The launcher
+  names it for his play only, never the bot's or a take's, and copies it beside each take, which
+  `./dev.sh take` plays back from. The bench's first row begins from the dark and sets the save
+  aside as `save-before.toml`. Here, headless: the bot kept a save at the chasm and a second run
+  went on from it at 108 to the hollow, the third, the night and the cave; a save from the night
+  began with the dawn over the island; the bench's row, driven by scripted hands, began again and
+  its take played back the same way.
+- **Next in step 8:** the whole run measured at its worst, JJ's three minutes.
 
 ## Log
 

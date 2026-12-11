@@ -14,6 +14,7 @@
 //! 140 look -0.5 0           the right stick
 //! 0 set body.toml:run.run_speed 12.5   a number, by its key on the bench, as the content had it
 //! 900 mark                  L3 pressed: a moment asked to be looked at
+//! 960 dark                  the bench began the story again from the dark
 //! 0 kernel                  R1 and R2 were read by the sound thread: their presses are the stamped
 //!                           lines, and the frame's own R1 and R2 only say what is held (the wheel,
 //!                           the hum), as on the handheld
@@ -39,6 +40,7 @@ pub enum Line {
     Look([f32; 2]),
     Set(String, f64),
     Mark,
+    Dark,
     Kernel,
 }
 
@@ -64,6 +66,7 @@ pub fn write(step: u64, line: &Line) -> String {
         Line::Look([x, y]) => format!("{step} look {x} {y}"),
         Line::Set(key, value) => format!("{step} set {key} {value}"),
         Line::Mark => format!("{step} mark"),
+        Line::Dark => format!("{step} dark"),
         Line::Kernel => format!("{step} kernel"),
     }
 }
@@ -78,6 +81,8 @@ pub struct Due {
     /// Numbers to set before the step.
     pub sets: Vec<(String, f64)>,
     pub marks: usize,
+    /// The story begun again from the dark.
+    pub dark: bool,
 }
 
 pub struct Script {
@@ -121,6 +126,7 @@ impl Script {
                     Line::Set(parts[2].to_string(), value)
                 }
                 Some("mark") if parts.len() == 2 => Line::Mark,
+                Some("dark") if parts.len() == 2 => Line::Dark,
                 Some("kernel") if parts.len() == 2 => Line::Kernel,
                 Some(b) if parts.len() == 3 || parts.len() == 5 => {
                     let button = Buttons::named(b).ok_or_else(bad)?;
@@ -218,6 +224,7 @@ impl Script {
                 Line::Look(xy) => self.look = *xy,
                 Line::Set(key, value) => due.sets.push((key.clone(), *value)),
                 Line::Mark => due.marks += 1,
+                Line::Dark => due.dark = true,
                 Line::Kernel => {}
             }
             self.next += 1;
@@ -270,6 +277,7 @@ mod tests {
             (7, Line::Look([-0.5, 0.0])),
             (8, Line::Mark),
             (8, Line::Kernel),
+            (9, Line::Dark),
         ];
         let text: String = said.iter().map(|(s, l)| write(*s, l) + "\n").collect();
         let script = Script::parse(&text, "test").unwrap();

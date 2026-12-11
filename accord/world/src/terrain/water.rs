@@ -37,6 +37,20 @@ pub struct Basin {
 }
 
 impl Terrain {
+    /// The name of landmark `group`, as its file names it.
+    #[must_use]
+    pub fn landmark_name(&self, group: u8) -> Option<&str> {
+        let i = self.landmarks.iter().position(|l| l.group == group)?;
+        self.landmark_names.get(i).map(String::as_str)
+    }
+
+    /// The group of the landmark named `name`.
+    #[must_use]
+    pub fn landmark_named(&self, name: &str) -> Option<u8> {
+        let i = self.landmark_names.iter().position(|n| n == name)?;
+        self.landmarks.get(i).map(|l| l.group)
+    }
+
     /// Whether landmark `group` is won: its channel runs.
     #[must_use]
     pub fn won(&self, group: u8) -> bool {

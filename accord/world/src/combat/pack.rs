@@ -79,6 +79,23 @@ impl Pack {
         self.creatures = creatures;
     }
 
+    /// The names of the creatures brought home from here, in the order they came.
+    #[must_use]
+    pub fn home_names(&self) -> &[String] {
+        &self.gone
+    }
+
+    /// Brings the creature named `name` home at once, to orbit Hum at `orbit`: a save read back.
+    /// [`super::Combat::gather`] then takes it into the band. False if the place has no such
+    /// creature here.
+    pub fn bring_home(&mut self, name: &str, orbit: f32) -> bool {
+        let Some(i) = self.names.iter().position(|n| n == name) else {
+            return false;
+        };
+        self.creatures[i].state = State::Healed { orbit };
+        true
+    }
+
     /// The creatures brought home, taken out of the place.
     pub(super) fn take_home(&mut self) -> Vec<Creature> {
         let mut home = Vec::new();

@@ -5,15 +5,17 @@
 use std::collections::BTreeMap;
 
 use accord_world::{Content, Home};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sonido_theory::{Cell, Ring};
 
 use crate::{Act, Here, Need, Opening, Play};
 
 const FILE: &str = "book.toml";
 
-/// What Hum has done, for the songbook: each thing counted the first times it is done.
-#[derive(Clone, Copy, Debug, Default)]
+/// What Hum has done, for the songbook: each thing counted the first times it is done. Kept in the
+/// save, where a count it lacks starts at nothing (`save.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Done {
     /// Walked up to the spigot, where the drops stopped.
     pub walked: bool,

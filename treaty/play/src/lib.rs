@@ -267,11 +267,13 @@ impl Play {
                 .body
                 .step(&self.hum.moves.run, hands.stick, hands.sprint, 0.0);
         }
-        if matches!(
-            self.act,
-            Act::Opening(Opening::Rise) | Act::Free(Here::Above)
-        ) {
-            self.harmony.react(&mut self.garden.things);
+        if matches!(self.act, Act::Opening(Opening::Rise) | Act::Free(_)) {
+            let things = if self.in_cave() {
+                &mut self.below.things
+            } else {
+                &mut self.garden.things
+            };
+            self.harmony.react(things);
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view
@@ -282,12 +284,9 @@ impl Play {
         } else {
             self.hum.follow.let_go();
         }
-        if self.act == Act::Free(Here::Below) {
-            self.cave_walk(hands, now, out);
-        }
         self.well(t);
-        if self.act == Act::Free(Here::Above) {
-            self.garden_step(hands, now, out);
+        if self.free() {
+            self.free_step(hands, now, out);
         }
         self.drops(now, out);
         self.theme(now, out);

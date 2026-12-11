@@ -32,7 +32,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let f = (tt * 0.9 + k as f32 / 14.0) % 1.0;
         let y = top * (1.0 - f * f);
         let a = k as f32 * 2.4;
-        let (x, z) = (0.25 * a.cos(), 0.25 * a.sin());
+        let (x, z) = (c.falls[0] + 0.25 * a.cos(), c.falls[1] + 0.25 * a.sin());
         d.line3(
             [x, y, z],
             [x, (y + 1.4).min(top), z],
@@ -43,7 +43,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     for k in 0..3 {
         let f = (tt * 0.8 + k as f32 / 3.0) % 1.0;
         d.ground_ring(
-            [0.0, 0.02, 0.0],
+            [c.falls[0], 0.02, c.falls[1]],
             0.4 + 1.8 * f,
             0.06,
             with(TEAL, 0.6 * (1.0 - f) * fade),

@@ -73,7 +73,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         }
         let pulse = if o.drip_keeps_the_ask() {
             1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
-        } else if o.in_garden() {
+        } else if o.free() {
             if o.drip.awake && now >= o.drip.ticked {
                 1.0 + 0.5 * (-((now - o.drip.ticked) as f32 / RATE as f32) * 9.0).exp()
             } else {
@@ -109,8 +109,8 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
         // spigot, then the pool)
         let threat = o
-            .in_garden()
-            .then(|| o.combat.threat(&o.garden.pack, &o.clock))
+            .free()
+            .then(|| o.combat.threat(&o.here().pack, &o.clock))
             .flatten();
         let drip_colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
         if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
@@ -147,7 +147,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 );
             }
         }
-        let asleep = o.in_garden() && !o.drip.awake;
+        let asleep = o.free() && !o.drip.awake;
         let glow = if asleep {
             0.35
         } else {

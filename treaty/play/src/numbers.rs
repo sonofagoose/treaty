@@ -129,6 +129,9 @@ impl Evening {
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Cave {
+    /// Where the well's water falls, from the place's middle: where Hum comes down, and the way
+    /// back up.
+    pub falls: [f32; 2],
     pub ground: [[u32; 2]; 2],
     pub ground_gain: f32,
     pub pool_radius: f32,

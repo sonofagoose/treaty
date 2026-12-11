@@ -31,8 +31,8 @@ impl Play {
             self.voice
                 .rings
                 .push((now, [self.hum.body.x, self.hum.body.y, self.hum.body.z]));
-            if self.act == Act::Free(Here::Above) {
-                if !self.under.second {
+            if self.free() {
+                if self.in_garden() && !self.under.second {
                     self.under
                         .yesterday
                         .calls
@@ -44,8 +44,12 @@ impl Play {
                     from: [self.hum.body.x, self.hum.body.z],
                     source: ANSWERS,
                 };
-                self.harmony
-                    .answer(&mut self.garden.things, call, &mut answers);
+                let things = if self.in_cave() {
+                    &mut self.below.things
+                } else {
+                    &mut self.garden.things
+                };
+                self.harmony.answer(things, call, &mut answers);
                 out.extend(answers.into_iter().map(Sound::Strike));
             }
             match self.act {

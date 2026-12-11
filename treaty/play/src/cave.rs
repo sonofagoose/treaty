@@ -42,12 +42,6 @@ impl Play {
         }
     }
 
-    /// Under the Garden Hum walks as the chord under him lets him; Drip sleeps.
-    pub(crate) fn cave_walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
-        self.tick_drip(now, out);
-        self.walk(hands, now, out);
-    }
-
     /// Down the well with the water, and back up it.
     pub(crate) fn well(&mut self, t: f32) {
         if matches!(self.act, Act::Down | Act::Up) {
@@ -102,9 +96,12 @@ impl Play {
                 self.go(Act::Free(Here::Above), now);
             }
             Act::Down if t >= self.water.well.seconds => {
-                // under the Garden: the ground sings A and E, and Hum's own note is the third
-                self.hum.body.x = 0.0;
-                self.hum.body.z = 0.0;
+                // under the Garden, where the water falls: the ground sings A and E, and Hum's own
+                // note is the third; home here is its relative minor
+                let f = self.cave.falls;
+                self.hum.body.x = f[0];
+                self.hum.body.z = f[1];
+                self.harmony.enter(self.below.home);
                 self.hum.body.y = 0.0;
                 self.hum.body.face = 0.0;
                 self.hum.follow.snap([0.0, 0.0]);
@@ -112,8 +109,9 @@ impl Play {
                 self.under.since = now;
                 self.go(Act::Free(Here::Below), now);
             }
-            Act::Free(Here::Below) if hands.over => {
-                // back up the way he came: home again, the ground quiet, the Garden's room
+            Act::Free(Here::Below) if self.goes_up(hands) => {
+                // back up the way he came, from where the water falls: home again, the ground
+                // quiet, the Garden's room
                 for i in 0..self.cave.ground.len() {
                     if let Some(note) = self.cave_note(i) {
                         out.push(Sound::Held {
@@ -125,11 +123,14 @@ impl Play {
                     }
                 }
                 self.tick_drip(now, out);
-                self.harmony.cell = self.harmony.home.cell();
-                out.push(Sound::Chord {
-                    at: now,
-                    chord: Some(self.harmony.chord()),
-                });
+                let was = self.harmony.cell;
+                self.harmony.enter(self.garden.home);
+                if self.harmony.cell != was {
+                    out.push(Sound::Chord {
+                        at: now,
+                        chord: Some(self.harmony.chord()),
+                    });
+                }
                 out.push(Sound::Room(self.garden.room.clone()));
                 self.go(Act::Up, now);
             }

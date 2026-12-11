@@ -62,7 +62,11 @@ landmarks are in sight (working names until Morgan and JJ name them):
 Each landmark won runs its channel into the basin, lights one of its three rings, and adds a voice
 to the band. With all three, the spigot lights. Walk to it: the third is found, the chords turn
 warm, and the evening goes on as it is built now: the pool, the river to the island, the day sung
-back, the second evening, the cave under the Garden.
+back, the second evening, the cave under the Garden. Under the Garden Hum has all his hands, as
+above
+it: the chords, the wheel and every move, each minor chord giving him its body. The well is the
+door both ways: standing in it, going under home takes him down; standing where its water falls
+below, going over home brings him back up.
 
 **The fight: read, dodge, calm, round them in.** No death.
 - Creatures are wild chords. They wind up in plain sight and land only on Drip's ticks: a nipper

@@ -83,13 +83,18 @@ pub fn hands(o: &Play, now: u64, step: u64) -> Hands {
             }
         }
         Act::Free(Here::Below) => {
-            // walk to the first pool and watch yesterday in it, hum the third, call, then go back up
+            // walk to the first pool and watch yesterday in it, hum the third, call, then walk
+            // back to where the water falls and go up
             let since = now.saturating_sub(o.under.since) as f32 / RATE as f32;
             let p = o.cave.pools.first().copied().unwrap_or([0.0, -8.0]);
             let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
             let l = (dx * dx + dz * dz).sqrt().max(0.001);
             if since > 17.0 {
-                h.over = true;
+                if o.at_the_way_up() {
+                    h.over = true;
+                } else {
+                    h.stick = steer(o, o.cave.falls, 0.5);
+                }
             } else if since > 1.5 && l > o.cave.pool_radius + 1.0 {
                 h.stick = steer(o, p, 0.4);
             } else if !o.voice.humming && (6.0..11.0).contains(&since) {

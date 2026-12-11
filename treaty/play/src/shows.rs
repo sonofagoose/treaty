@@ -26,6 +26,12 @@ impl Play {
         }
     }
 
+    /// Hum is free in a place, every hand of his his own.
+    #[must_use]
+    pub fn free(&self) -> bool {
+        matches!(self.act, Act::Free(_))
+    }
+
     /// Hum is free in the Garden.
     #[must_use]
     pub fn in_garden(&self) -> bool {

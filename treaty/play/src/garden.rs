@@ -1,4 +1,5 @@
-//! The Garden's play: the chords under Hum, the wheel, the spigot, and its beats.
+//! Hum free in a place: the chords under him, the wheel, the place's ground and creatures, Drip;
+//! and in the Garden its spigot, and its beats: down the well, or lying down in the water.
 
 use sonido_theory::Degree;
 
@@ -6,8 +7,9 @@ use crate::spigot::Lights;
 use crate::{Act, Ending, Hands, Here, Play, Sound, samples, secs};
 
 impl Play {
-    /// A step in the Garden: the chords, the wheel, dusk, the spigot, Drip, Hum's legs.
-    pub(crate) fn garden_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+    /// A step free in a place: the chords, the wheel, dusk, the Garden's spigot, the place's ground
+    /// and creatures, Drip, Hum's legs.
+    pub(crate) fn free_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let before = self.harmony.cell;
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
         if hands.wheel && self.chords.wheel_since.is_none() {
@@ -62,9 +64,9 @@ impl Play {
             if !self.under.second {
                 self.chords.played.push(self.harmony.cell);
             }
-            // the band answers a change of chord, once; not as he goes under with the water,
-            // where the chord falls quiet
-            if !self.goes_down(hands) {
+            // the band answers a change of chord, once; not as he goes down or up the well, where
+            // the chord falls quiet or the place changes
+            if !self.goes_down(hands) && !self.goes_up(hands) {
                 self.band_sounds(now, out);
             }
         }
@@ -83,7 +85,7 @@ impl Play {
             self.drip_lets_go(now, out);
         }
         // the spigot: lit once every landmark's water is in the basin, the third found at it
-        {
+        if self.in_garden() {
             let mut said = Vec::new();
             self.spigot.step(
                 Lights {
@@ -123,7 +125,12 @@ impl Play {
         }
         // the ground moves with the chord, at the world's speed, and the fight goes on
         let dt = accord_world::STEP as f32 / crate::RATE as f32 * self.fight.feel.world_scale;
-        self.garden.terrain.step(self.harmony.cell, dt);
+        let here = if self.in_cave() {
+            &mut self.below
+        } else {
+            &mut self.garden
+        };
+        here.terrain.step(self.harmony.cell, dt);
         self.fight_step(hands, now, out);
         // Drip, the only metronome, awake or asleep as drip.rs says
         self.tick_drip(now, out);
@@ -146,9 +153,26 @@ impl Play {
             && self.harmony.cell == self.harmony.home.cell().relative()
     }
 
-    /// Whether the whole wheel is open: R1 held long enough, in the Garden.
+    /// Whether these hands take Hum back up: under the Garden, standing where the water falls from
+    /// the well, going over its home.
+    pub(crate) fn goes_up(&self, hands: &Hands) -> bool {
+        self.in_cave()
+            && hands.over
+            && self.at_the_way_up()
+            && self.harmony.cell == self.harmony.home.cell().relative()
+    }
+
+    /// Whether Hum stands where the well's water falls, under the Garden: the way back up.
+    #[must_use]
+    pub fn at_the_way_up(&self) -> bool {
+        let f = self.cave.falls;
+        let (dx, dz) = (self.hum.body.x - f[0], self.hum.body.z - f[1]);
+        (dx * dx + dz * dz).sqrt() < self.water.well.radius
+    }
+
+    /// Whether the whole wheel is open: R1 held long enough, free in a place.
     pub fn wheel_open(&self, now: u64) -> bool {
-        self.act == Act::Free(Here::Above)
+        self.free()
             && self
                 .chords
                 .wheel_since

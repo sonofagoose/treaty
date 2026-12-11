@@ -34,7 +34,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     ];
     // the place's creatures, and those brought home, which travel with Hum
     for (id, c) in o
-        .garden
+        .here()
         .pack
         .creatures
         .iter()

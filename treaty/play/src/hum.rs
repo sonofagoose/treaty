@@ -54,7 +54,7 @@ impl Play {
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         let feel = self.harmony.feel();
-        let garden = self.act == Act::Free(Here::Above);
+        let free = self.free();
         let down = self.combat.down(now);
         let motion = Motion {
             stick: if down { [0.0; 2] } else { hands.stick },
@@ -89,8 +89,8 @@ impl Play {
         // whatever it would end inside, and what it went in with is taken away; a touch sounds the
         // solid as it begins, as hard as he came
         let asked = [self.hum.body.x - x0, self.hum.body.z - z0];
-        let (go, side) = if garden {
-            self.garden
+        let (go, side) = if free {
+            self.here()
                 .terrain
                 .walls([x0, z0], asked, self.hum.body.y, self.hum.figure.solid())
         } else {
@@ -130,8 +130,8 @@ impl Play {
             }
         }
         self.hum.touching = walled;
-        let support = if garden {
-            self.garden.terrain.support(
+        let support = if free {
+            self.here().terrain.support(
                 self.hum.body.x,
                 self.hum.body.z,
                 self.hum.body.y,
@@ -146,13 +146,13 @@ impl Play {
             }
         };
         // a ledge just missed, or the one he holds
-        let ledge = if garden {
+        let ledge = if free {
             match self.hum.body.hanging() {
                 Some(i) => self
                     .garden
                     .terrain
                     .ledge_of(i, self.hum.body.x, self.hum.body.z),
-                None => self.garden.terrain.ledge(
+                None => self.here().terrain.ledge(
                     self.hum.body.x,
                     self.hum.body.z,
                     self.hum.body.y,
@@ -222,8 +222,8 @@ impl Play {
     /// where his shadow ring lies.
     #[must_use]
     pub fn footing(&self) -> f32 {
-        if self.act == Act::Free(Here::Above) {
-            self.garden
+        if self.free() {
+            self.here()
                 .terrain
                 .support(
                     self.hum.body.x,
@@ -278,7 +278,7 @@ impl Play {
                 ]
                 .into_iter()
                 // and the platforms he cannot step onto from where his feet are
-                .chain(self.garden.terrain.solids(self.hum.body.y))
+                .chain(self.here().terrain.solids(self.hum.body.y))
                 .collect()
             }
             _ => Vec::new(),

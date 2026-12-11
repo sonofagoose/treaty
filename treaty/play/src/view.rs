@@ -12,8 +12,9 @@ impl Play {
     /// the stick holds its way (`accord_world::steer`). Before the fight and the walk, so that both
     /// read this step's view.
     pub(crate) fn follow(&mut self, hands: &Hands) {
-        let threat = (self.act == Act::Free(Here::Above))
-            .then(|| self.combat.threat(&self.garden.pack, &self.clock))
+        let threat = self
+            .free()
+            .then(|| self.combat.threat(&self.here().pack, &self.clock))
             .flatten();
         let solids = self.solids();
         let watch = Watch {

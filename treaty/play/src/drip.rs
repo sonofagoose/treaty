@@ -39,12 +39,11 @@ impl Play {
         self.drip.singing = false;
     }
 
-    /// Whether Drip is awake to tick. He sleeps while things are simple: in the Garden he wakes to
-    /// count a danger in, and while he sings with Hum. Everywhere else he sleeps.
+    /// Whether Drip is awake to tick. He sleeps while things are simple: free in a place he wakes
+    /// to count a danger in, and while he sings with Hum. Everywhere else he sleeps.
     #[must_use]
     pub fn drip_wakes(&self) -> bool {
-        self.act == Act::Free(Here::Above)
-            && (self.drip.singing || self.combat.engaged(&self.garden.pack, self.hum_at()))
+        self.free() && (self.drip.singing || self.combat.engaged(&self.here().pack, self.hum_at()))
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
@@ -68,7 +67,7 @@ impl Play {
     /// to wind up, its third and fifth on the way, its octave on the landing.
     #[must_use]
     pub fn count_note(&self, k: u64) -> Option<Note> {
-        let count = self.combat.count_at(&self.garden.pack, k)?;
+        let count = self.combat.count_at(&self.here().pack, k)?;
         let chord = self.harmony.home.chord_on(count.cell);
         let root = chord.root;
         let members = chord.plain(Voicing::TRIAD);

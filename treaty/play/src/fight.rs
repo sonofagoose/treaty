@@ -75,12 +75,22 @@ impl Play {
             hum_held: hands.hum_held,
         };
         let mut said = Vec::new();
-        self.combat.step(&turn, &mut self.garden.pack, &mut said);
+        let pack = if self.in_cave() {
+            &mut self.below.pack
+        } else {
+            &mut self.garden.pack
+        };
+        self.combat.step(&turn, pack, &mut said);
         for o in said {
             self.fought(o, out);
         }
         // those brought home leave the place for the band
-        self.combat.gather(&mut self.garden.pack);
+        let pack = if self.in_cave() {
+            &mut self.below.pack
+        } else {
+            &mut self.garden.pack
+        };
+        self.combat.gather(pack);
         self.time_feel(now, out);
     }
 
@@ -248,7 +258,11 @@ impl Play {
                 ));
             }
             Out::GroupHealed { group, at } => {
-                self.garden.terrain.flow(group, at);
+                if self.in_cave() {
+                    self.below.terrain.flow(group, at);
+                } else {
+                    self.garden.terrain.flow(group, at);
+                }
                 self.tell(format!(
                     "landmark {} won: its channel runs, at {:.1} s",
                     group + 1,

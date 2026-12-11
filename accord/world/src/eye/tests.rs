@@ -18,6 +18,7 @@ pub(super) fn view() -> View {
         shoulder: 0.42,
         pivot: 0.5,
         shoulder_fold: 0.5,
+        page_from: 0.85,
         reveal_look: 0.62,
         reveal_settle: 4.0,
         follow_rate: 0.0,

@@ -249,9 +249,23 @@ impl Play {
         ]
     }
 
+    /// How far the place lies down toward the page as the view nears the top of its dial: from
+    /// `page_from` of the way up, flat at the top, seen from above as the opening showed it.
+    #[must_use]
+    pub fn dial_page(&self) -> f32 {
+        if !self.free() {
+            return 0.0;
+        }
+        let v = &self.n.view;
+        let u = self.hum.follow.dial(v);
+        let from = v.page_from.min(0.99);
+        accord_world::ease(((u - from) / (1.0 - from)).clamp(0.0, 1.0))
+    }
+
     /// Lays a point flat on the page as far as the page lies: its height becomes a way up the page.
     pub fn lay(&self, p: [f32; 3]) -> [f32; 3] {
-        let a = (1.0 - self.scene.stand) * core::f32::consts::FRAC_PI_2;
+        let stand = self.scene.stand * (1.0 - self.dial_page());
+        let a = (1.0 - stand) * core::f32::consts::FRAC_PI_2;
         [p[0], p[1] * libm::cosf(a), p[2] - p[1] * libm::sinf(a)]
     }
 

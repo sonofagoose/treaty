@@ -53,6 +53,9 @@ pub struct View {
     pub pivot: f32,
     /// Past this far up the dial the shoulder folds away, gone by its top.
     pub shoulder_fold: f32,
+    /// Past this far up the dial the place lies down toward the page, flat at its top (Morgan,
+    /// 2026-11-25: the page at the top of the right stick's dial).
+    pub page_from: f32,
     pub reveal_look: f32,
     pub reveal_settle: f32,
     /// Gameguy's swing in behind where the body goes, once the right stick has rested

@@ -55,8 +55,9 @@ into one rings it, a light running up from its foot and its head answering as th
 camera and the controls are Tears of the Kingdom's: the view moves by the hand, the trail and R3,
 never by itself; it rides the ground Hum stood on, so a jump never bobs it; a wall pulls it in and
 only the hand lets it back out; a held stick keeps its way. Gameguy's dial, from Hum's feet to high
-over the land, is on the right stick's vertical. Every move sounds a note of the chord under Hum and
-never ticks.
+over the land, is on the right stick's vertical, and at its top the place lies down as the page it
+was in the opening (his ask of 2026-11-25: the page at the top of the dial). Every move sounds a
+note of the chord under Hum and never ticks.
 
 **Chords move the world.** Lift (a fifth flatward, F from C) makes jumps float and raises the
 platforms that answer it; lean (a fifth sharpward, G) makes Hum run; home (C) lands, and a step from

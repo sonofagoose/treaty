@@ -11,11 +11,6 @@ inside = "Oh, you're in."
 help = ""                 # Drip asking for help: his to write
 seconds = 3.0             # how long a line stays
 
-[prompt]
-call = "R1"               # asked for the way the page toy asks: one soft line, only while needed,
-bar = "R1 on his beat"    # beside a drawing of the handheld with that shoulder lit
-hum = "hold R2 on his beat"
-
 [page]                    # the page the opening is seen on; the spigot itself is the Garden's
 frame = 20.0              # metres of the page seen top to bottom at first
 close = 11.0              # and once the frame closes on Drip

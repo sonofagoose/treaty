@@ -12,6 +12,14 @@ impl Play {
     pub(crate) fn free_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
         self.wind(now);
         let before = self.harmony.cell;
+        // a lift near him, on another chord: a step onto its chord raises it
+        let within = self
+            .asks
+            .rows
+            .iter()
+            .find(|(_, r)| r.need == crate::Need::Lift)
+            .map_or(8.0, |(_, r)| r.within);
+        let lift = self.near_lift(within);
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
         if hands.wheel && self.chords.wheel_since.is_none() {
             self.chords.wheel_since = Some(now);
@@ -48,6 +56,9 @@ impl Play {
             self.done.chords += 1;
         }
         if self.harmony.cell != before {
+            if lift == Some(self.harmony.cell) {
+                self.done.lifts += 1;
+            }
             self.chords.changed_at = Some(now);
             out.push(Sound::Chord {
                 at: now,

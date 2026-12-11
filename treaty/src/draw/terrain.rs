@@ -1,6 +1,7 @@
 //! The Garden's height in light: platforms as black solids with their rims in their chord's colour,
 //! brighter when their chord is under Hum; lifts glowing as they rise; bridges ghosts until under;
-//! gaps with a dark rim and faint ribs falling away. A landmark reads as a goal from anywhere: its
+//! gaps with a dark rim and faint ribs falling away; a lift on another chord, with Hum near it below,
+//! shows faintly where it would stand on its own. A landmark reads as a goal from anywhere: its
 //! rim in its own chord's colour, and on its top its spring, a dark ring with a thin line of that
 //! colour standing 20 m over it, trembling while its creatures are wild; won, the line bright and
 //! rising, and water falling from the spring down its side into its channel. A channel is a broken
@@ -17,6 +18,41 @@ use super::{chord_colour, with};
 
 /// How tall a spring's line stands over its top, in metres.
 const BEACON: f32 = 20.0;
+
+/// A shape's outline at the height `y`, dotted: every other stroke.
+fn dotted(d: &mut Draw, lay: &dyn Fn([f32; 3]) -> [f32; 3], shape: Shape, y: f32, c: [f32; 4]) {
+    match shape {
+        Shape::Disc { x, z, r } => {
+            let rim = Round::level([x, y, z], r);
+            let step = std::f32::consts::TAU / 32.0;
+            for k in (0..32).step_by(2) {
+                let a = k as f32 * step;
+                d.round(&rim.arc(a, a + step), 1, 0.06, c, lay);
+            }
+        }
+        Shape::Box { x, z, hx, hz, yaw } => {
+            let (s, cy) = (yaw.sin(), yaw.cos());
+            let corner = |u: f32, v: f32| {
+                let (lx, lz) = (u * hx, v * hz);
+                lay([x + cy * lx - s * lz, y, z + s * lx + cy * lz])
+            };
+            let ring = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+            for k in 0..4 {
+                let (u0, v0) = ring[k];
+                let (u1, v1) = ring[(k + 1) % 4];
+                for j in (0..8).step_by(2) {
+                    let (f0, f1) = (j as f32 / 8.0, (j + 1) as f32 / 8.0);
+                    d.line3(
+                        corner(u0 + (u1 - u0) * f0, v0 + (v1 - v0) * f0),
+                        corner(u0 + (u1 - u0) * f1, v0 + (v1 - v0) * f1),
+                        0.06,
+                        c,
+                    );
+                }
+            }
+        }
+    }
+}
 
 /// Dashes moving along the path `pts`, `n` of them over its length, going `speed` lengths a
 /// second, only on its first `rise` part (0 to 1).
@@ -174,6 +210,29 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             },
         };
         let c = with(colour, lit * up);
+        // a lift on another chord, Hum near it and below: faintly, where it would stand on its own
+        if let Some((cell, h)) = p.lift
+            && cell != o.harmony.cell
+            && p.top < p.base_top + 0.5 * h
+            && o.hum.body.y < p.base_top + h
+        {
+            let m = p.shape.middle();
+            let r = match p.shape {
+                Shape::Disc { r, .. } => r,
+                Shape::Box { hx, hz, .. } => hx.max(hz),
+            };
+            let edge = ((o.hum.body.x - m[0]).powi(2) + (o.hum.body.z - m[1]).powi(2)).sqrt() - r;
+            let near = (1.0 - (edge - 4.0) / 8.0).clamp(0.0, 1.0);
+            if near > 0.0 {
+                dotted(
+                    d,
+                    &lay,
+                    p.shape,
+                    p.base_top + h,
+                    with(chord_colour(cell), 0.35 * near * up),
+                );
+            }
+        }
         let ghost = p.under && !p.holds_now();
         let y0 = p.top - p.thickness;
         match p.shape {

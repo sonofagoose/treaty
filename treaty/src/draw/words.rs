@@ -1,14 +1,38 @@
 //! Over the world: the whole wheel while R1 is held, and Drip's words and asks beside him.
 
+use accord_draw::hud::Control;
 use accord_draw::{BONE, Draw, TEAL};
 use accord_world::RATE;
-use treaty_play::{Ask, Play};
+use treaty_play::{Button, Lit, Play};
+
+/// The handheld's control for an ask's button.
+fn control_of(b: Button) -> Control {
+    match b {
+        Button::L1 | Button::Toward => Control::L1,
+        Button::L2 => Control::L2,
+        Button::R1 => Control::R1,
+        Button::R2 => Control::R2,
+        Button::Top => Control::Top,
+        Button::Left => Control::Left,
+        Button::Right => Control::Right,
+        Button::Bottom => Control::Bottom,
+        Button::Up => Control::Up,
+        Button::Down => Control::Down,
+    }
+}
 
 use super::with;
 
 /// The wheel, the caption, the ask and the marks of the bar, over the world at `now`.
 pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     let g = &o.harmony;
+    // in a place, Drip rides on Hum's head: the asks stand small beside him there (found while the
+    // world's camera is still set)
+    let by_head = if o.free() && o.drip_shown() {
+        d.project(o.lay(o.drip_at(now)))
+    } else {
+        None
+    };
     // the pocket: warm arcs in the corners while time is thick, and where the dodge was, a ring
     // left behind
     if o.combat.in_pocket(now) {
@@ -133,37 +157,55 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             text,
         );
     }
-    let ask = o.ask();
-    let shoulder = ask.map(|a| match a {
-        Ask::Call | Ask::Bar => accord_draw::hud::Control::R1,
-        Ask::Hum => accord_draw::hud::Control::R2,
-    });
-    // the handheld and the marks stand to the right of the spigot, clear of its outline
+    // the handheld and the marks stand to the right of the spigot, clear of its outline; in a
+    // place, small beside Drip on Hum's head
     let side = [(anchor[0] + w * 0.25).min(w - 70.0), anchor[1]];
-    if let Some(c) = shoulder {
+    if let Some(a) = o.ask() {
         let bp = if o.clock.started(now) {
             o.clock.part(now)
         } else {
             1.0
         };
-        // both flash on Drip's beat: a call and a hum are each judged where they come in
-        let glow = (-bp * 5.0).exp();
-        let scale = 0.55;
-        let at = [side[0] - 50.0 * scale, side[1] - 120.0 * scale];
-        accord_draw::hud::handheld(d, at, scale, &[c], glow, 0.95);
-        let label = match ask {
-            Some(Ask::Call) => o.n.prompt.call.as_str(),
-            Some(Ask::Bar) => o.n.prompt.bar.as_str(),
-            _ => o.n.prompt.hum.as_str(),
+        // flashing on Drip's beat for what is judged where it comes in (a call, a hum, a dodge, a
+        // let-go), glowing for what is held or simply done
+        let glow = match a.lit {
+            Lit::Tick => (-bp * 5.0).exp(),
+            // breathing, so that the eye finds it
+            Lit::Glow => {
+                let s = now as f32 / RATE as f32;
+                0.6 + 0.4 * (s * std::f32::consts::TAU * 0.7).sin().abs()
+            }
         };
-        let size = 13.0;
-        let lw = Draw::text_width(size, label);
-        d.text(
-            [(side[0] - lw * 0.5).min(w - lw - 8.0), side[1] + 44.0],
-            size,
-            with(accord_draw::hud::LIT, 0.55 + 0.45 * glow),
-            label,
-        );
+        let (scale, at, words_at) = match by_head {
+            Some(p) => {
+                let s = 0.5;
+                let x = (p[0] + 26.0).clamp(8.0, w - 100.0 * s - 8.0);
+                let y = (p[1] - 150.0 * s - 18.0).clamp(8.0, h - 150.0 * s - 30.0);
+                (s, [x, y], [x + 50.0 * s, y + 150.0 * s + 14.0])
+            }
+            None => {
+                let s = 0.55;
+                (
+                    s,
+                    [side[0] - 50.0 * s, side[1] - 120.0 * s],
+                    [side[0], side[1] + 44.0],
+                )
+            }
+        };
+        accord_draw::hud::handheld(d, at, scale, &[control_of(a.button)], glow, 0.95);
+        if !a.words.is_empty() {
+            let size = 13.0;
+            let lw = Draw::text_width(size, a.words);
+            d.text(
+                [
+                    (words_at[0] - lw * 0.5).clamp(8.0, w - lw - 8.0),
+                    words_at[1],
+                ],
+                size,
+                with(accord_draw::hud::LIT, 0.55 + 0.45 * glow),
+                a.words,
+            );
+        }
     }
     if let Some((done, of)) = o.marks() {
         let of = of.max(1);

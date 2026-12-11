@@ -4,17 +4,6 @@
 
 use crate::{Act, Ending, Here, Opening, Place, Play, RATE};
 
-/// What the opening asks of the hands.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ask {
-    /// A call: R1.
-    Call,
-    /// A bar of calls on Drip's beat: R1, in time.
-    Bar,
-    /// A hum, in on his beat: R2 held.
-    Hum,
-}
-
 impl Play {
     /// The place Hum is in: under the Garden while he is free there, the Garden otherwise.
     #[must_use]
@@ -42,17 +31,6 @@ impl Play {
     #[must_use]
     pub fn in_cave(&self) -> bool {
         self.act == Act::Free(Here::Below)
-    }
-
-    /// What is asked of the hands now, if anything is.
-    #[must_use]
-    pub fn ask(&self) -> Option<Ask> {
-        match self.act {
-            Act::Opening(Opening::AskCall) => Some(Ask::Call),
-            Act::Opening(Opening::Bar) => Some(Ask::Bar),
-            Act::Opening(Opening::AskHum | Opening::Humming) => Some(Ask::Hum),
-            _ => None,
-        }
     }
 
     /// Whether Drip is the one to look at: from the first ask until they are in together.

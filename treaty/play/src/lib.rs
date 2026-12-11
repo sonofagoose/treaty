@@ -25,6 +25,7 @@
 //! `cave` the second evening; `hum` Hum's body and the eye; [`done`] what Hum has done and the
 //! songbook's pages; [`spigot`] the Garden's instrument; [`numbers`] the numbers from content.
 
+mod asks;
 mod band;
 pub mod bot;
 mod call;
@@ -58,6 +59,7 @@ mod way;
 mod ways;
 
 pub use accord_world::eye::Eye;
+pub use asks::{Asks, Button, Lit, Need, Shown};
 pub use cave::{Under, Yesterday};
 pub use chords::Chords;
 pub use done::Done;
@@ -69,7 +71,6 @@ pub use hum::Hum;
 pub use numbers::{Cave, Evening, Numbers, Water};
 pub use opening::{Opening, Scene};
 pub use place::Place;
-pub use shows::Ask;
 pub use way::{Beckon, Way};
 
 use crate::spigot::Spigot;
@@ -183,6 +184,8 @@ pub struct Play {
     pub fight: Fight,
     /// How far Hum has come toward a landmark, for where Drip points.
     pub way: Way,
+    /// What Drip asks of the hands, by need.
+    pub asks: Asks,
     /// What happened worth a line in the log, for the program to take.
     pub told: Vec<String>,
     /// The play began in the Garden (the bench's `begin_in_garden`): its first step asks for the

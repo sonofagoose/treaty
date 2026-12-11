@@ -52,6 +52,7 @@ impl Play {
             combat,
             fight: Fight::default(),
             way: Way::default(),
+            asks: Asks::from_content(c).map_err(|e| format!("the asks: {e}"))?,
             told: Vec::new(),
             begun_late: false,
         };
@@ -100,6 +101,9 @@ impl Play {
         }
         self.harmony.renew(c);
         self.mix.renew(c);
+        if let Ok(a) = Asks::from_content(c) {
+            self.asks = a;
+        }
         self.combat.renew(c);
         self.garden
             .renew(c, &self.harmony.kinds, &self.combat.n.kinds);

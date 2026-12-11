@@ -36,6 +36,9 @@ pub struct Done {
     pub strikes: u32,
     /// Stalks brushed hard enough to ring.
     pub brushes: u32,
+    /// Chord steps that raised a lift near Hum, and creatures tethered.
+    pub lifts: u32,
+    pub tethers: u32,
     pub healed: u32,
     /// Hums let go on Drip's tick, landed.
     pub landings: u32,

@@ -303,6 +303,7 @@ impl Play {
                 ));
             }
             Out::Tethered { id, at } => {
+                self.done.tethers += 1;
                 let note = root_of(self, id).up(Note::OCTAVE);
                 out.push(strike(at, Family::Tone, note, 0.03, 0.0, Source::Creature));
             }

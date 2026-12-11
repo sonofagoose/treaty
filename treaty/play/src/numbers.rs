@@ -16,14 +16,6 @@ pub struct Captions {
     pub seconds: f32,
 }
 
-#[derive(Deserialize, Clone, Debug)]
-#[serde(deny_unknown_fields)]
-pub struct Prompt {
-    pub call: String,
-    pub bar: String,
-    pub hum: String,
-}
-
 #[derive(Deserialize, Clone, Copy, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Page {
@@ -114,7 +106,6 @@ pub struct Theme {
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
     pub captions: Captions,
-    pub prompt: Prompt,
     pub page: Page,
     pub time: Time,
     pub theme: Theme,

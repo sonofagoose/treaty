@@ -1,0 +1,72 @@
+# What Drip asks of the hands, by need (treaty_play::asks; Morgan, 2026-11-21: teach by the world,
+# show each verb by need). Each ask is a table by its name, tried in this order, the first whose need
+# is up showing: the handheld drawn small beside Drip with its control lit, flashing on his tick
+# ("tick") or glowing to be held ("glow"), and its words. It goes for good once its thing has been
+# done `after` times (0: asked for as long as its need lasts). The controls: l1, l2, r1, r2, top, left
+# (strike), right (A), bottom (B), up, down, or toward: the trigger, or the cross for under and over,
+# that steps the chord toward what the need wants. The opening's three keep their words; the
+# Garden's have none until Morgan writes them. The rows and their counts are Claude's.
+
+[call]                    # the opening: Drip asks for a call
+need = "call"
+button = "r1"
+lit = "tick"
+after = 0
+words = "R1"
+
+[bar]                     # the opening: a bar of calls on his beat
+need = "bar"
+button = "r1"
+lit = "tick"
+after = 0
+words = "R1 on his beat"
+
+[hum]                     # the opening: a hum, in on his beat
+need = "hum"
+button = "r2"
+lit = "tick"
+after = 0
+words = "hold R2 on his beat"
+
+[dodge]                   # a creature winding up on Hum: A, on Drip's tick
+need = "winding"
+button = "right"
+lit = "tick"
+after = 2                 # pockets opened
+words = ""
+
+[strike]                  # a wild creature in the strike's reach: the left face
+need = "in-reach"
+button = "left"
+lit = "glow"
+after = 3                 # strikes
+words = ""
+
+[tether]                  # a creature calm and listening, near: R2 held
+need = "listening"
+button = "r2"
+lit = "glow"
+after = 1                 # tethers
+words = ""
+
+[home]                    # creatures tethered: the trigger toward the chord they lock on, then home
+need = "tethered"
+button = "toward"
+lit = "glow"
+after = 1                 # creatures brought home
+words = ""
+
+[land]                    # a hum held a bar while Drip ticks: R2 let go, on his tick
+need = "swelling"
+button = "r2"
+lit = "tick"
+after = 2                 # landings
+words = ""
+
+[lift]                    # near a lift on another chord: the trigger toward its chord
+need = "lift"
+button = "toward"
+lit = "glow"
+after = 2                 # chord steps that raised a lift near Hum
+within = 8.0              # this far from its edge
+words = ""

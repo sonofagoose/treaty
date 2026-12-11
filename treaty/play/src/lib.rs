@@ -38,6 +38,7 @@ mod hands;
 mod hum;
 #[cfg(test)]
 mod landmarks;
+mod mix;
 pub mod moves;
 pub mod numbers;
 pub mod opening;
@@ -75,6 +76,7 @@ use accord_world::body::Moves;
 use accord_world::combat::Combat;
 use accord_world::figure::Figure;
 use accord_world::harmony::Harmony;
+use accord_world::mix::Mix;
 use accord_world::pulse::{Clock, PulseNumbers};
 use accord_world::{Content, RATE};
 use sonido_theory::Note;
@@ -170,6 +172,8 @@ pub struct Play {
     pub under: Under,
     /// What Hum has done, for the songbook.
     pub done: Done,
+    /// The governor on answers: what rings, and how many answers this sixtieth of a second.
+    pub mix: Mix,
     /// The fight, and Hum's side of it for the light and the sound.
     pub combat: Combat,
     pub fight: Fight,
@@ -271,6 +275,7 @@ impl Play {
 
     /// One step, `now` being its first sample. Each part takes its turn in this order.
     pub fn step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        let from = out.len();
         self.now = now;
         self.hum.moved.clear();
         if std::mem::take(&mut self.begun_late) {
@@ -345,6 +350,8 @@ impl Play {
             gravity,
             &voiced,
         );
+        // what the things answer is kept sweet against what rings
+        self.govern(out, from);
     }
 
     /// The root of where Hum stands, in the octave under the day's note: the day's own note above

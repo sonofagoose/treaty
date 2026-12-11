@@ -12,6 +12,7 @@ pub mod eye;
 pub mod figure;
 pub mod harmony;
 pub mod home;
+pub mod mix;
 pub mod pulse;
 pub mod solid;
 pub mod steer;

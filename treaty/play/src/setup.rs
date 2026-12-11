@@ -48,6 +48,7 @@ impl Play {
             cave,
             under: Under::default(),
             done: Done::default(),
+            mix: Mix::from_content(c).map_err(|e| format!("the governor: {e}"))?,
             combat,
             fight: Fight::default(),
             told: Vec::new(),
@@ -97,6 +98,7 @@ impl Play {
             self.hum.figure = f;
         }
         self.harmony.renew(c);
+        self.mix.renew(c);
         self.combat.renew(c);
         self.garden
             .renew(c, &self.harmony.kinds, &self.combat.n.kinds);

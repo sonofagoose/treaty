@@ -1,0 +1,11 @@
+# The governor on answers (accord_world::mix; Gameguy's law/mix.zig): on the one small speaker too
+# many things answering at once fuse into mud. An answer is judged by its roughness against what
+# rings; Hum's own sounds, Drip, the ground and the band are never thinned. Numbers for the bench.
+
+most = 8                  # at most this many answers sound in one sixtieth of a second; the rest are
+                          # light only
+budget = 1.15             # the roughness an answer may add, as a part of the line halfway between a
+                          # whole tone and a half step at 440 Hz (Gameguy's);
+duck = 0.65               # over it an answer is quieter by this for each budget it is over,
+least = 0.35              # to no less than this part; over twice the budget, light only
+floor = 0.008             # loudness is judged against the loudest ringing, or this if that is quieter

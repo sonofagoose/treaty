@@ -48,10 +48,28 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   - Measured on the black (the bot through both evenings): a frame every 16.74 ms; at most
     2.41 ms of work a frame on average; the slowest sound buffer 787 µs
     (`results/step2-black-2026-12-10.txt`).
-- **Next:** step 3, rhythm everywhere.
+- **Step 3, rhythm everywhere, is on the black** (`8fdad57`), not yet played by him:
+  - Drip wakes when Hum makes music (R2 held, the whole wheel open) or for a fight, his first
+    tick the one when Hum's music woke him, and sleeps after two bars of peace; his one an octave
+    over his other beats; his body a drop that squashes on each tick, slumps asleep, pops awake;
+  - R2 held swells, a voice joining on each bar's one, and let go on his tick after a bar it lands,
+    fullest on the one; Drip sings along with a hum come in on his beat;
+  - the four ways home: the full close throws Hum forward, the amen cushions a fall, the long way
+    carries on; things lean in on the lean and spring back; a change chimes and, on his tick, a
+    fork strikes its root;
+  - the whole wheel thickens time to a quarter, the pack waits, pointing holds steady, creatures
+    sit on their wedges; a compass names the chord for three seconds after a change;
+  - on his tick a call, a change and a move bloom.
+  - Measured on the black (the bot through both evenings): a frame every 16.74 ms; at most 2.36 ms
+    of work a frame on average; the slowest sound buffer 996 µs of 2,667
+    (`results/step3-black-2026-12-10.txt`). The loudest moment of the bot's run (0.535) is the
+    whole wheel let go onto G: the chord, the band, the chimes and the wedge's hum together.
+- **Next:** step 4, the feel.
 
 ## Log
 
+- **2026-12-10.** Step 3, rhythm everywhere: Drip's waking and his tick, the swell and its
+  landing, the four ways home, the wheel's thick time and the compass, the bloom. On the black.
 - **2026-12-10.** Step 2, the structure: the play in parts, places as folders written from their
   key, Hum's band, under the Garden a place like any other. On the black.
 - **2026-12-10.** Step 1, the gate: the band, the bar of calls, the dodge's sound, the take

@@ -149,6 +149,24 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             }
         }
     }
+    // a knock: the thing hit lights where he met it, a round of light on its face going out
+    if let Some((at, p, hard)) = o.hum.knocked {
+        let t = now.saturating_sub(at) as f32 / RATE as f32;
+        if now >= at && t < 0.3 {
+            let k = t / 0.3;
+            let (dx, dz) = (p[0] - bx, p[2] - bz);
+            let n = (dx * dx + dz * dz).sqrt().max(1e-4);
+            let face = Round {
+                centre: p,
+                radius: 0.2 + 0.7 * k,
+                u: [0.0, 1.0, 0.0],
+                v: [-dz / n, 0.0, dx / n],
+                from: 0.0,
+                to: std::f32::consts::TAU,
+            };
+            d.round(&face, 12, 0.05, with(BONE, hard * (1.0 - k)), &lay);
+        }
+    }
     let wave = o.combat.n.strike.wave;
     for w in &o.combat.waves {
         if w.reach > reach {

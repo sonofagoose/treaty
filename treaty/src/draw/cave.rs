@@ -60,12 +60,16 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         colour_of(ring_of(o.cave_note(0))),
         colour_of(ring_of(o.cave_note(1))),
     );
-    let stone_light =
-        (0.1 + 4.0 * hum + 3.0 * call + 12.0 * levels.get(Source::Knock.id())).min(0.8) * fade;
+    let knock = levels.get(Source::Knock.id());
+    let knocked = o.hum.knocked.map(|(_, at, _)| at);
     for p in &o.below.terrain.platforms {
         let Shape::Disc { x, z, r } = p.shape else {
             continue;
         };
+        // a knock lights only the stone he knocked
+        let hit = knocked.is_some_and(|k| (k[0] - x).hypot(k[2] - z) < r + 1.0);
+        let stone_light =
+            (0.1 + 4.0 * hum + 3.0 * call + if hit { 12.0 * knock } else { 0.0 }).min(0.8) * fade;
         let (bottom, top) = (p.top - p.thickness, p.top);
         solid::stalk(d, [x, bottom, z], [x, top, z], r, 10, &|p| p);
         for k in 0..4 {

@@ -29,6 +29,9 @@ pub struct Hum {
     pub follow: Follow,
     /// He was against a solid last step: a touch sounds as it begins.
     pub(crate) touching: bool,
+    /// When and where he last knocked against something, and how hard (0 to 1): the thing hit
+    /// lights there.
+    pub knocked: Option<(u64, [f32; 3], f32)>,
 }
 
 impl Hum {
@@ -45,6 +48,7 @@ impl Hum {
             body: Body::default(),
             follow: Follow::default(),
             touching: false,
+            knocked: None,
         }
     }
 }
@@ -122,6 +126,12 @@ impl Play {
                 self.hum.body.speed *= (g / a).min(1.0);
             }
             if !self.hum.touching && came > 1.0 {
+                // where he met it: his edge, the way he was going, at his middle
+                let r = self.hum.figure.solid().reach;
+                let way = [asked[0] / a.max(1e-5), asked[1] / a.max(1e-5)];
+                let b = &self.hum.body;
+                let at = [b.x + way[0] * r, b.y + 0.6, b.z + way[1] * r];
+                self.hum.knocked = Some((now, at, (came / 10.0).min(1.0)));
                 out.push(Sound::Strike(Strike {
                     at: now,
                     family: Family::Bar,

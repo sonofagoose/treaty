@@ -64,10 +64,29 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     of work a frame on average; the slowest sound buffer 996 µs of 2,667
     (`results/step3-black-2026-12-10.txt`). The loudest moment of the bot's run (0.535) is the
     whole wheel let go onto G: the chord, the band, the chimes and the wedge's hum together.
-- **Next:** step 4, the feel.
+- **Step 4, the feel, is on the black** (`6d02986`), not yet played by him:
+  - A with nothing threatening dashes 6 m in 0.15 s; with a danger near it dodges, as before;
+  - the strike turns Hum to the nearest creature within 13.5 m, strikes everything in front of
+    him within 9 m, and its note carries as a wave to 25 m, 0.4 of a strike there; on Drip's tick
+    a fork with its octave rings over it and Hum flashes; its arc sweeps out to its reach;
+  - every cue a sound and a light: the pocket's fork; a landing's flash where it lands; a blow
+    takes one of Hum's rings, knocked down all of them; calm running out sours; a landmark's water
+    runs down its chord; the band's lights pulse; a knock lights what was hit;
+  - Hum's body breathes with his sound: he grows while he hums, blooms on a call and a change,
+    stands as each chord stands him, bobs with his stride, breathes a bar while Drip ticks;
+  - the asters' stalks are solid: they stop Hum and the eye, and ring when run into;
+  - at the top of the dial the place lies down as the page;
+  - the jump's float and fall on the bench (1.0, as slice B2), and a governor on answers.
+  - Measured on the black (the bot through both evenings): a frame every 16.74 ms; at most 2.86 ms
+    of work a frame on average, 5.48 ms in the worst; the slowest sound buffer 862 µs of 2,667
+    (`results/step4-black-2026-12-10.txt`).
+- **Next:** step 5, the Garden shows itself.
 
 ## Log
 
+- **2026-12-10.** Step 4, the feel: the dash, the strike's reach and wave, every cue a sound and a
+  light, the breathing body, solid stalks, the page at the top of the dial, the governor. On the
+  black.
 - **2026-12-10.** Step 3, rhythm everywhere: Drip's waking and his tick, the swell and its
   landing, the four ways home, the wheel's thick time and the compass, the bloom. On the black.
 - **2026-12-10.** Step 2, the structure: the play in parts, places as folders written from their

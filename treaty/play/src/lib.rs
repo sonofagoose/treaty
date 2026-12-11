@@ -322,13 +322,14 @@ impl Play {
         }
         // how he stands, as his moves show
         let gravity = self.hum.moves.air.gravity * self.harmony.feel().pull;
+        let voiced = self.voiced(now);
         self.hum.pose = self.hum.poser.step(
-            &self.hum.figure.pose,
+            &self.hum.figure,
             &self.hum.body,
             &self.hum.moves,
             &self.hum.moved,
             gravity,
-            self.hum.figure.middle,
+            &voiced,
         );
     }
 

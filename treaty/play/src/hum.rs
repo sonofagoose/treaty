@@ -3,11 +3,12 @@
 use accord_world::Family;
 use accord_world::body::{Body, Fall, Landing, Motion, Moved, Moves};
 use accord_world::eye::Follow;
-use accord_world::figure::{Figure, Pose, Poser};
+use accord_world::figure::{Figure, Pose, Poser, Voiced};
 use accord_world::harmony::Strike;
 use accord_world::solid::{self, Solid};
 use accord_world::steer::Steer;
 use accord_world::terrain::Support;
+use sonido_theory::Degree;
 
 use crate::{Act, Hands, Here, Play, Sound, Source};
 
@@ -54,6 +55,25 @@ impl Hum {
 }
 
 impl Play {
+    /// What Hum sounds now, for his body to breathe with it: the hum and its bars, a call, a change
+    /// of chord, how the chord under him stands him, and the bar while Drip ticks.
+    pub(crate) fn voiced(&self, now: u64) -> Voiced {
+        let b = &self.hum.figure.breath;
+        let stance = match self.harmony.home.degree(self.harmony.cell) {
+            Some(Degree::Subdominant) => b.lift,
+            Some(Degree::Dominant) => b.lean,
+            Some(Degree::Supertonic | Degree::Mediant | Degree::Submediant) => b.under,
+            _ => [0.0, 0.0],
+        };
+        Voiced {
+            humming: self.voice.humming,
+            bars: self.voice.swell.map_or(0, |s| s.bars),
+            called: self.voice.rings.last().is_some_and(|r| r.0 == now),
+            changed: self.chords.changed_at == Some(now),
+            stance,
+            bar: self.drip.awake.then(|| self.clock.bar_part(now)),
+        }
+    }
     /// Hum on his legs, as the chord under him lets him: a jump, a step, the walls and solids that
     /// stop him, what holds him up, a landing; and a fall into a gap, lifted back out.
     pub(crate) fn walk(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {

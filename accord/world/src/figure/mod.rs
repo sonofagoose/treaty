@@ -3,6 +3,11 @@
 //! of for the light (rings, struts and a nose: a lantern). Content gives it, so that another
 //! figure, a person of lines, is a file and its drawing, and nothing that moves the body changes.
 
+mod breath;
+
+use breath::Breathing;
+pub use breath::{Breath, Voiced};
+
 use serde::Deserialize;
 
 use crate::body::{Act, Body, Flip, Moved, Moves};
@@ -32,6 +37,8 @@ pub struct Figure {
     pub nose: Nose,
     /// How its moves show.
     pub pose: Moving,
+    /// How its sound shows.
+    pub breath: Breath,
 }
 
 /// A level ring of the figure: at this height, this wide.
@@ -76,7 +83,8 @@ impl Figure {
 /// How the figure stands now, for the light: where its feet are, the way it faces (a bearing, as a
 /// body's face is), how far it leans forward and rolls aside and spins round (radians), all about a
 /// point `pivot` over its feet, and how much it is squashed (its height times `squash`, its width
-/// the other way).
+/// the other way); and as its sound has it, its `size`, and its width and height apart (`wide`,
+/// `high`), each a part of itself.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     pub feet: [f32; 3],
@@ -86,6 +94,9 @@ pub struct Pose {
     pub spin: f32,
     pub squash: f32,
     pub pivot: f32,
+    pub size: f32,
+    pub wide: f32,
+    pub high: f32,
 }
 
 impl Default for Pose {
@@ -98,6 +109,9 @@ impl Default for Pose {
             spin: 0.0,
             squash: 1.0,
             pivot: 0.5,
+            size: 1.0,
+            wide: 1.0,
+            high: 1.0,
         }
     }
 }
@@ -107,7 +121,10 @@ impl Pose {
     /// world.
     #[must_use]
     pub fn turn(&self, v: [f32; 3]) -> [f32; 3] {
-        let (s, w) = (self.squash, 1.0 / self.squash.max(0.1).sqrt());
+        let (s, w) = (
+            self.tall(),
+            self.size * self.wide / self.squash.max(0.1).sqrt(),
+        );
         let v = [v[0] * w, v[1] * s, v[2] * w];
         let (c, n) = (libm::cosf(self.spin), libm::sinf(self.spin));
         let v = [c * v[0] + n * v[2], v[1], -n * v[0] + c * v[2]];
@@ -122,11 +139,16 @@ impl Pose {
         [fc * v[0] + fs * v[2], v[1], fs * v[0] - fc * v[2]]
     }
 
+    /// How much of its own height it stands now.
+    fn tall(&self) -> f32 {
+        self.squash * self.size * self.high
+    }
+
     /// A point of the figure's own (metres over its feet: x right, y up, z ahead) where it stands
     /// in the world.
     #[must_use]
     pub fn place(&self, p: [f32; 3]) -> [f32; 3] {
-        let pivot = self.pivot * self.squash;
+        let pivot = self.pivot * self.tall();
         let t = self.turn([p[0], p[1] - self.pivot, p[2]]);
         [
             self.feet[0] + t[0],
@@ -167,20 +189,24 @@ pub struct Poser {
     was_face: Option<f32>,
     /// A jump turning over: how, whether it spins, how long so far, and how long it is aloft.
     flip: Option<(Flip, bool, f32, f32)>,
+    /// How its sound has it.
+    breathing: Breathing,
 }
 
 impl Poser {
-    /// One step: the pose of `body` after `moved`, under a pull of `gravity`.
+    /// One step: the pose of `figure`'s `body` after `moved`, under a pull of `gravity`, as it
+    /// sounds `voiced`.
     pub fn step(
         &mut self,
-        n: &Moving,
+        figure: &Figure,
         body: &Body,
         moves: &Moves,
         moved: &[Moved],
         gravity: f32,
-        pivot: f32,
+        voiced: &Voiced,
     ) -> Pose {
         const DT: f32 = 1.0 / 60.0;
+        let n = &figure.pose;
         if self.squash == 0.0 {
             self.squash = 1.0;
         }
@@ -239,14 +265,26 @@ impl Poser {
             }
             self.flip = Some((flip, spins, t, aloft));
         }
+        // and as it sounds
+        let grounded = matches!(body.act, Act::Stand | Act::Run | Act::Skid { .. });
+        let b = self.breathing.step(
+            &figure.breath,
+            voiced,
+            body.speed,
+            moves.run.run_speed,
+            grounded,
+        );
         Pose {
-            feet: [body.x, body.y, body.z],
+            feet: [body.x, body.y + b.bob, body.z],
             face: body.face,
             lean: self.lean + over,
             roll: self.roll + aside,
             spin: round,
             squash: self.squash,
-            pivot,
+            pivot: figure.middle,
+            size: b.size,
+            wide: b.wide,
+            high: b.high,
         }
     }
 }
@@ -255,18 +293,15 @@ impl Poser {
 mod tests {
     use super::*;
 
-    fn moving() -> Moving {
-        Moving {
-            land_squash: 0.85,
-            land_full: 15.0,
-            land_spring_s: 0.25,
-            rise_stretch: 1.07,
-            turn_lean: 0.006,
-            lean_most: 0.2,
-            lean_ease: 0.15,
-            skid_lean: 0.35,
-            hang_tilt: 0.25,
-        }
+    /// The figure as its file has it, its landing as Gameguy's.
+    fn figure() -> Figure {
+        let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
+        let mut f = Figure::from_content(&crate::content::Content::load(dir).unwrap()).unwrap();
+        f.pose.land_squash = 0.85;
+        f.pose.land_full = 15.0;
+        f.pose.land_spring_s = 0.25;
+        f.middle = 0.6;
+        f
     }
 
     #[test]
@@ -287,7 +322,7 @@ mod tests {
 
     #[test]
     fn a_landing_squashes_and_springs_back_with_no_bounce() {
-        let n = moving();
+        let figure = figure();
         let moves = crate::body::tests_moves();
         let body = Body::default();
         let mut p = Poser::default();
@@ -295,11 +330,15 @@ mod tests {
             speed: 15.0,
             row: None,
         }];
-        let first = p.step(&n, &body, &moves, &landed, 51.9, 0.6).squash;
+        let first = p
+            .step(&figure, &body, &moves, &landed, 51.9, &Voiced::default())
+            .squash;
         assert!(first < 0.9, "squashed: {first}");
         let mut last = first;
         for _ in 0..60 {
-            let s = p.step(&n, &body, &moves, &[], 51.9, 0.6).squash;
+            let s = p
+                .step(&figure, &body, &moves, &[], 51.9, &Voiced::default())
+                .squash;
             assert!(s >= last && s <= 1.0, "{s} after {last}");
             last = s;
         }

@@ -8,11 +8,14 @@ back, and its creatures home into your band, until the whole world plays with yo
 Garden that is three landmarks you can see from where you stand, a dry channel running from each to
 the basin under the spigot, and creatures at each one.
 
-**You are Hum, and you can hum one note.** Drip rides on your head. The world is the circle of
-fifths: twelve lands round a lake, one for each key, and under each a cave that is its relative
-minor. Each land has one great instrument and a river; finishing it brings its water and its sound
-into your band. Hum's voice opens one overtone at a time: the hum, the fifth, the third, the octave,
-the seventh.
+**You are Hum, and you can hum one note.** Drip rides on your head. Hum's body breathes with his
+sound (Morgan: "his visual behaviour should always breath with his sonic behavior"): humming he
+grows, a bar at a time; a call blooms him and a change of chord a little; each chord stands him its
+own way; running he bobs with his stride; while Drip ticks he breathes once a bar. The world is the
+circle of fifths: twelve lands round a lake, one for each key, and under each a cave that is its
+relative minor. Each land has one great instrument and a river; finishing it brings its water and
+its sound into your band. Hum's voice opens one overtone at a time: the hum, the fifth, the third,
+the octave, the seventh.
 
 **Sound.** Twelve-tone equal temperament, A4 at 440 Hz (C4 261.63 Hz). The chords are open fifths
 until the third is found in the first evening, and triads from then on. Consonant by default;

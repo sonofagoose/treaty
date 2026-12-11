@@ -140,6 +140,16 @@ impl Clock {
         if p < 0.0 { 0.0 } else { p.fract() as f32 }
     }
 
+    /// How far into its bar the sample `t` is: 0 at the one, to 1; 0 before beat 0.
+    #[must_use]
+    pub fn bar_part(&self, t: u64) -> f32 {
+        let p = self.position(t);
+        if p < 0.0 {
+            return 0.0;
+        }
+        ((p - (self.bar_one % 4) as f64).rem_euclid(4.0) / 4.0) as f32
+    }
+
     /// Whether beat `k` is the one of the bar.
     #[must_use]
     pub fn is_one(&self, k: u64) -> bool {

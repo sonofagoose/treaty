@@ -37,3 +37,26 @@ lean_most = 0.2           # at most this (radians),
 lean_ease = 0.15          # eased this part each step;
 skid_lean = 0.35          # back this far in a skid,
 hang_tilt = 0.25          # in toward the wall this far hanging
+
+[breath]                  # his body breathes with his sound (accord_world::figure::Breath; Morgan,
+                          # 2026-11-27: "his visual behaviour should always breath with his sonic
+                          # behavior cause they should be the same thing!"); Gameguy's numbers
+hum = 1.2                 # humming he grows to this much of himself,
+hum_bar = 0.05            # this much more for each bar held,
+hum_most = 1.6            # to at most this,
+grow = 0.14               # eased this part of the way each step growing,
+shrink = 0.09             # and this part shrinking
+call_wide = 0.12          # a call blooms him: this much wider and
+call_high = 0.06          # this much taller at its fullest,
+call_fall = 0.86          # the bloom falling to this part of itself each step;
+change_wide = 0.045       # a change of chord blooms him a little:
+change_high = 0.03        # wider and taller by these,
+change_fall = 0.88        # falling to this each step
+lift = [-0.02, 0.04]      # how each chord stands him, wider and taller by these parts: the lift
+lean = [0.02, -0.01]      # narrower and taller, the lean broader and a little lower,
+under = [0.03, -0.03]     # a minor chord broader and lower
+stride = 0.06             # running he bobs up to this many metres,
+stride_every = 0.9        # once for every this many metres
+bar_wide = 0.032          # while Drip ticks he breathes once a bar, fullest on the one: this much
+bar_high = 0.024          # wider and taller (Gameguy breathed always; Claude's call, so that only
+                          # Drip keeps time)

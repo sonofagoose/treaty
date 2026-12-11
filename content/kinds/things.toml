@@ -18,3 +18,7 @@ lean_wind = 0.45          # (Gameguy's tilt_full), this much further wound (wind
 spring = 0.055            # on a spring this stiff (tilt_spring),
 damp = 0.16               # and this damped (tilt_damp);
 kick = 0.11               # the full close throws it back past upright this hard (land_kick)
+foot = 0.54               # its stalk is solid (Morgan: "objects in the world shouldn't be see-through/
+top = 0.23                # clippy right?"), this far from its middle at its foot and its top (Gameguy's)
+brush = 1.5               # come against faster than this (metres a second) it rings, the shake running
+brush_ring = 0.4          # up it to its head, as loud as this of its answer at a full run (Gameguy's)

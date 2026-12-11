@@ -11,6 +11,7 @@ use crate::content::{Content, rows};
 use crate::event::Family;
 use crate::harmony::{Harmony, Strike};
 use crate::home::Home;
+use crate::solid::Solid;
 
 /// A kind: data made of the shared reactions.
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -34,6 +35,14 @@ pub struct Kind {
     pub spring: f32,
     pub damp: f32,
     pub kick: f32,
+    /// Its stalk is solid, this far from its middle at its foot and at its top (0: a strand of
+    /// light, gone through); come against faster than `brush` metres a second it rings, the shake
+    /// running up it at the speed of sound to its head, as loud as `brush_ring` of its answer at a
+    /// full run.
+    pub foot: f32,
+    pub top: f32,
+    pub brush: f32,
+    pub brush_ring: f32,
 }
 
 #[derive(Deserialize)]
@@ -65,6 +74,17 @@ pub struct Call {
     pub strength: f32,
 }
 
+/// Hum coming against a stalk: how fast, against a full run, on what sample; the source its knock
+/// sounds as, and the first of the things' answers (each thing's head the next by its place).
+#[derive(Clone, Copy, Debug)]
+pub struct Brush {
+    pub speed: f32,
+    pub run: f32,
+    pub at: u64,
+    pub knock: u32,
+    pub answers: u32,
+}
+
 /// A place's things, a column each.
 #[derive(Clone, Debug, Default)]
 pub struct Things {
@@ -84,8 +104,9 @@ pub struct Things {
     /// How far it leans toward Hum, metres for each metre of its height, and how fast that moves.
     pub tilt: Vec<f32>,
     pub tilt_v: Vec<f32>,
-    /// The sample it last answered on.
+    /// The sample it last answered on, and the one its stalk was last brushed on (0: never).
     pub rang: Vec<u64>,
+    pub brushed: Vec<u64>,
 }
 
 impl Things {
@@ -159,6 +180,7 @@ impl Things {
             t.tilt.push(0.0);
             t.tilt_v.push(0.0);
             t.rang.push(0);
+            t.brushed.push(0);
         }
         Ok(t)
     }
@@ -173,6 +195,7 @@ impl Things {
                     t.tilt[i] = self.tilt[o];
                     t.tilt_v[i] = self.tilt_v[o];
                     t.rang[i] = self.rang[o];
+                    t.brushed[i] = self.brushed[o];
                 }
             }
             *self = t;
@@ -254,6 +277,65 @@ impl Things {
                 ring: 0.38,
             });
         }
+    }
+
+    /// The stalks of the things whose kind has a solid one, as upright rounds from the ground to
+    /// their tops at their foot's width: what stops Hum and the eye.
+    pub fn solids(&self, h: &Harmony, out: &mut Vec<Solid>) {
+        for i in 0..self.len() {
+            let k = h.kinds[self.kind[i]].1;
+            if k.foot > 0.0 {
+                out.push(Solid {
+                    x: self.x[i],
+                    z: self.z[i],
+                    r: k.foot,
+                    y0: 0.0,
+                    y1: self.tall[i],
+                });
+            }
+        }
+    }
+
+    /// The thing whose stalk stands at `x`, `z`, if one does.
+    #[must_use]
+    pub fn stalk_at(&self, x: f32, z: f32) -> Option<usize> {
+        (0..self.len()).find(|&i| self.x[i] == x && self.z[i] == z)
+    }
+
+    /// Hum came against thing `i`'s stalk as `b` says: faster than its kind's brush, a knock in its
+    /// note where he met it, the shake running up the stalk at the speed of sound, and its head
+    /// ringing in its own sound as the shake reaches it. Whether it rang.
+    pub fn brush(&mut self, h: &Harmony, i: usize, b: Brush, out: &mut Vec<Strike>) -> bool {
+        let k = h.kinds[self.kind[i]].1;
+        if b.speed <= k.brush || k.foot <= 0.0 {
+            return false;
+        }
+        let now = b.at;
+        let hard = ((b.speed - k.brush) / (b.run - k.brush).max(0.1)).clamp(0.0, 1.0);
+        let strength = k.brush_ring * (0.25 + 0.75 * hard);
+        let up = self.tall[i] / h.faces.sound_speed.max(1.0);
+        let head = now + (up * RATE as f32) as u64;
+        self.brushed[i] = now;
+        self.rang[i] = head;
+        out.push(Strike {
+            at: now,
+            family: Family::Bar,
+            note: self.note[i],
+            gain: k.answer * strength * 0.6,
+            dull: 0.3,
+            source: b.knock,
+            ring: 0.25,
+        });
+        out.push(Strike {
+            at: head,
+            family: family_of(k.family),
+            note: self.note[i],
+            gain: k.answer * strength,
+            dull: 0.0,
+            source: b.answers + i as u32,
+            ring: 0.0,
+        });
+        true
     }
 
     /// A call over the things: each in reach answers when the call reaches it, in its own

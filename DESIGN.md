@@ -49,12 +49,14 @@ face button at once.
 
 **Moving.** Moving feels and works as Super Mario Sunshine's (its decompiled numbers, scaled to
 Hum): a quick start that eases near the top, turns that stay tight at speed, a skid, and the jumps
-above, each a row of data on his own heights (3.0 m at a run, a 1.55 m tap, `HELD.md`). A ledge
-just missed is caught and climbed. The camera and the controls are Tears of the Kingdom's: the view
-moves by the hand, the trail and R3, never by itself; it rides the ground Hum stood on, so a jump
-never bobs it; a wall pulls it in and only the hand lets it back out; a held stick keeps its way.
-Gameguy's dial, from Hum's feet to high over the land, is on the right stick's vertical. Every move
-sounds a note of the chord under Hum and never ticks.
+above, each a row of data on his own heights (3.0 m at a run, a 1.55 m tap, `HELD.md`). A ledge just
+missed is caught and climbed. The asters' stalks are solid: Hum and the eye stop at them, and run
+into one rings it, a light running up from its foot and its head answering as the shake arrives. The
+camera and the controls are Tears of the Kingdom's: the view moves by the hand, the trail and R3,
+never by itself; it rides the ground Hum stood on, so a jump never bobs it; a wall pulls it in and
+only the hand lets it back out; a held stick keeps its way. Gameguy's dial, from Hum's feet to high
+over the land, is on the right stick's vertical. Every move sounds a note of the chord under Hum and
+never ticks.
 
 **Chords move the world.** Lift (a fifth flatward, F from C) makes jumps float and raises the
 platforms that answer it; lean (a fifth sharpward, G) makes Hum run; home (C) lands, and a step from

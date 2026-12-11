@@ -8,13 +8,20 @@ pub type Map<'a> = &'a dyn Fn([f32; 3]) -> [f32; 3];
 
 /// An upright round stalk from `a` to `b`, `r` metres from its middle, as a prism of `sides`.
 pub fn stalk(d: &mut Draw, a: [f32; 3], b: [f32; 3], r: f32, sides: usize, map: Map<'_>) {
-    let ring = |c: [f32; 3], k: usize| {
+    taper(d, a, b, [r, r], sides, map);
+}
+
+/// A round stalk from `a` to `b` growing thinner, `r[0]` metres from its middle at `a` and `r[1]`
+/// at `b`, its ends level, as a prism of `sides`.
+pub fn taper(d: &mut Draw, a: [f32; 3], b: [f32; 3], r: [f32; 2], sides: usize, map: Map<'_>) {
+    let ring = |c: [f32; 3], r: f32, k: usize| {
         let t = k as f32 / sides as f32 * std::f32::consts::TAU;
         map([c[0] + r * t.cos(), c[1], c[2] + r * t.sin()])
     };
     let top = map(b);
     for k in 0..sides {
-        let (p0, p1, q0, q1) = (ring(a, k), ring(a, k + 1), ring(b, k), ring(b, k + 1));
+        let (p0, p1) = (ring(a, r[0], k), ring(a, r[0], k + 1));
+        let (q0, q1) = (ring(b, r[1], k), ring(b, r[1], k + 1));
         d.tri3(p0, p1, q1);
         d.tri3(p0, q1, q0);
         d.tri3(top, q0, q1);

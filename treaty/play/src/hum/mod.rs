@@ -4,13 +4,13 @@ use accord_world::Family;
 use accord_world::body::{Body, Fall, Landing, Motion, Moved, Moves};
 use accord_world::eye::Follow;
 use accord_world::figure::{Figure, Pose, Poser, Voiced};
-use accord_world::harmony::Strike;
+use accord_world::harmony::{Brush, Strike};
 use accord_world::solid::{self, Solid};
 use accord_world::steer::Steer;
 use accord_world::terrain::Support;
 use sonido_theory::Degree;
 
-use crate::{Act, Hands, Here, Play, Sound, Source};
+use crate::{ANSWERS, Act, Hands, Here, Play, Sound, Source};
 
 /// Hum: his moves and what his body did this step, his figure and how he stands now, the left
 /// stick's frame, his body, and the eye on him.
@@ -145,7 +145,29 @@ impl Play {
             if a > 1e-5 {
                 self.hum.body.speed *= (g / a).min(1.0);
             }
-            if !self.hum.touching && came > 1.0 {
+            // a thing's stalk met at a run rings, its head answering as the shake reaches it
+            let stalk = met
+                .against
+                .and_then(|i| solids.get(i))
+                .and_then(|s| self.garden.things.stalk_at(s.x, s.z));
+            let brushed = !self.hum.touching
+                && stalk.is_some_and(|i| {
+                    let b = Brush {
+                        speed: came,
+                        run: self.hum.moves.run.run_speed,
+                        at: now,
+                        knock: Source::Knock.id(),
+                        answers: ANSWERS,
+                    };
+                    let mut rang = Vec::new();
+                    let rings = self.garden.things.brush(&self.harmony, i, b, &mut rang);
+                    out.extend(rang.into_iter().map(Sound::Strike));
+                    rings
+                });
+            if brushed {
+                self.done.brushes += 1;
+            }
+            if !self.hum.touching && !brushed && came > 1.0 {
                 // where he met it: his edge, the way he was going, at his middle
                 let r = self.hum.figure.solid().reach;
                 let way = [asked[0] / a.max(1e-5), asked[1] / a.max(1e-5)];
@@ -272,6 +294,13 @@ impl Play {
     }
 
     /// The solids where Hum is: the spigot once the page has stood, and every place's ground that
+    /// The stalks of the Garden's things that are solid, once the page stands.
+    fn stalks(&self) -> Vec<Solid> {
+        let mut out = Vec::new();
+        self.garden.things.solids(&self.harmony, &mut out);
+        out
+    }
+
     /// he cannot step onto, such as the pillars under the Garden.
     #[must_use]
     pub fn solids(&self) -> Vec<Solid> {
@@ -313,6 +342,7 @@ impl Play {
                 .into_iter()
                 // and the platforms he cannot step onto from where his feet are
                 .chain(self.here().terrain.solids(self.hum.body.y))
+                .chain(self.stalks())
                 .collect()
             }
             _ => Vec::new(),
@@ -321,110 +351,4 @@ impl Play {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::testing::*;
-
-    #[test]
-    fn under_the_garden_a_pillar_stops_hum_and_the_eye() {
-        let mut o = play();
-        o.act = Act::Free(Here::Below);
-        o.scene.stand = 1.0;
-        o.hum.follow.look = [0.0, 0.0];
-        let p = o.below.terrain.platforms[0].shape.middle();
-        o.hum.body.x = p[0] + 5.0;
-        o.hum.body.z = p[1];
-        // walking at it for five seconds, the stick turned by the view as the eye follows him
-        let mut out = Vec::new();
-        for k in 0..300u64 {
-            let (dx, dz) = (p[0] - o.hum.body.x, p[1] - o.hum.body.z);
-            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
-            let walk = Hands {
-                stick: accord_world::body::world_to_stick([dx / l, dz / l], o.hum.steer.yaw()),
-                ..Hands::default()
-            };
-            o.step(&walk, 1_000_000 + k * 800, &mut out);
-            let (dx, dz) = (o.hum.body.x - p[0], o.hum.body.z - p[1]);
-            assert!(
-                (dx * dx + dz * dz).sqrt() >= 1.4 + 0.42 - 0.01,
-                "inside the pillar at step {k}"
-            );
-        }
-        // and he did come against it, and it sounded as he did
-        let (dx, dz) = (o.hum.body.x - p[0], o.hum.body.z - p[1]);
-        assert!((dx * dx + dz * dz).sqrt() < 1.4 + 0.42 + 0.3);
-        assert!(
-            out.iter()
-                .any(|s| matches!(s, Sound::Strike(st) if st.source == Source::Knock.id()))
-        );
-        // the eye wishes to be behind him, which is inside the pillar: it is not
-        o.hum.body.x = p[0];
-        o.hum.body.z = p[1] - 2.3;
-        let e = o.eye(2_000_000).eye;
-        let (dx, dz) = (e[0] - p[0], e[2] - p[1]);
-        assert!(
-            (dx * dx + dz * dz).sqrt() >= 1.4 + 0.45,
-            "the eye is in the pillar: {e:?}"
-        );
-        assert!(e[2] < p[1], "the eye went behind the pillar: {e:?}");
-    }
-
-    #[test]
-    fn hum_rides_a_lift_up_on_f_and_the_eye_keeps_out_of_the_terrace() {
-        let mut o = play();
-        o.act = Act::Free(Here::Above);
-        o.scene.stand = 1.0;
-        // on the second disc, a lift on F
-        let lift = o
-            .garden
-            .terrain
-            .platforms
-            .iter()
-            .position(|p| p.lift.is_some())
-            .unwrap();
-        let m = o.garden.terrain.platforms[lift].shape.middle();
-        let rest = o.garden.terrain.platforms[lift].top;
-        o.hum.body.x = m[0];
-        o.hum.body.z = m[1];
-        o.hum.body.y = rest;
-        o.harmony.cell = sonido_theory::Cell::major(11);
-        let mut out = Vec::new();
-        for k in 0..180u64 {
-            o.step(&Hands::default(), 1_000_000 + k * 800, &mut out);
-        }
-        let (h, top) = (
-            o.garden.terrain.platforms[lift].lift.unwrap().1,
-            o.garden.terrain.platforms[lift].top,
-        );
-        assert!((top - (rest + h)).abs() < 0.05, "{top}");
-        assert!(
-            (o.hum.body.y - top).abs() < 0.01,
-            "he rode it up: {} {top}",
-            o.hum.body.y
-        );
-        // by the terrace's foot, the view looking away from it (east, a bearing of a quarter turn),
-        // the eye would stand inside it: it does not
-        let terrace = o
-            .garden
-            .terrain
-            .platforms
-            .iter()
-            .max_by(|a, b| a.top.total_cmp(&b.top))
-            .unwrap()
-            .shape;
-        let accord_world::terrain::Shape::Disc { x, z, r } = terrace else {
-            panic!("the terrace is a disc")
-        };
-        o.hum.body.x = x + r + 1.0;
-        o.hum.body.z = z;
-        o.hum.body.y = 0.0;
-        o.harmony.cell = sonido_theory::Cell::major(0);
-        o.hum.follow.look = [core::f32::consts::FRAC_PI_2, 0.0];
-        let e = o.eye(2_000_000).eye;
-        let (dx, dz) = (e[0] - x, e[2] - z);
-        assert!(
-            (dx * dx + dz * dz).sqrt() >= r,
-            "the eye is in the terrace: {e:?}"
-        );
-    }
-}
+mod tests;

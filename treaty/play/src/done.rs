@@ -34,6 +34,8 @@ pub struct Done {
     pub pockets: u32,
     /// Strikes, and creatures brought home.
     pub strikes: u32,
+    /// Stalks brushed hard enough to ring.
+    pub brushes: u32,
     pub healed: u32,
     /// Hums let go on Drip's tick, landed.
     pub landings: u32,

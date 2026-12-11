@@ -38,7 +38,39 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let lean = t.tilt[i] * t.tall[i];
         let (tx, tz) = (t.x[i] + dx / far * lean, t.z[i] + dz / far * lean);
         let top = [tx, top_y, tz];
-        d.line3(lay(foot), lay(top), 0.35, c);
+        if kind.foot > 0.0 {
+            // a solid stalk, lit along its length; brushed, the shake runs up it from the foot
+            // at the speed of sound, a brighter light to where it has reached
+            solid::taper(d, foot, top, [kind.foot, kind.top], 10, &lay);
+            let up = if t.brushed[i] > 0 && now >= t.brushed[i] {
+                (now - t.brushed[i]) as f32 / RATE as f32 * g.faces.sound_speed
+            } else {
+                f32::MAX
+            };
+            let shaking = up < top_y + 8.0;
+            for k in 0..4 {
+                let a = k as f32 * std::f32::consts::FRAC_PI_2 + 0.4;
+                let (ca, sa) = (a.cos(), a.sin());
+                let at = |h: f32| {
+                    let s = h / top_y.max(0.1);
+                    let r = kind.foot + (kind.top - kind.foot) * s;
+                    [
+                        foot[0] + (top[0] - foot[0]) * s + r * ca,
+                        h,
+                        foot[2] + (top[2] - foot[2]) * s + r * sa,
+                    ]
+                };
+                d.line3(lay(at(0.0)), lay(at(top_y)), 0.12, c);
+                if shaking {
+                    let reached = up.min(top_y);
+                    let fade = (1.0 - (up - top_y).max(0.0) / 8.0).clamp(0.0, 1.0);
+                    let bright = with(colour_of(i32::from(t.cell[i])), 1.4 * fade * dusk);
+                    d.line3(lay(at(0.0)), lay(at(reached)), 0.2, bright);
+                }
+            }
+        } else {
+            d.line3(lay(foot), lay(top), 0.35, c);
+        }
         let petals = kind.petals.max(3);
         let head = t.head[i] * (1.0 + 0.15 * flash);
         for k in 0..petals {

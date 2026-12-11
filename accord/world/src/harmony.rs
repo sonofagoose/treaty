@@ -13,7 +13,7 @@ use crate::content::{Content, rows};
 use crate::event::Family;
 use crate::home::Home;
 
-pub use crate::things::{Call, Kind, Things, note_of_cell};
+pub use crate::things::{Brush, Call, Kind, Things, note_of_cell};
 
 /// What each chord makes of Hum's body.
 #[derive(Deserialize, Clone, Copy, Debug)]

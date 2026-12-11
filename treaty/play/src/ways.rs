@@ -37,7 +37,12 @@ impl Play {
     pub(crate) fn came(&mut self, before: Cell, now: u64, out: &mut Vec<Sound>) {
         let after = self.harmony.cell;
         let w = self.harmony.ways;
-        let on_tick = self.drip.awake && self.clock.nearest(now).1 <= self.window();
+        let on_tick = self.on_tick(now);
+        let full = if on_tick {
+            1.0
+        } else {
+            self.drip.n.bloom.change
+        };
         // the nearest things the new chord wakes chime; on the tick, whole, and a fork on its root
         let call = Call {
             at: now,
@@ -51,12 +56,7 @@ impl Play {
         } else {
             &mut self.garden.things
         };
-        things.chime(
-            &self.harmony,
-            call,
-            if on_tick { 1.0 } else { 0.8 },
-            &mut chimes,
-        );
+        things.chime(&self.harmony, call, full, &mut chimes);
         out.extend(chimes.into_iter().map(Sound::Strike));
         if on_tick {
             out.push(Sound::Strike(Strike {

@@ -42,6 +42,17 @@ pub struct Body {
     pub point: f32,
 }
 
+/// On his tick everything blooms (`content/drip.toml`, `[bloom]`): a move louder and longer, a
+/// call wider and brighter, a change of chord whole (off the tick it is `change` as loud).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Bloom {
+    pub move_gain: f32,
+    pub move_ring: f32,
+    pub call: f32,
+    pub change: f32,
+}
+
 /// Drip's numbers.
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +61,7 @@ pub struct Numbers {
     pub sleep_after: u32,
     pub tick: Tick,
     pub body: Body,
+    pub bloom: Bloom,
 }
 
 impl Numbers {
@@ -126,6 +138,13 @@ impl Play {
     pub(crate) fn drip_lets_go(&mut self, at: u64, out: &mut Vec<Sound>) {
         out.push(Sound::Drip { at, on: false });
         self.drip.singing = false;
+    }
+
+    /// Whether the sample `at` is on Drip's tick: he is awake, and it is within his window of a
+    /// beat. On it everything blooms.
+    #[must_use]
+    pub fn on_tick(&self, at: u64) -> bool {
+        self.drip.awake && self.clock.nearest(at).1 <= self.window()
     }
 
     /// Why Drip would be awake now, if anything would wake him: free in a place, Hum's music (R2

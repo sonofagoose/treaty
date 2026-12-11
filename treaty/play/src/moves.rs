@@ -24,9 +24,6 @@ pub struct MoveSounds {
     pub kick_gain: f32,
     pub skid_gain: f32,
     pub catch_gain: f32,
-    /// On Drip's tick: this much louder, ringing this much longer.
-    pub bloom_gain: f32,
-    pub bloom_ring: f32,
 }
 
 impl Play {
@@ -35,9 +32,9 @@ impl Play {
         let m = self.n.moves;
         let notes = arpeggio(self.harmony.chord(), self.harmony.third);
         // on Drip's tick, while he ticks
-        let bloom = self.drip.awake && self.clock.nearest(now).1 <= self.window();
-        let (gain, ring) = if bloom {
-            (m.bloom_gain, m.bloom_ring)
+        let bloom = self.drip.n.bloom;
+        let (gain, ring) = if self.on_tick(now) {
+            (bloom.move_gain, bloom.move_ring)
         } else {
             (1.0, 1.0)
         };

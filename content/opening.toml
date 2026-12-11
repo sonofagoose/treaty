@@ -53,8 +53,6 @@ jump_ring = 0.18           # music rather than on it, ringing this long (seconds
 kick_gain = 0.04           # a wall kick: the fifth struck on a bar, the wall's voice
 skid_gain = 0.03           # a skid: the root two octaves down, brushed on a skin
 catch_gain = 0.025         # a catch (the fifth) and a climb (the octave), soft
-bloom_gain = 1.5           # on Drip's tick a move blooms: this much louder, ringing this much
-bloom_ring = 1.6           # longer, never higher
 
 [fight]                   # the fight's sounds that are the play's own (treaty_play::fight)
 dodge_gain = 0.03          # a dodge: the chord's root an octave up, breathed on a pipe (Gameguy's dash,

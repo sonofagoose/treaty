@@ -30,10 +30,16 @@ impl Play {
                     root: self.call_root(),
                 });
             }
+            // on Drip's tick the call blooms: its ring wider and brighter, the things answering whole
+            let strength = if self.on_tick(hands.call_at.unwrap_or(now)) {
+                self.drip.n.bloom.call
+            } else {
+                1.0
+            };
             self.voice.rings.push((
                 now,
                 [self.hum.body.x, self.hum.body.y, self.hum.body.z],
-                1.0,
+                strength,
             ));
             if self.free() {
                 if self.in_garden() && !self.under.second {
@@ -47,7 +53,7 @@ impl Play {
                     at: now,
                     from: [self.hum.body.x, self.hum.body.z],
                     source: ANSWERS,
-                    strength: 1.0,
+                    strength,
                 };
                 let things = if self.in_cave() {
                     &mut self.below.things

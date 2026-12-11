@@ -12,10 +12,10 @@ pull`) and counts as held (`HELD.md`). Everything in this folder is all rights r
 |---|---|---|
 | `body.toml` | Hum's moves: the run, the skid, the air, when each jump goes, the jumps by name (each a row: how high standing and at a run, its speed, way, fall, tap, look and note), the catch | `accord_world::body::Moves` |
 | `figure.toml` | Hum's figure: his sizes (the solids, Drip's perch, his middle, his hands, his shadow), what he is made of for the light (a lantern of rings), and how his moves show (`[pose]`) | `accord_world::figure::Figure` |
-| `drip.toml` | Drip: when he sleeps, his tick (the one an octave over his other beats, the three and the two and four softer), and how his body shows the beat | `treaty_play::drip::Numbers` |
+| `drip.toml` | Drip: when he sleeps, his tick (the one an octave over his other beats, the three and the two and four softer), how his body shows the beat, and how everything blooms on his tick | `treaty_play::drip::Numbers` |
 | `swell.toml` | R2 held free in a place: the swell (a voice joining on each bar's one) and its landing when let go on Drip's tick (how full on the one, on a beat, on the half beat) | `treaty_play::swell::Numbers` |
 | `pulse.toml` | the beat: the default tempo (96), its bounds, and how near a beat counts as on it | `accord_world::pulse` |
-| `chords.toml` | what each chord makes of Hum's body (its faces) | `accord_world::harmony::Harmony` |
+| `chords.toml` | what each chord makes of Hum's body (its faces), the four ways home and what each does (`[ways]`), and the whole wheel (`[wheel]`) | `accord_world::harmony::Harmony` |
 | `fight.toml` | the fight: the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |
 | `kinds/things.toml` | the kinds of thing, as data made of the shared reactions, each a table by its name | `accord_world::harmony::Harmony` |
 | `kinds/creatures.toml` | the kinds of creature, each a table by its name: its wind-up, the beats it lands on, how it moves and looks | `accord_world::combat::Combat` |

@@ -45,14 +45,14 @@ pub fn colour_of(fifths: i32) -> [f32; 4] {
     ]
 }
 
-/// Hum's own colour, bone-white.
 /// How near the eye, in metres along its gaze, a line's middle starts to be drawn softer, and where
 /// it is gone.
 const NEAR_SOFT: [f32; 2] = [0.6, 2.2];
-pub const HUM: [f32; 4] = [0.93, 0.90, 0.82, 1.0];
+/// Bone-white: Treaty's Hum.
+pub const BONE: [f32; 4] = [0.93, 0.90, 0.82, 1.0];
 
-/// Drip's teal.
-pub const DRIP: [f32; 4] = [0.35, 0.88, 0.82, 1.0];
+/// Teal: Treaty's Drip.
+pub const TEAL: [f32; 4] = [0.35, 0.88, 0.82, 1.0];
 
 const FLOATS: usize = 11;
 

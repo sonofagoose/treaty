@@ -17,7 +17,7 @@ pub(super) struct File {
     pub(super) pocket: PocketFile,
     pub(super) call: CallFile,
     pub(super) hum: SingerFile,
-    pub(super) drip: SingerFile,
+    pub(super) second: SingerFile,
     pub(super) voice: VoiceFile,
     pub(super) chord: ChordFile,
     pub(super) tone: ToneFile,
@@ -47,7 +47,7 @@ pub(super) struct LevelsFile {
     pub(super) voice: f64,
     pub(super) answer: f64,
     pub(super) hum: f64,
-    pub(super) drip_along: f64,
+    pub(super) second_along: f64,
     pub(super) call: f64,
 }
 
@@ -74,7 +74,7 @@ pub(super) struct HeadphonesFile {
 pub(super) struct PocketFile {
     pub(super) cutoff_hz: f64,
     pub(super) resonance: f64,
-    pub(super) drip_warmth: f64,
+    pub(super) beat_warmth: f64,
     pub(super) strike_bypass: f64,
 }
 
@@ -247,16 +247,17 @@ pub(super) struct RoomFile {
     pub(super) send_drop: f64,
     pub(super) send_tone: f64,
     pub(super) send_shell: f64,
+    /// A room not built yet (the habitat) is played as this one, by its name.
+    pub(super) instead: Option<String>,
 }
 
+/// The rooms by name, and the one the sound begins in. Every key but `start` is a room, and a room
+/// refuses any key it does not know.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 pub(super) struct RoomsFile {
-    pub(super) which: u8,
-    pub(super) shell: RoomFile,
-    pub(super) garden: RoomFile,
-    pub(super) garden_light: RoomFile,
-    pub(super) cave: RoomFile,
+    pub(super) start: String,
+    #[serde(flatten)]
+    pub(super) named: std::collections::BTreeMap<String, RoomFile>,
 }
 
 #[derive(Deserialize)]

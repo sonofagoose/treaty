@@ -66,7 +66,7 @@ impl Warmth {
         if self.count.is_multiple_of(16) {
             let floor = shape.cutoff_hz.clamp(40.0, OPEN_HZ) / OPEN_HZ;
             let cut = OPEN_HZ * libm::powf(floor, self.depth);
-            let warm = OPEN_HZ * libm::powf(floor, self.depth * shape.drip_warmth);
+            let warm = OPEN_HZ * libm::powf(floor, self.depth * shape.beat_warmth);
             for f in &mut self.bed {
                 f.set_cutoff(cut);
                 f.set_resonance(shape.resonance);
@@ -108,7 +108,7 @@ mod tests {
         let shape = PocketShape {
             cutoff_hz: 1100.0,
             resonance: 0.65,
-            drip_warmth: 0.35,
+            beat_warmth: 0.35,
             strike_bypass: 0.85,
         };
         let mut w = Warmth::new(rate);

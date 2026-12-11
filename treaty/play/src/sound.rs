@@ -5,7 +5,7 @@ use accord_world::pulse::AudioFeel;
 use sonido_theory::{Chord, Note};
 
 /// What the opening asks the sound for. The program turns each into Sonido's messages.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Sound {
     Call {
         at: u64,
@@ -31,9 +31,7 @@ pub enum Sound {
         at: u64,
         chord: Option<Chord>,
     },
-    Room {
-        which: usize,
-    },
+    Room(String),
     /// A thing answering, or Hum's body on the ground.
     Strike(Strike),
     /// The spigot's held tone (`gain` 0: silent).
@@ -77,7 +75,7 @@ impl Sound {
             Sound::Drop { at, one } => Sound::Drop { at: at + by, one },
             Sound::Theme { at, one } => Sound::Theme { at: at + by, one },
             Sound::Chord { at, chord } => Sound::Chord { at: at + by, chord },
-            Sound::Room { which } => Sound::Room { which },
+            Sound::Room(name) => Sound::Room(name),
             Sound::Strike(st) => Sound::Strike(Strike {
                 at: st.at + by,
                 ..st

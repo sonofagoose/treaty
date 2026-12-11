@@ -2,6 +2,7 @@
 # its things things.toml and its creatures creatures.toml, beside this file. The staging is
 # Claude's; every number is a bet for the bench. Distances in metres; up the page is -z.
 
+room = "garden"           # the room it rings in, by its name in the palette (sound/palette.toml)
 key = 0                   # its key, in fifths from C: sharpward up, flatward down
 home = 0                  # the chord it comes home to: the key's own major chord (0), or its relative
                           # minor (1)

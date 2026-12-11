@@ -3,7 +3,7 @@
 //! ring when they listen; a tether to Hum when held, doubled once locked; a small light about him
 //! once home.
 
-use accord_draw::{Draw, HUM, Round};
+use accord_draw::{BONE, Draw, Round};
 use accord_world::RATE;
 use accord_world::combat::State;
 use sonido_theory::Cell;
@@ -107,7 +107,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 p[2] - size * 1.3 * face.cos(),
             ],
             0.04,
-            with(HUM, 0.3 * glow),
+            with(BONE, 0.3 * glow),
         );
     }
 }

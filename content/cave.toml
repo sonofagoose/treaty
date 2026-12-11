@@ -15,6 +15,7 @@ dawn = 4.0                # the night lifting, in seconds; the well is the Garde
 # (60% rough); as A2 and E4, 1.6%.
 ground = [[5, 12], [5, 4]]
 ground_gain = 0.035       # how loud the ground sings them
+room = "cave"             # the room it rings in, by its name in the palette (sound/palette.toml)
 
 pool_radius = 4.0         # each pool, holding the whole of yesterday's Garden
 pools = [[-6.0, -8.0], [7.0, -14.0], [-2.0, -22.0]]   # where the cave's pools lie, from the well's foot

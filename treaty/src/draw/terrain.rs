@@ -3,7 +3,7 @@
 //! gaps with a dark rim and faint ribs falling away; channels dim while dry and running once their
 //! landmark is won; the basin's rings, one lit as each landmark's water comes into it.
 
-use accord_draw::{DRIP, Draw, HUM, Round, colour_of, solid};
+use accord_draw::{BONE, Draw, Round, TEAL, colour_of, solid};
 use accord_world::RATE;
 use accord_world::terrain::Shape;
 use treaty_play::Play;
@@ -27,7 +27,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 (super::chord_colour(cell), 0.35 + under + 0.4 * risen)
             }
             (None, true) => (colour_of(3), 0.25 + 0.6 * p.solid),
-            (None, false) => (HUM, 0.22),
+            (None, false) => (BONE, 0.22),
         };
         let c = with(colour, lit * up);
         let ghost = p.under && !p.holds_now();
@@ -97,7 +97,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         }
     }
     for v in &t.voids {
-        let c = with(HUM, 0.18 * up);
+        let c = with(BONE, 0.18 * up);
         let (x0, x1, z0, z1) = (
             v.at[0] - v.half[0],
             v.at[0] + v.half[0],
@@ -130,7 +130,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 lay([a[0], 0.03, a[1]]),
                 lay([b[0], 0.03, b[1]]),
                 0.12,
-                with(HUM, 0.14 * up),
+                with(BONE, 0.14 * up),
             ),
             Some(since) => {
                 // the water running down to the basin, in dashes
@@ -144,13 +144,13 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                     }
                     let p =
                         |f: f32| lay([a[0] + (b[0] - a[0]) * f, 0.05, a[1] + (b[1] - a[1]) * f]);
-                    d.line3(p(f0), p(f1), 0.22, with(DRIP, 0.85 * up));
+                    d.line3(p(f0), p(f1), 0.22, with(TEAL, 0.85 * up));
                 }
                 d.line3(
                     lay([a[0], 0.03, a[1]]),
                     lay([b[0], 0.03, b[1]]),
                     0.14,
-                    with(DRIP, 0.3 * up),
+                    with(TEAL, 0.3 * up),
                 );
             }
         }
@@ -170,7 +170,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 r,
                 if lit { 0.12 } else { 0.06 },
                 with(
-                    if lit { DRIP } else { HUM },
+                    if lit { TEAL } else { BONE },
                     if lit { 0.8 * up } else { 0.12 * up },
                 ),
             );

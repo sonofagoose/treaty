@@ -130,7 +130,7 @@ impl Play {
                     at: now,
                     chord: Some(self.harmony.chord()),
                 });
-                out.push(Sound::Room { which: 1 });
+                out.push(Sound::Room(self.place.room.clone()));
                 self.go(Act::Up, now);
             }
             Act::Up if t >= self.place.well.seconds => {

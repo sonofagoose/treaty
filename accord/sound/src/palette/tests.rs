@@ -93,7 +93,7 @@ fn every_ratio_in_the_file_is_the_note_it_says() {
     // The chord's window and ground, the drip and drop notes.
     assert_eq!(p.chord.window, Note::of(3, 2));
     assert_eq!(p.chord.ground, Note::of(1, 2));
-    assert_eq!(p.voice.drip_note, Note::FIFTH);
+    assert_eq!(p.voice.second_note, Note::FIFTH);
     assert_eq!(p.drop.note, Note::of(3, 1));
     assert_eq!(p.drop.one, Note::of(6, 1));
     // The shell's cues: C6, C5, G4, C6 and G5 over C4.
@@ -137,13 +137,17 @@ fn a_value_set_by_hand_reaches_the_palette() {
     let mut c = Content::load(&dir).unwrap();
     c.set_by_hand("sound/palette.toml:call.level", 0.5).unwrap();
     c.set_by_hand("sound/palette.toml:open.third", 1.0).unwrap();
-    c.set_by_hand("sound/palette.toml:room.which", 2.0).unwrap();
+    c.set_by_hand("sound/palette.toml:room.shell.size", 1.25)
+        .unwrap();
     c.save_hand().unwrap();
     let again = Content::load(&dir).unwrap();
     let p = Palette::from_content(&again).unwrap();
     assert_eq!(p.call.instrument.level, 0.5);
     assert!(p.open.third);
-    assert_eq!(p.room.size, 1.6);
+    assert_eq!(
+        p.room.size, 1.25,
+        "the start room, the shell's, as set by hand"
+    );
 }
 
 #[test]
@@ -156,8 +160,8 @@ fn the_helpers_carry_the_palettes_strengths() {
     assert!((hum.gain - 0.119).abs() < 1e-6);
     let off = p.hum(30, false, Note::C, 1);
     assert_eq!((off.what, off.gain), (What::VoiceOff, 0.0));
-    let drip = p.drip(40, true, Note::C, 2);
-    assert_eq!((drip.voice, drip.note), (1, Note::FIFTH));
+    let second = p.second(40, true, Note::C, 2);
+    assert_eq!((second.voice, second.note), (1, Note::FIFTH));
     let back = p.cue(Cue::Back, 50, Note::C, 3);
     assert_eq!(
         (back.family, back.note, back.voice),

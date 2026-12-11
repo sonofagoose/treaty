@@ -1,7 +1,7 @@
 //! The songbook's pages, one for each thing Hum can do, drawn without words.
 
 use accord_draw::hud::Control;
-use accord_draw::{DRIP, Draw, HUM, colour_of};
+use accord_draw::{BONE, Draw, TEAL, colour_of};
 use treaty_play::Play;
 use treaty_play::done::Page;
 
@@ -19,7 +19,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 [190.0, 344.0],
                 [190.0, at[1] + 4.0],
                 1.4,
-                alpha(HUM, 0.35 * drawn),
+                alpha(BONE, 0.35 * drawn),
             );
             spigot(d, s, [190.0, 170.0], 0.0, 0.5, drawn);
             let fall = (t / beat_s) % 1.0;
@@ -28,7 +28,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 [224.0, 128.0 + 30.0 * fall * fall],
                 [224.0, 132.0 + 30.0 * fall * fall],
                 2.0,
-                alpha(DRIP, drawn),
+                alpha(TEAL, drawn),
             );
             hum(d, s, at, 10.0, 0.3, drawn);
             let turn = t * 0.8;
@@ -42,7 +42,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                         140.0 + 22.0 * (a + 0.6).sin(),
                     ],
                     1.6,
-                    alpha(DRIP, 0.5 * drawn),
+                    alpha(TEAL, 0.5 * drawn),
                 );
             }
             s.hands(
@@ -65,7 +65,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 me,
                 12.0 + age * 190.0,
                 2.0,
-                alpha(HUM, (1.0 - age) * 0.8 * drawn),
+                alpha(BONE, (1.0 - age) * 0.8 * drawn),
             );
             // the aster stands 160 from Hum: it flashes as the ring reaches it, and fades
             let past = age * 190.0 - 160.0;
@@ -110,7 +110,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                         cy + 24.0 * (2.0 * a1).sin(),
                     ],
                     1.8,
-                    alpha(DRIP, 0.85 * drawn),
+                    alpha(TEAL, 0.85 * drawn),
                 );
             }
             if (1.0..2.0).contains(&at) {
@@ -178,7 +178,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             let walk = (along / 0.7).min(1.0);
             let come = along >= 0.7;
             spigot(d, s, [300.0, 300.0], 0.0, 1.0, drawn);
-            s.ring(d, [334.0, 252.0], 7.0, 1.8, alpha(DRIP, drawn));
+            s.ring(d, [334.0, 252.0], 7.0, 1.8, alpha(TEAL, drawn));
             basin(d, s, o, [300.0, 300.0], drawn);
             let at = [80.0 + 186.0 * walk * (2.0 - walk), 300.0];
             hum(d, s, at, 10.0, if come { 1.0 } else { 0.4 }, drawn);
@@ -206,7 +206,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                         [x, 262.0 + 40.0 * u],
                         [x + 3.0, 272.0 + 40.0 * u],
                         2.0,
-                        alpha(DRIP, (1.0 - u) * drawn),
+                        alpha(TEAL, (1.0 - u) * drawn),
                     );
                 }
             }
@@ -222,7 +222,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 [60.0, 312.0],
                 [320.0, 312.0],
                 1.4,
-                alpha(HUM, 0.3 * drawn),
+                alpha(BONE, 0.3 * drawn),
             );
             hum(d, s, [80.0 + u * 220.0, 300.0 - up], 10.0, 0.5, drawn);
             s.hands(d, &[Control::Bottom], held(4.0, 0.0, 0.3, beat_s, t), drawn);
@@ -239,7 +239,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                     [x - back - 8.0, 278.0 + k as f32 * 3.0],
                     [x - back + 4.0, 278.0 + k as f32 * 3.0],
                     1.4,
-                    alpha(HUM, 0.5 * drawn),
+                    alpha(BONE, 0.5 * drawn),
                 );
             }
             s.hands(d, &[Control::Right, Control::LeftStick], 1.0, drawn);
@@ -276,7 +276,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
             let u = (t % 4.0) / 4.0;
             let (cx, cy) = (190.0, 230.0);
             let open = (u * 3.0).min(1.0);
-            s.ring(d, [cx, cy], 110.0 * open, 1.6, alpha(HUM, 0.5 * drawn));
+            s.ring(d, [cx, cy], 110.0 * open, 1.6, alpha(BONE, 0.5 * drawn));
             for k in 0..12 {
                 let a = k as f32 / 12.0 * std::f32::consts::TAU;
                 let pointed = k == 1 && u > 0.45;
@@ -303,7 +303,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
         Page::Pool => {
             // once the water runs: walk into the pool, and lie down in it
             let u = (t % 5.0) / 5.0;
-            s.ring(d, [230.0, 260.0], 60.0, 2.0, alpha(DRIP, 0.7 * drawn));
+            s.ring(d, [230.0, 260.0], 60.0, 2.0, alpha(TEAL, 0.7 * drawn));
             for k in 0..3 {
                 let f = (t * 0.6 + k as f32 / 3.0) % 1.0;
                 s.ring(
@@ -311,7 +311,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                     [230.0, 260.0],
                     10.0 + 50.0 * f,
                     1.2,
-                    alpha(DRIP, 0.4 * (1.0 - f) * drawn),
+                    alpha(TEAL, 0.4 * (1.0 - f) * drawn),
                 );
             }
             let x = 80.0 + 150.0 * (u * 1.6).min(1.0);
@@ -323,7 +323,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                     [x - 14.0, 266.0],
                     [x + 14.0, 266.0],
                     3.0,
-                    alpha(HUM, 0.8 * drawn),
+                    alpha(BONE, 0.8 * drawn),
                 );
             }
             s.hands(
@@ -348,7 +348,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                     [190.0, 200.0 + 140.0 * f],
                     50.0 * (1.0 - 0.5 * f),
                     1.2,
-                    alpha(DRIP, 0.6 * (1.0 - f) * drawn),
+                    alpha(TEAL, 0.6 * (1.0 - f) * drawn),
                 );
             }
             s.line(
@@ -356,7 +356,7 @@ pub(super) fn page(d: &mut Draw, s: &Sheet, o: &Play, p: Page, t: f32, beat_s: f
                 [130.0, 200.0],
                 [250.0, 200.0],
                 1.4,
-                alpha(HUM, 0.35 * drawn),
+                alpha(BONE, 0.35 * drawn),
             );
             hum(
                 d,

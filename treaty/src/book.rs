@@ -7,7 +7,7 @@
 //! top face and one plain line names the page; on the song, the chords' letters stand above the
 //! line and their numbers below. The cross turns the pages; the bottom face or Start closes it.
 
-use accord_draw::{Draw, HUM};
+use accord_draw::{BONE, Draw};
 use accord_plat::{Buttons, Input};
 use treaty_play::Play;
 use treaty_play::done::{self as book, PAGES, Page};
@@ -111,7 +111,7 @@ impl Book {
                 s.at(x, 452.0),
                 s.k * if here { 4.0 } else { 2.5 },
                 s.k * 1.4,
-                draw::alpha(HUM, if here { 0.9 } else { 0.3 }),
+                draw::alpha(BONE, if here { 0.9 } else { 0.3 }),
             );
         }
     }

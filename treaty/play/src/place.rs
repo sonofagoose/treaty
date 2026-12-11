@@ -33,6 +33,8 @@ pub struct Well {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
+    /// The room it rings in, by its name in the palette.
+    room: String,
     /// Its key, in fifths from C; and the chord it comes home to: the key's own major chord (0),
     /// or its relative minor (1).
     key: i8,
@@ -53,6 +55,8 @@ pub struct Place {
     name: String,
     /// Its key, and the chord it comes home to.
     pub home: Home,
+    /// The room it rings in, by its name in the palette.
+    pub room: String,
     /// Its height: platforms, gaps, channels and the basin.
     pub terrain: Terrain,
     /// Its things, which answer the chord under Hum.
@@ -80,6 +84,7 @@ impl Place {
         }
         Ok(Place {
             home: f.home(),
+            room: f.room.clone(),
             terrain: Terrain::from_content(c, &file("terrain.toml"), f.home())?,
             things: Things::from_content(c, &file("things.toml"), kinds, f.home())?,
             spigot: Spigot::new(f.spigot),
@@ -96,6 +101,7 @@ impl Place {
             && !f.spigot.lit.is_empty()
         {
             self.home = f.home();
+            self.room = f.room.clone();
             self.spigot.n = f.spigot;
             self.pool = f.pool;
             self.well = f.well;

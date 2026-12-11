@@ -34,7 +34,7 @@ seventh = 0                   # partials with `opens = 7` sound
 voice = 0.35                  # Hum's own sounds at full strength
 answer = 0.22                 # a thing rung at full strength
 hum = 0.34                    # Hum's held hum, as a part of `voice`: held (HELD.md); 0.119 in all
-drip_along = 0.5              # Drip humming along, as a part of `voice`: 0.175 in all
+second_along = 0.5            # the second voice, Drip humming along, as a part of `voice`: 0.175 in all
 call = 0.857                  # the call, as a part of `voice`: 0.30 in all
 
 [speaker]                     # the handheld's one small driver, which says little under 400 Hz
@@ -52,7 +52,7 @@ chord_spread = 0.25           # the chord's lowest tone this far left, its highe
 [pocket]                      # a dodge on the beat: the world's sound warm and muffled, the strikes bright
 cutoff_hz = 1100.0            # the bed's lowpass falls this far at the pocket's deepest
 resonance = 0.65
-drip_warmth = 0.35            # Drip's ticks take this part of the fall
+beat_warmth = 0.35            # the beat's stream (Drip's ticks) takes this part of the fall
 strike_bypass = 0.85          # and this part of Hum's strikes stays dry
 
 [limit]                       # the last thing before the sound leaves; in A1 it never acts
@@ -95,15 +95,16 @@ partial = [
 vowel = 0                     # 0 mm, 1 oh, 2 ah, 3 oo
 note = [1, 1]                 # of the day's note
 
-# Drip humming along with Hum (from A2): an "oh" on the fifth over him. Together they make a third
-# note, their difference, that neither is singing: measured equal to Gameguy's duet.
-[drip]
+# The second sung voice: Drip humming along with Hum (from A2), an "oh" on the fifth over him.
+# Together they make a third note, their difference, that neither is singing: measured equal to
+# Gameguy's duet.
+[second]
 vowel = 1                     # 0 mm, 1 oh, 2 ah, 3 oo
 note = [3, 2]                 # of the day's note
 
 # Sung voices: a pulse at the note through a few resonances that are the vowel (Gameguy's way, its
 # numbers exact). Each resonance has its hertz, its width in hertz, its level on headphones, and its
-# level on the speaker. Voices 0 and 1 sing the vowels of [hum] and [drip]; voices 2 and 3 sing ah
+# level on the speaker. Voices 0 and 1 sing the vowels of [hum] and [second]; voices 2 and 3 sing ah
 # and oo.
 [voice]
 ease = 0.0015                 # a voice moves this part of the way to its level each sample
@@ -360,8 +361,9 @@ partial = [                   # here `ring` is each partial's own time to fall 6
 # toy's own room on Sonido's comb and allpass; 1 Sonido's harmonic habitat. `colour` puts the
 # habitat's six resonances on the room's output, at the day's note times `centre`, in `mode` (0
 # neutral, 1 major, 2 minor, 3 open fifth), turning to `mode_warm` once the third is found.
+# Each room is a table by its name, and a place names the room it rings in (its `place.toml`).
 [room]
-which = 0                     # where A1 rings: 0 shell, 1 garden, 2 garden_light, 3 cave
+start = "shell"               # where the sound begins, before a place asks for its own
 
 # A small dark wooden room at night: short, close and warm. The page toy's own room, which Morgan
 # heard; the lightest measured (73 ns a sample on the laptop). Measured: rings about 0.9 s.
@@ -418,6 +420,8 @@ send_shell = 0.3
 # The Garden's room if the habitat is too heavy on the black: the page room made large, with the
 # habitat's six open-fifth resonances on its output. Measured: rings 3.05 s; 112 ns a sample on the
 # laptop against 322 for the habitat. Its return and sends are not calibrated yet: estimates.
+instead = "garden_light"      # the habitat is not built yet: the Garden rings in this room meanwhile
+
 [room.garden_light]
 kind = 0
 combs = [1423, 1553, 1699, 1867]

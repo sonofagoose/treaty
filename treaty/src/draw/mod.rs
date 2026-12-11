@@ -12,7 +12,7 @@ mod words;
 
 pub use book::{Sheet, alpha, leaf};
 
-use accord_draw::{Camera, DRIP, Draw, HUM, Round, colour_of};
+use accord_draw::{BONE, Camera, Draw, Round, TEAL, colour_of};
 use accord_sound::Levels;
 use accord_world::RATE;
 use accord_world::figure::Pose;
@@ -100,7 +100,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
                 0.5 + grow * bp,
                 (if one { 0.09 } else { 0.06 }) * (1.0 + help),
                 with(
-                    DRIP,
+                    TEAL,
                     ((if one { 0.9 } else { 0.6 }) + 0.3 * help).min(1.0) * (1.0 - bp),
                 ),
             );
@@ -109,7 +109,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
         // spigot, then the pool)
         let threat = o.in_garden().then(|| o.combat.threat(&o.clock)).flatten();
-        let drip_colour = threat.map_or(DRIP, |t| chord_colour(t.cell));
+        let drip_colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
         if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
             let (dx, dz) = (to[0] - p[0], to[2] - p[2]);
             let l = (dx * dx + dz * dz).sqrt().max(1e-3);
@@ -177,7 +177,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let composure = f32::from(o.combat.composure) / f32::from(o.combat.n.hit.composure.max(1));
     let light =
         awake * (0.55 + (8.0 * hum_level + 2.5 * call_level).min(0.45)) * (0.55 + 0.45 * composure);
-    let hc = with(HUM, light);
+    let hc = with(BONE, light);
     let lie_k = o.lying(now);
     // lying down: his height turns into a length along the water, as the page laid things flat
     let lay = |p: [f32; 3]| {
@@ -203,7 +203,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
         [bx, o.footing() + 0.02, bz],
         o.hum.figure.shadow,
         0.05,
-        with(HUM, 0.12 * awake),
+        with(BONE, 0.12 * awake),
     );
     // a strike: a brief arc of the chord's colour before him
     if let Some((at, cell)) = o.fight.struck {
@@ -240,7 +240,7 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
             ]
         };
         for j in 0..shown {
-            d.line3(point(j), point(j + 1), 0.05, with(DRIP, glow));
+            d.line3(point(j), point(j + 1), 0.05, with(TEAL, glow));
         }
     }
     // the calls: a ring of light from where Hum stood, as bright as the call sounds

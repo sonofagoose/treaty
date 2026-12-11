@@ -1,7 +1,7 @@
 //! Draws the wheel with two cells lit, a call's ring, a line of text and the bench, headless, and
 //! writes the frame as a PNG. Run only as: SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy cargo run
 //! -p accord-draw --example frame [OUT.png]
-use accord_draw::{Draw, HUM, hud};
+use accord_draw::{BONE, Draw, hud};
 
 fn main() {
     let out = std::env::args()
@@ -21,7 +21,7 @@ fn main() {
         d.text(
             [20.0, 440.0],
             14.0,
-            HUM,
+            BONE,
             "Treaty, on Accord: lines of light.",
         );
         let rows = [

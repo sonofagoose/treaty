@@ -130,6 +130,7 @@ pub struct Cave {
     pub dawn: f32,
     pub ground: [[u32; 2]; 2],
     pub ground_gain: f32,
+    pub room: String,
     pub pool_radius: f32,
     pub pools: Vec<[f32; 2]>,
     pub pillars: Vec<[f32; 2]>,

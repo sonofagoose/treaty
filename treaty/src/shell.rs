@@ -2,7 +2,7 @@
 //! "Treaty on Accord": the first touch of Sonido in Treaty's own shell. Its numbers are
 //! `content/shell.toml`.
 
-use accord_draw::{Draw, HUM, colour_of, hud};
+use accord_draw::{BONE, Draw, colour_of, hud};
 use accord_plat::{Buttons, Input};
 use accord_sound::{Control, Levels, Message, Palette};
 use accord_world::Content;
@@ -190,7 +190,7 @@ impl Shell {
         }
         let hum = levels.get(Source::Hum.id());
         if self.humming || hum > 0.002 {
-            let mut c = HUM;
+            let mut c = BONE;
             c[3] = (0.3 + 8.0 * hum).min(1.0);
             d.ring(centre, r * 0.2, 3.0, c);
             d.ring(centre, r * 0.2 + 4.0 + 40.0 * hum, 1.5, c);

@@ -2,7 +2,7 @@
 //! with, and the day's song.
 
 use accord_draw::hud::{self, Control};
-use accord_draw::{DRIP, Draw, HUM, colour_of};
+use accord_draw::{BONE, Draw, TEAL, colour_of};
 use treaty_play::Play;
 use treaty_play::done as book;
 
@@ -14,7 +14,7 @@ use crate::book::Leaf;
 pub fn leaf(d: &mut Draw, o: &Play, l: Leaf, t: f32, names: bool, whole: Option<f32>) {
     let s = Sheet::of(d);
     // the page's own edge
-    let edge = alpha(HUM, 0.18);
+    let edge = alpha(BONE, 0.18);
     for (a, b) in [
         ((26.0, 26.0), (614.0, 26.0)),
         ((26.0, 440.0), (614.0, 440.0)),
@@ -79,7 +79,7 @@ impl Sheet {
         d.text(
             [self.ox + 320.0 * self.k - w * 0.5, self.oy + 408.0 * self.k],
             size,
-            HUM,
+            BONE,
             text,
         );
     }
@@ -114,7 +114,7 @@ pub(super) fn ticks(d: &mut Draw, s: &Sheet, beats: f32, beat_s: f32, t: f32, dr
             [kx, y],
             3.0 + 3.0 * flash,
             2.0,
-            alpha(DRIP, (0.35 + 0.65 * flash) * drawn),
+            alpha(TEAL, (0.35 + 0.65 * flash) * drawn),
         );
     }
     let nx = x + wide * at / beats;
@@ -123,20 +123,20 @@ pub(super) fn ticks(d: &mut Draw, s: &Sheet, beats: f32, beat_s: f32, t: f32, dr
         [nx, y - 10.0],
         [nx, y + 10.0],
         1.6,
-        alpha(HUM, 0.6 * drawn),
+        alpha(BONE, 0.6 * drawn),
     );
 }
 
 /// Hum, small: feet, middle and head, and a tick for where he faces.
 pub(super) fn hum(d: &mut Draw, s: &Sheet, at: [f32; 2], r: f32, glow: f32, drawn: f32) {
-    let c = alpha(HUM, (0.6 + 0.4 * glow) * drawn);
+    let c = alpha(BONE, (0.6 + 0.4 * glow) * drawn);
     s.ring(d, at, r, 2.2, c);
     s.ring(d, [at[0], at[1] - r * 1.7], r * 0.6, 2.0, c);
 }
 
 /// Drip, small, on or beside Hum.
 pub(super) fn drip(d: &mut Draw, s: &Sheet, at: [f32; 2], glow: f32, drawn: f32) {
-    let c = alpha(DRIP, (0.5 + 0.5 * glow) * drawn);
+    let c = alpha(TEAL, (0.5 + 0.5 * glow) * drawn);
     s.ring(d, at, 5.0, 2.2, c);
     s.line(d, [at[0], at[1] - 5.0], [at[0], at[1] - 11.0], 1.8, c);
 }
@@ -187,7 +187,7 @@ pub(super) fn basin(d: &mut Draw, s: &Sheet, o: &Play, foot: [f32; 2], drawn: f3
             [foot[0] + w, y],
             if lit { 2.4 } else { 1.4 },
             alpha(
-                if lit { DRIP } else { HUM },
+                if lit { TEAL } else { BONE },
                 if lit { 0.95 } else { 0.25 } * drawn,
             ),
         );
@@ -214,7 +214,7 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
     let chords = o.song_chords();
     let n = chords.len().max(1) as f32;
     let (x0, x1, y) = (70.0, 570.0, 230.0);
-    s.line(d, [x0, y], [x1, y], 1.4, alpha(HUM, 0.45));
+    s.line(d, [x0, y], [x1, y], 1.4, alpha(BONE, 0.45));
     let bar_w = (x1 - x0) / n;
     let now = (t / (4.0 * beat_s)) % n;
     for (b, &cell) in chords.iter().enumerate() {
@@ -230,7 +230,7 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
         );
         if b > 0 {
             let bx = x0 + bar_w * b as f32;
-            s.line(d, [bx, y - 28.0], [bx, y + 28.0], 1.0, alpha(HUM, 0.25));
+            s.line(d, [bx, y - 28.0], [bx, y + 28.0], 1.0, alpha(BONE, 0.25));
         }
         if names {
             let size = 16.0 * s.k;
@@ -241,11 +241,11 @@ fn song(d: &mut Draw, s: &Sheet, o: &Play, t: f32, beat_s: f32, names: bool) {
             let number = book::numeral(o.harmony.home, cell);
             let w = Draw::text_width(size, number);
             let at = s.at(cx, y + 42.0);
-            d.text([at[0] - w * 0.5, at[1]], size, alpha(HUM, 0.85), number);
+            d.text([at[0] - w * 0.5, at[1]], size, alpha(BONE, 0.85), number);
         }
     }
     let mx = x0 + bar_w * now;
-    s.line(d, [mx, y - 34.0], [mx, y + 34.0], 1.6, alpha(HUM, 0.7));
+    s.line(d, [mx, y - 34.0], [mx, y + 34.0], 1.6, alpha(BONE, 0.7));
     if names {
         s.name(d, "the day's song");
     }

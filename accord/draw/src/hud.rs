@@ -1,7 +1,7 @@
 //! What is drawn over the world: the wheel of fifths, the handheld by its layout, and the bench's
 //! screen.
 
-use crate::{Draw, HUM, colour_of};
+use crate::{BONE, Draw, colour_of};
 
 /// A cell's centre: `cell` 0 to 11 on the outer ring (majors), 12 to 23 on the inner (minors).
 #[must_use]
@@ -69,7 +69,7 @@ pub fn bench(d: &mut Draw, rows: &[Row<'_>], cursor: usize) {
     let line = size * 2.0;
     let dim = [0.55, 0.55, 0.6, 1.0];
     let warm = colour_of(3);
-    d.text([size * 1.5, size * 1.2], size * 1.3, HUM, "BENCH");
+    d.text([size * 1.5, size * 1.2], size * 1.3, BONE, "BENCH");
     d.text(
         [size * 9.0, size * 1.6],
         size * 0.8,
@@ -83,7 +83,7 @@ pub fn bench(d: &mut Draw, rows: &[Row<'_>], cursor: usize) {
     for (k, row) in rows.iter().enumerate().skip(first).take(shown) {
         let y = size * 4.5 + (k - first) as f32 * line;
         let here = k == cursor;
-        let colour = if here { HUM } else { dim };
+        let colour = if here { BONE } else { dim };
         if here {
             d.line(
                 [size * 0.5, y + size * 1.4],
@@ -107,7 +107,7 @@ pub fn bench(d: &mut Draw, rows: &[Row<'_>], cursor: usize) {
         d.text(
             [w - size * 1.5 - vw, y],
             size,
-            if here { warm } else { HUM },
+            if here { warm } else { BONE },
             &value,
         );
     }
@@ -141,7 +141,7 @@ pub const LIT: [f32; 4] = [1.0, 0.95, 0.70, 1.0];
 /// controls glow by `glow` (0 to 1); `drawn` (0 to 1) is how much of it is there at all.
 pub fn handheld(d: &mut Draw, at: [f32; 2], s: f32, lit: &[Control], glow: f32, drawn: f32) {
     let (x, y) = (at[0], at[1]);
-    let bone = |a: f32| [HUM[0], HUM[1], HUM[2], a];
+    let bone = |a: f32| [BONE[0], BONE[1], BONE[2], a];
     let dim = 0.5 * drawn;
     let is = |c: Control| lit.contains(&c);
     let colour = |on: bool| {

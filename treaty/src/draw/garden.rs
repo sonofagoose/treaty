@@ -1,6 +1,6 @@
 //! Above ground.
 
-use accord_draw::{DRIP, Draw, HUM, Round, colour_of, solid};
+use accord_draw::{BONE, Draw, Round, TEAL, colour_of, solid};
 use accord_sound::Levels;
 use accord_world::RATE;
 use treaty_play::Play;
@@ -96,7 +96,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     // lit, once every landmark's water is in the basin: it glows with the water's light, at its
     // spout and round its foot, and holds it steady (it never ticks)
     if o.place.spigot.lit() {
-        let water = with(DRIP, 0.95 * dusk.max(0.5));
+        let water = with(TEAL, 0.95 * dusk.max(0.5));
         for (h, r) in [(0.0, 0.9), (0.7, 1.7), (0.86, 1.7)] {
             ring(d, at(h), r * 1.12, water);
         }
@@ -106,7 +106,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
     // the dry bed down to the pool, which the water runs in once it comes
     let landing = [m_ground(o)[0], 0.02, m_ground(o)[1]];
     let end = [landing[0], 0.02, o.pool()[1]];
-    d.line3(lay(landing), lay(end), 0.5, with(DRIP, 0.12));
+    d.line3(lay(landing), lay(end), 0.5, with(TEAL, 0.12));
     // the pool where the groove ends, the dry channel down to the lake, the lake and its island
     let ev = o.evening;
     let pool = o.pool();
@@ -123,7 +123,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
                 [pool[0], -0.2 - depth * f, pool[1]],
                 o.place.well.radius * (1.0 - 0.45 * f.sqrt()),
                 0.08,
-                with(DRIP, 0.8 * (1.0 - f) * dusk.max(0.3)),
+                with(TEAL, 0.8 * (1.0 - f) * dusk.max(0.3)),
             );
         }
         for k in 0..10 {
@@ -132,7 +132,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
                 pool[0] + 1.08 * o.place.well.radius * a.cos(),
                 pool[1] + 1.08 * o.place.well.radius * a.sin(),
             );
-            d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(HUM, 0.1));
+            d.line3([x, 0.0, z], [x, -depth - 2.0, z], 0.05, with(BONE, 0.1));
         }
     }
     if o.scene.stand > 0.5 {
@@ -140,25 +140,25 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [pool[0], 0.02, pool[1]],
             o.place.pool.radius,
             0.15,
-            with(DRIP, if flowing { 0.7 } else { 0.1 }),
+            with(TEAL, if flowing { 0.7 } else { 0.1 }),
         );
         d.line3(
             lay([pool[0], 0.02, pool[1] + o.place.pool.radius]),
             lay([pool[0], 0.02, landing[2] + ev.lake]),
             0.4,
-            with(DRIP, if flowing { 0.25 } else { 0.06 }),
+            with(TEAL, if flowing { 0.25 } else { 0.06 }),
         );
         d.ground_ring(
             [island[0], 0.02, island[1]],
             ev.island - ev.lake,
             0.3,
-            with(DRIP, 0.22),
+            with(TEAL, 0.22),
         );
         d.ground_ring(
             [island[0], 0.03, island[1]],
             ev.island_radius,
             0.15,
-            with(HUM, 0.3),
+            with(BONE, 0.3),
         );
         let post_lit = match o.song_bar(now) {
             Some(b) if b + 1 >= u64::from(ev.bars) => 1.0,
@@ -181,7 +181,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             let x = (seed % 600) as f32 - 300.0;
             let z = ((seed >> 10) % 600) as f32 - 300.0 + island[1];
             let y = 90.0 + ((seed >> 20) % 60) as f32;
-            d.line3([x, y, z], [x, y + 0.6, z], 0.5, with(HUM, 0.6 * night));
+            d.line3([x, y, z], [x, y + 0.6, z], 0.5, with(BONE, 0.6 * night));
         }
     }
     if flowing {
@@ -193,7 +193,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
                 lay([landing[0] - 0.2, 0.03, landing[2] + z]),
                 lay([landing[0] + 0.2, 0.03, landing[2] + z + 0.7]),
                 0.3,
-                with(DRIP, 0.9),
+                with(TEAL, 0.9),
             );
             z += 1.5;
         }
@@ -201,7 +201,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             lay([landing[0], m_ground(o)[2], landing[2]]),
             lay(landing),
             0.25,
-            with(DRIP, 0.9),
+            with(TEAL, 0.9),
         );
     }
     for k in 0..4 {
@@ -260,12 +260,12 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
                 lay([m[0], y, m[2]]),
                 lay([m[0], (y + 0.5).min(m[1]), m[2]]),
                 0.18,
-                DRIP,
+                TEAL,
             );
         } else {
             let s = (now - drop.lands) as f32 / (RATE as f32 * 0.5);
             let r = 0.2 + if drop.one { 2.2 } else { 1.5 } * s;
-            d.ground_ring([m[0], 0.01, m[2]], r, 0.08, with(DRIP, 1.0 - s));
+            d.ground_ring([m[0], 0.01, m[2]], r, 0.08, with(TEAL, 1.0 - s));
         }
     }
 }

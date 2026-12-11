@@ -246,7 +246,7 @@ impl Play {
         self.now = now;
         self.hum.moved.clear();
         if std::mem::take(&mut self.begun_late) {
-            out.push(Sound::Room { which: 1 });
+            out.push(Sound::Room(self.place.room.clone()));
             out.push(Sound::Chord {
                 at: now,
                 chord: Some(self.harmony.chord()),

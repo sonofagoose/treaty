@@ -51,8 +51,8 @@ pub struct Game {
     pub step: u64,
     /// Presses that came between steps, for the next step to take.
     pub pending: Hands,
-    /// The room the sound is in: 0 the shell's, 1 the Garden's.
-    pub room: usize,
+    /// The room the sound is in, by its name; none: the palette's own start.
+    pub room: Option<String>,
     pub bot: bool,
     pub bench: Bench,
     pub book: Book,
@@ -122,7 +122,7 @@ impl Game {
             opening,
             step: 0,
             pending: Hands::default(),
-            room: 0,
+            room: None,
             bot,
             stamp: Content::stamp(&dir),
             dir,
@@ -147,10 +147,9 @@ impl Game {
     pub fn play_from(&mut self, content: &Content, why: &str) {
         match Palette::from_content(content) {
             Ok(p) => {
-                let p = if self.room == 0 {
-                    p
-                } else {
-                    p.in_room(self.room)
+                let p = match &self.room {
+                    Some(name) => p.in_room(name).unwrap_or(p),
+                    None => p,
                 };
                 self.palette = p.clone();
                 self.control.send(Message::Palette(Box::new(p)));
@@ -279,13 +278,13 @@ impl Game {
             self.log.line(&line);
         }
         if let Some(which) = asked.iter().rev().find_map(|s| {
-            if let Sound::Room { which } = s {
-                Some(*which)
+            if let Sound::Room(name) = s {
+                Some(name.clone())
             } else {
                 None
             }
         }) {
-            self.room = which;
+            self.room = Some(which);
         }
         // the world's times made the sound's again
         let asked: Vec<Sound> = asked

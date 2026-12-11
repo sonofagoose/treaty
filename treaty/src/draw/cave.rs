@@ -1,6 +1,6 @@
 //! Under the Garden.
 
-use accord_draw::{DRIP, Draw, HUM, colour_of, solid};
+use accord_draw::{BONE, Draw, TEAL, colour_of, solid};
 use accord_sound::Levels;
 use accord_world::RATE;
 use treaty_play::Play;
@@ -28,7 +28,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [x, y, z],
             [x, (y + 1.4).min(top), z],
             0.1,
-            with(DRIP, 0.75 * fade),
+            with(TEAL, 0.75 * fade),
         );
     }
     for k in 0..3 {
@@ -37,7 +37,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [0.0, 0.02, 0.0],
             0.4 + 1.8 * f,
             0.06,
-            with(DRIP, 0.6 * (1.0 - f) * fade),
+            with(TEAL, 0.6 * (1.0 - f) * fade),
         );
     }
     // the pillars: black stone, edged in the cave's A and E, which wake on them as the room rings
@@ -115,7 +115,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             [pool[0], 0.02, pool[1]],
             c.pool_radius,
             0.12,
-            with(DRIP, 0.6 * fade),
+            with(TEAL, 0.6 * fade),
         );
         if y.path.len() < 2 {
             continue;
@@ -149,7 +149,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
             j = k;
         }
         let g = y.path.partition_point(|p| p.0 <= ghost).saturating_sub(1);
-        d.ground_ring(at(y.path[g].1), 0.3, 0.1, with(HUM, 0.95 * fade));
+        d.ground_ring(at(y.path[g].1), 0.3, 0.1, with(BONE, 0.95 * fade));
         for &(call, p) in &y.calls {
             if call <= ghost && ghost - call < 2 * rate {
                 let s = (ghost - call) as f32 / (2 * rate) as f32;

@@ -3,8 +3,9 @@
 //!
 //! The file's form is mirrored here by plain structs that refuse any key they do not know, so that
 //! a misspelt key is an error and never a sound quietly left at nothing. It is then made into the
-//! fixed-size [`Palette`] the sound thread reads: nothing in it is a list that grows, so a palette
-//! can be swapped in on the sound thread and handed back to the main thread whole.
+//! [`Palette`] the sound thread reads: nothing the sound thread reads is a list that grows, so a
+//! palette can be swapped in on the sound thread and handed back to the main thread whole. The rooms
+//! by name ride along for the main thread, which picks one ([`Palette::in_room`]).
 
 use accord_world::{Content, Event, Family, What};
 use sonido_theory::{Chord, Note};
@@ -71,8 +72,8 @@ pub struct Strengths {
     pub answer: f32,
     /// Hum's held hum, as a part of `voice`.
     pub hum: f32,
-    /// Drip humming along, as a part of `voice`.
-    pub drip_along: f32,
+    /// The second sung voice along with the first, as a part of `voice`.
+    pub second_along: f32,
     /// The call, as a part of `voice`.
     pub call: f32,
 }
@@ -115,7 +116,8 @@ pub struct Palette {
     pub(crate) families: [Instrument; 9],
     pub(crate) drop: DropPatch,
     pub(crate) room: RoomShape,
-    pub(crate) rooms: [RoomShape; 4],
+    /// Every room by its name, a room not built yet already made its stand-in: for the main thread.
+    pub(crate) rooms: Vec<(String, RoomShape)>,
     /// In the order of [`Cue`].
     pub(crate) shell: [CuePatch; 5],
 }
@@ -148,7 +150,7 @@ impl Palette {
             voice: not_negative(f.levels.voice, "levels.voice")?,
             answer: not_negative(f.levels.answer, "levels.answer")?,
             hum: not_negative(f.levels.hum, "levels.hum")?,
-            drip_along: not_negative(f.levels.drip_along, "levels.drip_along")?,
+            second_along: not_negative(f.levels.second_along, "levels.second_along")?,
             call: not_negative(f.levels.call, "levels.call")?,
         };
         let floor = Floor {
@@ -162,7 +164,7 @@ impl Palette {
         let pocket = PocketShape {
             cutoff_hz: positive(f.pocket.cutoff_hz, "pocket.cutoff_hz")?,
             resonance: positive(f.pocket.resonance, "pocket.resonance")?,
-            drip_warmth: number(f.pocket.drip_warmth, "pocket.drip_warmth")?.clamp(0.0, 1.0),
+            beat_warmth: number(f.pocket.beat_warmth, "pocket.beat_warmth")?.clamp(0.0, 1.0),
             strike_bypass: number(f.pocket.strike_bypass, "pocket.strike_bypass")?.clamp(0.0, 1.0),
         };
         let limit = Limit {
@@ -208,12 +210,12 @@ impl Palette {
             ],
             sings: [
                 vowel_of(f.hum.vowel, "hum.vowel")?,
-                vowel_of(f.drip.vowel, "drip.vowel")?,
+                vowel_of(f.second.vowel, "second.vowel")?,
                 2,
                 3,
             ],
             hum_note: note(f.hum.note, "hum.note")?,
-            drip_note: note(f.drip.note, "drip.note")?,
+            second_note: note(f.second.note, "second.note")?,
         };
         let c = &f.chord;
         let chord = ChordShape {
@@ -282,23 +284,34 @@ impl Palette {
             rise_from: positive(d.rise_from, "drop.rise_from")?,
             rise_ms: not_negative(d.rise_ms, "drop.rise_ms")?,
         };
-        // Every room is checked, not only the one in use, so that a mistake waits for no one.
-        let shell_room = room(&f.room.shell, "room.shell")?;
-        let garden_room = room(&f.room.garden, "room.garden")?;
-        let light_room = room(&f.room.garden_light, "room.garden_light")?;
-        let cave_room = room(&f.room.cave, "room.cave")?;
-        let rooms = [shell_room, garden_room, light_room, cave_room];
-        let room = match f.room.which {
-            0 => shell_room,
-            1 => garden_room,
-            2 => light_room,
-            3 => cave_room,
-            n => {
-                return Err(format!(
-                    "room.which: {n} must be 0 shell, 1 garden, 2 garden_light or 3 cave"
-                ));
-            }
-        };
+        // Every room is checked, not only the one in use, so that a mistake waits for no one; a
+        // room not built yet (the habitat) is made the room it names to play instead
+        let mut built = Vec::with_capacity(f.room.named.len());
+        for (name, r) in &f.room.named {
+            built.push((name.clone(), room(r, &format!("room.{name}"))?));
+        }
+        let mut rooms = Vec::with_capacity(built.len());
+        for (name, shape) in &built {
+            let r = &f.room.named[name];
+            let shape = if shape.kind == RoomKind::Habitat {
+                let instead = r.instead.as_deref().ok_or_else(|| {
+                    format!("room.{name}: the habitat is not built yet: name a room `instead`")
+                })?;
+                built
+                    .iter()
+                    .find(|(n, s)| n == instead && s.kind != RoomKind::Habitat)
+                    .map(|(_, s)| *s)
+                    .ok_or_else(|| format!("room.{name}.instead: no built room {instead}"))?
+            } else {
+                *shape
+            };
+            rooms.push((name.clone(), shape));
+        }
+        let room = rooms
+            .iter()
+            .find(|(n, _)| *n == f.room.start)
+            .map(|(_, s)| *s)
+            .ok_or_else(|| format!("room.start: no room {}", f.room.start))?;
         let s = &f.shell;
         let shell = [
             cue(&s.moving, "shell.move")?,
@@ -339,20 +352,13 @@ impl Palette {
         self.levels
     }
 
-    /// The same palette in another room: 0 the shell's, 1 the Garden's, 2 the lighter Garden, 3 the
-    /// cave under the Garden.
-    /// The Garden's own room, the harmonic habitat, is not built yet, so it falls back to the
-    /// lighter Garden.
+    /// The same palette in the room named `name`, if it has one.
     #[must_use]
-    pub fn in_room(&self, which: usize) -> Palette {
+    pub fn in_room(&self, name: &str) -> Option<Palette> {
+        let r = self.rooms.iter().find(|(n, _)| n == name)?.1;
         let mut p = self.clone();
-        let r = self.rooms[which.min(3)];
-        p.room = if r.kind == RoomKind::Habitat {
-            self.rooms[2]
-        } else {
-            r
-        };
-        p
+        p.room = r;
+        Some(p)
     }
 
     /// The hertz of C, which every note is counted from.
@@ -397,12 +403,13 @@ impl Palette {
         sung(at, on, 0, note, gain, source)
     }
 
-    /// Drip humming along, on the fifth over Hum, or letting go.
+    /// The second sung voice, singing along over the first (its `note` over the day's), or
+    /// letting go.
     #[must_use]
-    pub fn drip(&self, at: u64, on: bool, day: Note, source: u32) -> Event {
-        let note = day.checked_up(self.voice.drip_note).unwrap_or(day);
+    pub fn second(&self, at: u64, on: bool, day: Note, source: u32) -> Event {
+        let note = day.checked_up(self.voice.second_note).unwrap_or(day);
         let gain = if on {
-            self.levels.voice * self.levels.drip_along
+            self.levels.voice * self.levels.second_along
         } else {
             0.0
         };

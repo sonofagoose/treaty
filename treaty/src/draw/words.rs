@@ -1,6 +1,6 @@
 //! Over the world: the whole wheel while R1 is held, and Drip's words and asks beside him.
 
-use accord_draw::{DRIP, Draw, HUM};
+use accord_draw::{BONE, Draw, TEAL};
 use accord_world::RATE;
 use treaty_play::{Ask, Play};
 
@@ -19,7 +19,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 [at[0], at[1] + 0.03, at[2]],
                 0.6 + 0.4 * t,
                 0.06,
-                with(HUM, 0.5 * depth),
+                with(BONE, 0.5 * depth),
             );
         }
         d.set_camera(None);
@@ -52,7 +52,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         accord_draw::hud::wheel(d, centre, radius, &lit);
         if let Some(p) = o.chords.pointing {
             let at = accord_draw::hud::cell_centre(centre, radius, usize::from(p.index()));
-            d.ring(at, radius * 0.2, 2.5, HUM);
+            d.ring(at, radius * 0.2, 2.5, BONE);
         }
     }
     // the words and the asks sit by Drip, the one who speaks and keeps the beat: his line above
@@ -85,7 +85,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
         d.text(
             [((anchor[0] - tw * 0.5).clamp(12.0, w - tw - 12.0)), y],
             size,
-            with(DRIP, fade),
+            with(TEAL, fade),
             text,
         );
     }
@@ -127,10 +127,10 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
             let x = side[0] + (i as f32 - (of - 1) as f32 * 0.5) * 20.0;
             let y = side[1] + 76.0;
             if i < done {
-                d.ring([x, y], 6.0, 2.6, with(DRIP, 1.0));
-                d.ring([x, y], 2.0, 2.0, with(DRIP, 1.0));
+                d.ring([x, y], 6.0, 2.6, with(TEAL, 1.0));
+                d.ring([x, y], 2.0, 2.0, with(TEAL, 1.0));
             } else {
-                d.ring([x, y], 6.0, 1.4, with(HUM, 0.35));
+                d.ring([x, y], 6.0, 1.4, with(BONE, 0.35));
             }
         }
     }

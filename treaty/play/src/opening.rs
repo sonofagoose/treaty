@@ -179,7 +179,7 @@ impl Play {
                 }
             }
             Act::Opening(Opening::Inside) if t >= tm.together + tm.inside => {
-                out.push(Sound::Room { which: 1 });
+                out.push(Sound::Room(self.place.room.clone()));
                 self.drip.fall = Some(now + samples(tm.stand * 0.5));
                 self.go(Act::Opening(Opening::Rise), now);
             }

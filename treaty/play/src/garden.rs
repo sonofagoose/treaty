@@ -179,7 +179,7 @@ impl Play {
                         });
                     }
                 }
-                out.push(Sound::Room { which: 3 });
+                out.push(Sound::Room(self.cave.room.clone()));
                 self.go(Act::Down, now);
             }
             Act::Free(Here::Above) if self.place.spigot.flowing && !self.under.second => {

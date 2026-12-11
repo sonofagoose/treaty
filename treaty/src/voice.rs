@@ -10,12 +10,14 @@ use treaty_play::{Play, Sound};
 pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Message>) {
     let day = o.chords.day;
     for s in asked {
-        match *s {
+        match s.clone() {
             Sound::Call { at, root } => {
                 out.push(palette.call(at, root, day, Source::Call.id()).into())
             }
             Sound::Hum { at, on } => out.push(palette.hum(at, on, day, Source::Hum.id()).into()),
-            Sound::Drip { at, on } => out.push(palette.drip(at, on, day, Source::Drip.id()).into()),
+            Sound::Drip { at, on } => {
+                out.push(palette.second(at, on, day, Source::Drip.id()).into())
+            }
             Sound::Drop { at, one } => {
                 out.push(palette.droplet(at, one, day, Source::Drop.id()).into())
             }
@@ -111,8 +113,10 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                 seventh: false,
             })),
             Sound::Feel(f) => out.push(Message::Feel(f)),
-            Sound::Room { which } => {
-                *palette = palette.in_room(which);
+            Sound::Room(name) => {
+                if let Some(p) = palette.in_room(&name) {
+                    *palette = p;
+                }
                 out.push(Message::Palette(Box::new(palette.clone())));
             }
         }

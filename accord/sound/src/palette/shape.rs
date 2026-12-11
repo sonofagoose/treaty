@@ -141,7 +141,7 @@ pub(crate) struct VoiceShape {
     /// The vowel each of the four voices sings.
     pub sings: [usize; 4],
     pub hum_note: Note,
-    pub drip_note: Note,
+    pub second_note: Note,
 }
 
 /// The chord held under.
@@ -198,7 +198,7 @@ pub(crate) struct Floor {
 pub(crate) struct PocketShape {
     pub cutoff_hz: f32,
     pub resonance: f32,
-    pub drip_warmth: f32,
+    pub beat_warmth: f32,
     pub strike_bypass: f32,
 }
 

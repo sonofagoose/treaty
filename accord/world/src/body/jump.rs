@@ -32,6 +32,12 @@ pub struct Air {
     pub turn: f32,
     /// Falling no faster than this, metres a second.
     pub fall_most: f32,
+    /// The arc: slower than `float_below` metres a second up or down, near a jump's top, the pull
+    /// is `float` of itself; falling faster, `fall` of itself (Gameguy's 0.75 and 1.25, under his
+    /// "heights are perfect"; 1 and 1, a plain arc, as slice B2 has it).
+    pub float: f32,
+    pub float_below: f32,
+    pub fall: f32,
 }
 
 /// When each kind of jump goes, `[when]`.

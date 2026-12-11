@@ -26,17 +26,19 @@ impl Moves {
         self.jumps
             .iter()
             .map(|(name, j)| {
-                let v = (2.0 * self.air.gravity * j.run_rise).sqrt();
-                let up = v / g;
-                let down = (2.0 * (j.run_rise / p) / (g * j.fall.max(0.05))).sqrt();
+                let a = &self.air;
+                let launch = |rise: f32| (2.0 * a.gravity * rise).sqrt();
+                let (run, up) = arc_up(launch(j.run_rise), g, a);
+                let (stand, _) = arc_up(launch(j.rise), g, a);
+                let down = arc_down(run, g * j.fall.max(0.05), a);
                 let speed = j.forward.map_or(self.run.run_speed * j.keep, |f| {
                     f.abs() * self.run.run_speed
                 });
                 Reach {
                     name: name.clone(),
-                    stand: j.rise / p,
-                    run: j.run_rise / p,
-                    tap: j.cut.then_some(self.air.tap * j.run_rise / p),
+                    stand,
+                    run,
+                    tap: j.cut.then_some(a.tap * run),
                     aloft: up + down,
                     carry: speed * (up + down),
                 }
@@ -82,4 +84,27 @@ impl Moves {
             .collect();
         format!("the reach under a pull of {pull:.2}: {}", parts.join("; "))
     }
+}
+
+/// A jump leaving the ground at `v` metres a second under a pull of `g`, the air's float near its
+/// top: how high it rises, and how long it takes.
+fn arc_up(v: f32, g: f32, a: &super::Air) -> (f32, f32) {
+    let below = a.float_below.clamp(0.0, v);
+    let floated = g * a.float.max(0.05);
+    let high = (v * v - below * below) / (2.0 * g) + below * below / (2.0 * floated);
+    (high, (v - below) / g + below / floated)
+}
+
+/// How long a fall of `high` metres takes from a jump's top under a pull of `g`: the float until
+/// it falls `float_below` metres a second, the fall's pull after.
+fn arc_down(high: f32, g: f32, a: &super::Air) -> f32 {
+    let floated = g * a.float.max(0.05);
+    let below = a.float_below.max(0.0);
+    let first = below * below / (2.0 * floated);
+    if high <= first {
+        return (2.0 * high / floated).sqrt();
+    }
+    let fall = g * a.fall.max(0.05);
+    let rest = high - first;
+    below / floated + ((below * below + 2.0 * fall * rest).sqrt() - below) / fall
 }

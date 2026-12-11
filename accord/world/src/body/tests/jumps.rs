@@ -183,3 +183,40 @@ fn a_wall_kick_goes_only_off_a_tall_wall() {
     assert!(!b.jump(&m, &motion([0.0; 2], false), &mut out));
     assert!(b.jump_waiting());
 }
+
+#[test]
+fn the_reach_table_follows_the_arc_with_its_float_and_its_fall() {
+    // Gameguy's arc, and a plain one: the table's height and time aloft are the body's own
+    for (float, falls) in [(0.75, 1.25), (1.0, 1.0)] {
+        let mut m = moves();
+        m.air.float = float;
+        m.air.fall = falls;
+        let mut b = Body {
+            speed: 12.0,
+            ..Body::default()
+        };
+        let mut out = Vec::new();
+        assert!(b.jump(&m, &motion([0.0; 2], false), &mut out));
+        let (mut top, mut steps) = (0.0f32, 0u32);
+        for _ in 0..600 {
+            steps += 1;
+            if fall(&mut b, &m, &on(0.0), true, &mut Vec::new()).is_some() {
+                break;
+            }
+            top = top.max(b.y);
+        }
+        let r = m.reach(1.0);
+        let single = &r[index(&m, "single")];
+        assert!(
+            (single.run - top).abs() < 0.05,
+            "{float} {falls}: the table says {} m, the body rose {top} m",
+            single.run
+        );
+        let aloft = steps as f32 / 60.0;
+        assert!(
+            (single.aloft - aloft).abs() < 2.5 / 60.0,
+            "{float} {falls}: the table says {} s, the body was aloft {aloft} s",
+            single.aloft
+        );
+    }
+}

@@ -110,11 +110,16 @@ impl Body {
             self.held = false;
             self.locked = false;
         }
-        let g = if self.vy < 0.0 {
-            gravity * self.fall_part
-        } else {
-            gravity
-        };
+        let falling = if self.vy < 0.0 { self.fall_part } else { 1.0 };
+        let g = gravity
+            * falling
+            * if self.vy.abs() < mv.air.float_below {
+                mv.air.float
+            } else if self.vy < 0.0 {
+                mv.air.fall
+            } else {
+                1.0
+            };
         self.y += self.vy * DT - 0.5 * g * DT * DT;
         self.vy -= g * DT;
         // a tall wall met slows a fall down it; nothing falls faster than the air allows

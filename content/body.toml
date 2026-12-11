@@ -37,6 +37,9 @@ brake = 16.0              # takes this pulling against it,
 most = 1.0                # up to this part of a run, never slowing a faster leap,
 turn = 3.0                # and bends the way at most this fast (Sunshine's gentle air)
 fall_most = 25.0          # nothing falls faster than this
+float = 1.0               # the arc: slower than float_below (m/s) near a jump's top the pull is this
+float_below = 2.5         # part of itself, and falling faster it is fall of itself (Gameguy's 0.75 and
+fall = 1.0                # 1.25, under his "heights are perfect"; 1 and 1 is slice B2's plain arc)
 
 [when]                    # what the body must be doing for each kind of jump, after Sunshine's code
 chain_s = 0.14            # B this soon after landing from a jump chains the next (16 updates, Sunshine's),

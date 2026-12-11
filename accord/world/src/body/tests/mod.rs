@@ -113,6 +113,9 @@ pub(super) fn moves() -> Moves {
         },
         air: Air {
             gravity: 51.9,
+            float: 1.0,
+            float_below: 2.5,
+            fall: 1.0,
             tap: 0.52,
             keep: 0.998,
             push: 8.0,

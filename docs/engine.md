@@ -34,8 +34,11 @@ accord/                the engine: systems and data; it knows nothing of Treaty'
           them), space.rs (the camera, drawing in 3D, Round: every ring and arc of light), solid.rs
           (black solids), shaders.rs, font.rs, hud.rs (the wheel, the handheld)
   sound/  engine/ (mod.rs: Control and Voice; voices.rs; play.rs: what each message plays; mix.rs;
-          warmth.rs), palette/ (mod.rs: Palette, its rooms by name; file.rs: the file's form;
-          shape.rs; build.rs), message.rs, partials.rs, struck.rs
+          warmth.rs; band.rs: the band, four of Sonido's own synths, `MultiSynth`, each on a
+          factory patch, rendered a block at a call and not at all while silent), palette/
+          (mod.rs: Palette, its rooms by name; file.rs: the file's form; shape.rs; build.rs;
+          band.rs: the band's parts), message.rs (a band note is a `BandNote`), partials.rs,
+          struck.rs, examples/band_cost.rs (what each patch costs, run on the black)
   world/  lib.rs (RATE, STEP, ease), content.rs (strict TOML, the bench's numbers, true and false
           too; rows: a table of named rows), event.rs, home.rs (Home: a place's key and the chord it
           comes home to; a chord written from the key), body/ (Hum's body after Super Mario
@@ -61,7 +64,8 @@ treaty/                the game
           things and creatures), hum.rs (Hum: his body among the solids), view.rs (the eye on him),
           singing.rs (Singing: the call and the hum), drip.rs (Drip, the only metronome), chords.rs
           (Chords: the day's note, the wheel, the chords played), fight.rs (Fight: Hum's side of the
-          fight, and what it sounds like), band.rs (the band), opening.rs (Opening, Scene),
+          fight, and what it sounds like), band.rs (the band: what each creature home plays, and
+          when, in Drip's time), opening.rs (Opening, Scene),
           garden.rs (a step free in a place; the Garden's beats), evening.rs (Ending, Dusk),
           cave.rs (Under: the second evening, the well), spigot.rs (the Garden's instrument),
           moves.rs (the moves sounded), shows.rs (what the play says of itself to the drawing),
@@ -155,5 +159,5 @@ results/  what the black measured
 ```
 
 On the black, read the frame (16.74 ms, the screen's 59.73 Hz), the work a frame takes, and the
-slowest sound buffer of its 2,667 µs. Last measured 2026-12-10: at most 2.26 ms of work a frame
-on average, the slowest buffer 804 µs (`results/step1-black-2026-12-10.txt`).
+slowest sound buffer of its 2,667 µs. Last measured 2026-12-10, with the band: at most 2.94 ms of
+work a frame on average, the slowest buffer 817 µs (`results/step6-black-2026-12-10.txt`).

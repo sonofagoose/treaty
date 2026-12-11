@@ -1,0 +1,31 @@
+# Drip (treaty_play::drip): his tick, when he wakes and sleeps, and how his body shows the beat. He
+# is the only metronome there is. He wakes when Hum makes music (R2 held, the whole wheel open, a
+# fight) and sleeps after two bars of peace. Gameguy's, carried by its numbers; every number is for
+# the bench.
+
+sleep_after = 8           # beats of peace before he sleeps again: two bars (Gameguy's)
+
+[tick]                    # his tick. Gameguy's, after Morgan: "Ableton does their metronome like
+                          # the 1 is a higher note and the rest are lower and a bit out of the way"
+ratio = [3, 1]            # his note over the day's: G5 over C4
+one_up = [2, 1]           # the one this much over his note: an octave, G6 (1,568 Hz)
+gain = 0.05               # the one, this loud
+three = 0.48              # the three, this part of the one (Gameguy's 0.195 against 0.405)
+two_four = 0.28           # the two and the four, this part of the one (0.114 against 0.405)
+ring = 0.18               # how long a tick rings, in seconds
+
+[body]                    # his drop, drawn in lines (Gameguy's drip_lines, carried)
+tall = 1.75               # the point over his middle, against his belly under it
+narrow = 0.72             # how much narrower he grows toward the point
+one_squash = 0.68         # on each tick he squashes to this part of his height: on the one,
+three_squash = 0.80       # on the three,
+squash = 0.88             # and on the two and the four,
+spring = 18.0             # springing back this fast (a part e of the way in 1/18 s)
+asleep = 0.48             # asleep, he slumps to this part of his height,
+breath = 0.05             # breathing this much,
+breath_hz = 0.38          # this many times a second
+pop = 1.45                # woken, he pops up to this part of his height,
+pop_s = 0.33              # over this long
+tilt = 0.18               # he leans this far against the way Hum goes, at a run
+halo = 0.34               # a tick rings out from him this far past his size, half again on the one
+point = 1.2               # his pointer reaches this far from him, metres

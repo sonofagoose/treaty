@@ -1,13 +1,76 @@
 //! Drip: when he sings with Hum, when he ticks, where he is. He is the only metronome there is:
-//! nothing else in the play ticks.
+//! nothing else in the play ticks. He wakes when Hum makes music (R2 held, the whole wheel open)
+//! and to count a danger in, and sleeps again after two bars of peace. Woken by Hum's music, his
+//! first tick is the one. His numbers are `content/drip.toml`.
 
+use accord_world::Content;
+use serde::Deserialize;
 use sonido_theory::{Note, Role, Voicing};
 
 use crate::{Act, Here, Opening, Play, Sound, secs};
 
+/// His tick: his note over the day's, the one's over his note, how loud the one is and the three
+/// and the two and four as parts of it, and how long a tick rings.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Tick {
+    pub ratio: [u32; 2],
+    pub one_up: [u32; 2],
+    pub gain: f32,
+    pub three: f32,
+    pub two_four: f32,
+    pub ring: f32,
+}
+
+/// How his body shows the beat (`content/drip.toml`, `[body]`).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Body {
+    pub tall: f32,
+    pub narrow: f32,
+    pub one_squash: f32,
+    pub three_squash: f32,
+    pub squash: f32,
+    pub spring: f32,
+    pub asleep: f32,
+    pub breath: f32,
+    pub breath_hz: f32,
+    pub pop: f32,
+    pub pop_s: f32,
+    pub tilt: f32,
+    pub halo: f32,
+    pub point: f32,
+}
+
+/// Drip's numbers.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Numbers {
+    /// Beats of peace before he sleeps again.
+    pub sleep_after: u32,
+    pub tick: Tick,
+    pub body: Body,
+}
+
+impl Numbers {
+    pub fn from_content(c: &Content) -> Result<Numbers, String> {
+        c.file("drip.toml")
+    }
+}
+
+/// Why Drip is awake.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    /// Hum is making music: humming, or the whole wheel open, or Drip singing with him.
+    Music,
+    /// A danger to count in.
+    Fight,
+}
+
 /// Drip, as he is now: singing with Hum, ticking, falling to his head.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct Drip {
+    pub n: Numbers,
     /// He is singing with Hum, and since when.
     pub singing: bool,
     pub(crate) joined_at: u64,
@@ -21,6 +84,32 @@ pub struct Drip {
     pub(crate) wobble: bool,
     /// The next beat of his theme, in the opening.
     pub(crate) next_theme: u64,
+    /// When he last woke, the beat of the bar his last tick was on (1 to 4), and the beats of peace
+    /// he has ticked through.
+    pub woke_at: u64,
+    pub ticked_beat: u8,
+    pub(crate) peaceful: u32,
+}
+
+impl Drip {
+    /// Drip asleep, with these numbers.
+    #[must_use]
+    pub fn new(n: Numbers) -> Drip {
+        Drip {
+            n,
+            singing: false,
+            joined_at: 0,
+            awake: false,
+            next: 0,
+            ticked: 0,
+            fall: None,
+            wobble: false,
+            next_theme: 0,
+            woke_at: 0,
+            ticked_beat: 1,
+            peaceful: 0,
+        }
+    }
 }
 
 impl Play {
@@ -39,11 +128,21 @@ impl Play {
         self.drip.singing = false;
     }
 
-    /// Whether Drip is awake to tick. He sleeps while things are simple: free in a place he wakes
-    /// to count a danger in, and while he sings with Hum. Everywhere else he sleeps.
+    /// Why Drip would be awake now, if anything would wake him: free in a place, Hum's music (R2
+    /// held, the whole wheel open, Drip singing with him) or a danger to count in. Everywhere else
+    /// he sleeps.
     #[must_use]
-    pub fn drip_wakes(&self) -> bool {
-        self.free() && (self.drip.singing || self.combat.engaged(&self.here().pack, self.hum_at()))
+    pub fn drip_woken(&self, now: u64) -> Option<Why> {
+        if !self.free() {
+            return None;
+        }
+        if self.combat.engaged(&self.here().pack, self.hum_at()) {
+            Some(Why::Fight)
+        } else if self.voice.humming || self.drip.singing || self.wheel_open(now) {
+            Some(Why::Music)
+        } else {
+            None
+        }
     }
 
     /// Where Drip points Hum when nothing threatens: the way on, once there is one to show. The
@@ -91,17 +190,23 @@ impl Play {
         })
     }
 
-    /// Drip ticking the beat while he wakes, each tick sent half a beat ahead; asleep, silent. The
-    /// only metronome there is.
+    /// Drip ticking the beat while he is awake, each tick sent half a beat ahead; asleep, silent.
+    /// He wakes on the next beat, and woken by Hum's music that beat is the one. After two bars
+    /// with nothing to wake him he sleeps. The only metronome there is.
     pub(crate) fn tick_drip(&mut self, now: u64, out: &mut Vec<Sound>) {
-        let awake = self.drip_wakes();
-        if awake && !self.drip.awake {
-            // he wakes on the next beat
+        let why = self.drip_woken(now);
+        if !self.drip.awake {
+            let Some(why) = why else {
+                return;
+            };
+            self.drip.awake = true;
+            self.drip.woke_at = now;
+            self.drip.peaceful = 0;
             self.drip.next = self.clock.next(now);
-        }
-        self.drip.awake = awake;
-        if !awake {
-            return;
+            if why == Why::Music {
+                // he comes in with Hum: his first tick is the one
+                self.clock.set_one(self.drip.next);
+            }
         }
         // a tick more than a beat gone (the world was waiting) is passed over, not sounded late
         loop {
@@ -110,17 +215,29 @@ impl Play {
                 break;
             }
             if at + self.clock.beat() >= now {
-                let one = self.clock.is_one(self.drip.next);
+                let beat = self.clock.in_bar(self.drip.next) as u8;
                 out.push(Sound::DripTick {
                     at,
-                    one,
+                    beat,
                     pitch: self.count_note(self.drip.next),
                     wobble: std::mem::take(&mut self.drip.wobble),
                 });
                 self.drip.ticked = at;
+                self.drip.ticked_beat = beat;
                 // while he ticks, the band plays the one with him
-                if one {
+                if beat == 1 {
                     self.band_sounds(at, out);
+                }
+                // two bars of peace, and he sleeps
+                self.drip.peaceful = if why.is_some() {
+                    0
+                } else {
+                    self.drip.peaceful + 1
+                };
+                if self.drip.peaceful >= self.drip.n.sleep_after {
+                    self.drip.awake = false;
+                    self.drip.next += 1;
+                    break;
                 }
             }
             self.drip.next += 1;
@@ -253,5 +370,66 @@ mod tests {
         o.spigot.flowing = true;
         let p = o.pool();
         assert_eq!(o.beckons(), Some([p[0], 0.0, p[1]]));
+    }
+
+    #[test]
+    fn a_hum_wakes_him_on_the_next_beat_which_is_the_one_and_two_bars_of_peace_put_him_to_sleep() {
+        let mut o = crate::testing::in_the_garden();
+        let beats = |out: &[Sound]| -> Vec<u8> {
+            out.iter()
+                .filter_map(|s| match s {
+                    Sound::DripTick { beat, .. } => Some(*beat),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mut out = Vec::new();
+        // three beats with nothing to wake him: silent
+        let mut now = 0;
+        while now < 3 * o.clock.beat() {
+            o.step(&Hands::default(), now, &mut out);
+            now += 800;
+        }
+        assert!(beats(&out).is_empty(), "asleep");
+        // R2 held: he wakes, and his first tick is the one
+        let press = Hands {
+            hum_down: true,
+            hum_held: true,
+            ..Hands::default()
+        };
+        let held = Hands {
+            hum_held: true,
+            ..Hands::default()
+        };
+        o.step(&press, now, &mut out);
+        let woke = now;
+        while now < woke + 2 * o.clock.beat() {
+            now += 800;
+            o.step(&held, now, &mut out);
+        }
+        let ticks = beats(&out);
+        assert_eq!(ticks.first(), Some(&1), "{ticks:?}");
+        assert_eq!(ticks.get(1), Some(&2), "{ticks:?}");
+        // let go: he keeps the beat two bars more, then sleeps
+        out.clear();
+        o.step(
+            &Hands {
+                hum_up: true,
+                ..Hands::default()
+            },
+            now,
+            &mut out,
+        );
+        let let_go = now;
+        while now < let_go + 16 * o.clock.beat() {
+            now += 800;
+            o.step(&Hands::default(), now, &mut out);
+        }
+        let after = beats(&out).len();
+        assert!(
+            (8..=10).contains(&after),
+            "{after} ticks after the hum, then asleep"
+        );
+        assert!(!o.drip.awake);
     }
 }

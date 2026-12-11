@@ -50,7 +50,8 @@ pub enum Sound {
     /// in; `wobble`, soft and off-kilter, the beat after a blow.
     DripTick {
         at: u64,
-        one: bool,
+        /// The beat of the bar it is: 1 to 4.
+        beat: u8,
         pitch: Option<Note>,
         wobble: bool,
     },
@@ -89,12 +90,12 @@ impl Sound {
             Sound::Feel(f) => Sound::Feel(f),
             Sound::DripTick {
                 at,
-                one,
+                beat,
                 pitch,
                 wobble,
             } => Sound::DripTick {
                 at: at + by,
-                one,
+                beat,
                 pitch,
                 wobble,
             },

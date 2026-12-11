@@ -138,14 +138,14 @@ impl Play {
                     });
                     out.push(Sound::DripTick {
                         at,
-                        one: true,
+                        beat: 1,
                         pitch: None,
                         wobble: false,
                     });
                     for beat in 1..4 {
                         out.push(Sound::DripTick {
                             at: at + beat * self.clock.beat(),
-                            one: false,
+                            beat: beat as u8 + 1,
                             pitch: None,
                             wobble: false,
                         });

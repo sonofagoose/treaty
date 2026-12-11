@@ -35,7 +35,7 @@ impl Play {
             now,
             scene: Scene::default(),
             voice: Singing::default(),
-            drip: Drip::default(),
+            drip: Drip::new(drip::Numbers::from_content(c).map_err(|e| format!("Drip: {e}"))?),
             chords: Chords::new(day),
             harmony,
             garden: place,
@@ -107,6 +107,9 @@ impl Play {
         }
         if let Ok(w) = Water::from_content(c) {
             self.water = w;
+        }
+        if let Ok(n) = drip::Numbers::from_content(c) {
+            self.drip.n = n;
         }
         if let Ok(ev) = Evening::from_content(c) {
             self.evening = ev;

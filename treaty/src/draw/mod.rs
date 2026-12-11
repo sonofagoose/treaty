@@ -4,6 +4,7 @@
 mod book;
 mod cave;
 mod creatures;
+mod drip;
 mod garden;
 mod hum;
 mod pages;
@@ -63,110 +64,9 @@ pub fn scene(o: &Play, d: &mut Draw, now: u64, levels: &Levels, words: bool) {
     let g = &o.harmony;
     let ev = o.evening;
     let island = o.island_at();
-    // Drip, at the lip: pulsing with his theme while the bar is asked for
+    // Drip: on the lip, then on Hum's head
     if o.drip_shown() {
-        let mut p = o.drip_at(now);
-        // the beat after a blow he wobbles on Hum's head
-        if o.fight.hit_at > 0 && now >= o.fight.hit_at && now < o.fight.hit_at + o.clock.beat() {
-            let t = (now - o.fight.hit_at) as f32 / RATE as f32;
-            p[0] += 0.12 * (t * 40.0).sin() * (1.0 - t / o.clock.beat_s());
-        }
-        let pulse = if o.drip_keeps_the_ask() {
-            1.0 + 0.45 * (-o.clock.part(now) * 7.0).exp()
-        } else if o.free() {
-            if o.drip.awake && now >= o.drip.ticked {
-                1.0 + 0.5 * (-((now - o.drip.ticked) as f32 / RATE as f32) * 9.0).exp()
-            } else {
-                0.85 + 0.05 * ((now as f32 / RATE as f32) * 1.2).sin()
-            }
-        } else {
-            1.0
-        };
-        let swell = o.drip_swollen(now);
-        // while he asks, he is the one to look at: larger, and every beat ripples out of him the way
-        // the drops rippled when they landed, wider on the one of the bar Hum is making
-        let asking = o.drip_asks();
-        let r = if asking { 0.45 } else { 0.3 } * pulse * (0.6 + 0.4 * swell);
-        if asking && o.clock.started(now) {
-            let bp = o.clock.part(now);
-            let k = o.clock.index(now);
-            let one = o.clock.is_one(k);
-            let at = lay(p);
-            // the longer the bar has been asked for, the plainer his beat: wider and brighter
-            let help = o.bar_help(now);
-            let grow = (if one { 3.2 } else { 2.2 }) * (1.0 + 0.6 * help);
-            d.ground_ring(
-                [at[0], 0.01, at[2]],
-                0.5 + grow * bp,
-                (if one { 0.09 } else { 0.06 }) * (1.0 + help),
-                with(
-                    TEAL,
-                    ((if one { 0.9 } else { 0.6 }) + 0.3 * help).min(1.0) * (1.0 - bp),
-                ),
-            );
-        }
-        // facing a danger, Drip takes its colour and points at it, and on its last beat an arc
-        // opens at Hum's feet toward it; with none, he points the way on in his own (the lit
-        // spigot, then the pool)
-        let threat = o
-            .free()
-            .then(|| o.combat.threat(&o.here().pack, &o.clock))
-            .flatten();
-        let drip_colour = threat.map_or(TEAL, |t| chord_colour(t.cell));
-        if let Some(to) = threat.map(|t| t.at).or_else(|| o.beckons()) {
-            let (dx, dz) = (to[0] - p[0], to[2] - p[2]);
-            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
-            let (ux, uz) = (dx / l, dz / l);
-            let tip = [p[0] + ux * 0.75, p[1], p[2] + uz * 0.75];
-            for side in [-1.0f32, 1.0] {
-                let wing = [
-                    p[0] + ux * 0.4 - uz * 0.25 * side,
-                    p[1],
-                    p[2] + uz * 0.4 + ux * 0.25 * side,
-                ];
-                d.line3(lay(wing), lay(tip), 0.06, with(drip_colour, 0.95));
-            }
-        }
-        if let Some(t) = threat {
-            let (dx, dz) = (t.at[0] - p[0], t.at[2] - p[2]);
-            let l = (dx * dx + dz * dz).sqrt().max(1e-3);
-            let (ux, uz) = (dx / l, dz / l);
-            if o.clock.index(now) + 1 >= t.land {
-                let face = ux.atan2(uz);
-                let feet = Round {
-                    u: [0.0, 0.0, 1.0],
-                    v: [1.0, 0.0, 0.0],
-                    ..Round::level([bx, by + 0.03, bz], 1.2)
-                };
-                d.round(
-                    &feet.arc(face - 0.7, face + 0.7),
-                    8,
-                    0.09,
-                    with(drip_colour, 0.9),
-                    &|p| p,
-                );
-            }
-        }
-        let asleep = o.free() && !o.drip.awake;
-        let glow = if asleep {
-            0.35
-        } else {
-            (0.6 + 6.0 * levels.get(Source::Drip.id()) + 4.0 * levels.get(Source::Theme.id()))
-                .min(1.0)
-        };
-        d.round(
-            &Round::upright(p, r),
-            12,
-            0.06,
-            with(drip_colour, glow),
-            &lay,
-        );
-        d.line3(
-            lay([p[0], p[1] + r, p[2]]),
-            lay([p[0], p[1] + r * 1.9, p[2]]),
-            0.06,
-            with(drip_colour, glow),
-        );
+        drip::draw(o, d, now, levels, &e);
     }
     // Hum: bone-white, his light breathing with his sound
     // a blow shakes his rings, and each point of composure lost takes a step of his light

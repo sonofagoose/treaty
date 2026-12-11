@@ -43,20 +43,31 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
             }
             Sound::DripTick {
                 at,
-                one,
+                beat,
                 pitch,
                 wobble,
             } => {
-                // Drip ticks his theme over the ground he is on: the day's note above, the cave's A
-                // under the Garden, where everything stands a minor third lower, his fifth too;
-                // counting a danger in, he ticks its chord
-                let t = o.n.theme;
+                // Drip ticks his note over the ground he is on: the day's note above, the cave's A
+                // under the Garden, where everything stands a minor third lower, his fifth too; the
+                // one an octave over it, the rest lower and out of the way; counting a danger in,
+                // he ticks its chord
+                let t = o.drip.n.tick;
                 let ground = o.place_root();
-                let note = pitch.unwrap_or_else(|| {
-                    sonido_theory::Note::from_ratio(t.ratio[0], t.ratio[1])
-                        .and_then(|r| ground.checked_up(r))
-                        .unwrap_or(ground)
+                let ratio = |r: [u32; 2]| sonido_theory::Note::from_ratio(r[0], r[1]);
+                let own = ratio(t.ratio)
+                    .and_then(|r| ground.checked_up(r))
+                    .unwrap_or(ground);
+                let note = pitch.unwrap_or_else(|| match beat {
+                    1 => ratio(t.one_up)
+                        .and_then(|r| own.checked_up(r))
+                        .unwrap_or(own),
+                    _ => own,
                 });
+                let part = match beat {
+                    1 => 1.0,
+                    3 => t.three,
+                    _ => t.two_four,
+                };
                 out.push(Message::Event(Event {
                     at,
                     what: What::Strike,
@@ -65,7 +76,7 @@ pub fn sounds(o: &Play, asked: &[Sound], palette: &mut Palette, out: &mut Vec<Me
                     source: Source::Theme.id(),
                     note,
                     // the beat after a blow his tick wobbles: softer, duller, shorter
-                    gain: if one { t.one_gain } else { t.gain } * if wobble { 0.55 } else { 1.0 },
+                    gain: t.gain * part * if wobble { 0.55 } else { 1.0 },
                     ring: t.ring * if wobble { 0.5 } else { 1.0 },
                     dull: if wobble { 0.5 } else { 0.0 },
                 }));

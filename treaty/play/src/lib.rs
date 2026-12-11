@@ -30,7 +30,7 @@ pub mod bot;
 mod cave;
 mod chords;
 pub mod done;
-mod drip;
+pub mod drip;
 mod evening;
 mod fight;
 mod garden;
@@ -198,6 +198,10 @@ impl Play {
 
     fn go(&mut self, phase: Act, now: u64) {
         self.act = phase;
+        if !self.free() {
+            // out of a place, Drip sleeps
+            self.drip.awake = false;
+        }
         self.since = now;
         if phase == Act::Opening(Opening::Close) {
             self.scene.close_from = [self.hum.body.x, self.hum.body.z];

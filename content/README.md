@@ -13,6 +13,7 @@ this folder is all rights reserved (`NOTICE`).
 |---|---|---|
 | `body.toml` | Hum's moves: the run, the skid, the air, when each jump goes, the jumps by name (each a row: how high standing and at a run, its speed, way, fall, tap, look and note), the catch | `accord_world::body::Moves` |
 | `figure.toml` | Hum's figure: his sizes (the solids, Drip's perch, his middle, his hands, his shadow), what he is made of for the light (a lantern of rings), and how his moves show (`[pose]`) | `accord_world::figure::Figure` |
+| `drip.toml` | Drip: when he sleeps, his tick (the one an octave over his other beats, the three and the two and four softer), and how his body shows the beat | `treaty_play::drip::Numbers` |
 | `pulse.toml` | the beat: the default tempo (96), its bounds, and how near a beat counts as on it | `accord_world::pulse` |
 | `chords.toml` | what each chord makes of Hum's body (its faces) | `accord_world::harmony::Harmony` |
 | `fight.toml` | the fight: the dodge and the pocket, strikes and calm, the tether and the round-up, the blows | `accord_world::combat::Combat` |

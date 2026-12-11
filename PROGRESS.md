@@ -117,7 +117,7 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
     (`results/step6-black-2026-12-10.txt`). The band at its fullest (four parts of four notes) took
     574 µs alone in the middle buffer, so about 1.4 ms with the rest is an estimate for step 7 to
     measure.
-- **Step 7, the whole first Garden, is built**, not yet played by him:
+- **Step 7, the whole first Garden, is on the black** (`2b994bf`), not yet played by him:
   - three landmarks laid out as the wheel is drawn: the terrace (F, up to the left); the Broken
     Chasm (G, to the right), its far side holding only on home 26 m out, beyond any leap on home,
     reached from a runway that holds on G by the full close in the air, or floated on F and the
@@ -136,7 +136,11 @@ under it is short and newest first. The log before 2026-12-07 is in `archive/PRO
   - Measured here, headless (the bot wins all three and plays both evenings): 12.0% rough, the
     longest rough stretch 2.30 s (the hollow's round-up going home the long way, a chord a beat),
     peak 0.613. The roughness is in the fights, the round-up, and after the win in the band's
-    patches' own partials: for his ears.
+    patches' own partials: for his ears. On the black: a frame every 16.74 ms; at most 3.49 ms of
+    work a frame on average, 6.16 ms in the worst after the first second; the slowest sound buffer
+    1,260 µs of 2,667, as the hollow's three bloom together, the band lands with the hum and the
+    spigot lights (`results/step7-black-2026-12-10.txt`). More than half is to spare, so the
+    purple was not needed.
 - **Next:** step 8: the count-in, the save, the whole run measured at its worst, JJ's three
   minutes.
 

@@ -132,7 +132,8 @@ impl Body {
             mv.air.fall_most
         };
         self.vy = self.vy.max(-most);
-        if s.void.is_some() && self.y <= s.y + 0.5 {
+        // fallen far into a gap, with nothing over it to land on
+        if s.void.is_some() && s.platform.is_none() && self.y <= s.y + 0.5 {
             self.rescue = Some(([self.x, self.y, self.z], 0.0));
             self.push = [0.0; 2];
             self.dash_left = 0.0;

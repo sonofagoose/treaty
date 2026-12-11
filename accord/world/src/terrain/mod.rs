@@ -1,7 +1,8 @@
 //! The ground's height: platforms to stand on, whose sides stop a body; gaps a body falls into and
 //! floats back out of; and channels water runs down. Some platforms answer the chord under Hum: a
-//! lift rises while its chord is under him, and a bridge is solid only under, on a minor chord, and
-//! a ghost of light otherwise. A landmark is a group of platforms, its channel and its creatures,
+//! lift rises while its chord is under him, a bridge is solid only under, on a minor chord, and a
+//! ledge is solid only on its own chord, each a ghost of light otherwise; once its landmark is won,
+//! a ledge holds on every chord. A landmark is a group of platforms, its channel and its creatures,
 //! with a spring on its top where its water rises once it is won, and a chord of its own. A place's
 //! terrain is a file of its content, each platform, gap, channel and landmark a table with a name, so
 //! that a value set by hand stays with its row when rows are added.
@@ -77,6 +78,8 @@ pub struct Platform {
     pub lift: Option<(Cell, f32)>,
     /// Solid only under (on a minor chord): a bridge.
     pub under: bool,
+    /// Solid only on this chord, until its landmark is won: a ledge.
+    pub solid_on: Option<Cell>,
     /// The landmark it belongs to, if one.
     pub group: Option<u8>,
     /// Its top's height now, and a step ago.
@@ -138,6 +141,8 @@ struct PlatformFile {
     lift_height: f32,
     #[serde(default)]
     under: bool,
+    /// The chord it is solid on, written from the place's key (`Home::written`).
+    solid_on: Option<[i8; 2]>,
     group: Option<u8>,
 }
 
@@ -228,16 +233,22 @@ impl Terrain {
                 }
             };
             let lift = p.lift.map(|chord| (home.written(chord), p.lift_height));
+            let solid_on = p.solid_on.map(|chord| home.written(chord));
             platforms.push(Platform {
                 shape,
                 base_top: p.top,
                 thickness: p.thickness.max(0.05),
                 lift,
                 under: p.under,
+                solid_on,
                 group: p.group,
                 top: p.top,
                 was_top: p.top,
-                solid: if p.under { f.ghost } else { 1.0 },
+                solid: if p.under || solid_on.is_some() {
+                    f.ghost
+                } else {
+                    1.0
+                },
             });
         }
         // a spring stands on the highest top of its own landmark under it
@@ -304,13 +315,27 @@ impl Terrain {
         }
     }
 
+    /// Whether platform `p` holds on the chord `cell`: a bridge only under, a ledge only on its
+    /// own chord until its landmark is won, anything else always.
+    #[must_use]
+    pub fn holds_on(&self, p: usize, cell: Cell) -> bool {
+        let p = &self.platforms[p];
+        let ledge = match p.solid_on {
+            Some(c) => c == cell || p.group.is_some_and(|g| self.won(g)),
+            None => true,
+        };
+        ledge && (!p.under || cell.ring == Ring::Minor)
+    }
+
     /// One step of `dt` seconds under the chord `cell`: lifts ease toward their height, bridges
-    /// toward solid or ghost.
+    /// and ledges toward solid or ghost.
     pub fn step(&mut self, cell: Cell, dt: f32) {
         let lift_k = 1.0 - libm::expf(-dt / self.lift_ease_s.max(0.01));
         let under_k = 1.0 - libm::expf(-dt / self.under_ease_s.max(0.01));
-        let minor = cell.ring == Ring::Minor;
-        for p in &mut self.platforms {
+        let holds: Vec<bool> = (0..self.platforms.len())
+            .map(|i| self.holds_on(i, cell))
+            .collect();
+        for (p, holds) in self.platforms.iter_mut().zip(holds) {
             p.was_top = p.top;
             let want = match p.lift {
                 Some((c, h)) if c == cell => p.base_top + h,
@@ -320,8 +345,8 @@ impl Terrain {
             if (want - p.top).abs() < 1e-4 {
                 p.top = want;
             }
-            if p.under {
-                let want = if minor { 1.0 } else { self.ghost };
+            if p.under || p.solid_on.is_some() {
+                let want = if holds { 1.0 } else { self.ghost };
                 p.solid += (want - p.solid) * under_k;
             }
         }
@@ -420,13 +445,13 @@ impl Terrain {
     }
 
     /// The top of platform `p` as it stands on the chord `cell`: a lift risen on its own chord, a
-    /// bridge only under; None for a bridge that would not hold.
+    /// bridge only under, a ledge on its own chord; None for one that would not hold.
     #[must_use]
     pub fn top_on(&self, p: usize, cell: Cell) -> Option<f32> {
-        let p = &self.platforms[p];
-        if p.under && cell.ring != Ring::Minor {
+        if !self.holds_on(p, cell) {
             return None;
         }
+        let p = &self.platforms[p];
         Some(match p.lift {
             Some((c, h)) if c == cell => p.base_top + h,
             _ => p.base_top,

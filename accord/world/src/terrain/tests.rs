@@ -21,6 +21,7 @@ fn lift_and_bridge() -> Terrain {
                 thickness: 0.5,
                 lift: Some((Cell::major(11), 3.0)),
                 under: false,
+                solid_on: None,
                 group: Some(0),
                 top: 1.0,
                 was_top: 1.0,
@@ -38,6 +39,7 @@ fn lift_and_bridge() -> Terrain {
                 thickness: 0.3,
                 lift: None,
                 under: true,
+                solid_on: None,
                 group: Some(1),
                 top: 0.0,
                 was_top: 0.0,
@@ -108,6 +110,40 @@ fn under_makes_the_bridge_solid_and_over_lets_it_go() {
         -12.0,
         "a ghost again"
     );
+}
+
+#[test]
+fn a_ledge_holds_on_its_chord_alone_and_on_every_chord_once_its_landmark_is_won() {
+    let mut t = lift_and_bridge();
+    // the bridge made a ledge solid on G, in landmark 1, which has a channel
+    t.platforms[1].under = false;
+    t.platforms[1].solid_on = Some(Cell::major(1));
+    t.channels.push(water::Channel {
+        from: [0.0, 0.0],
+        to: [1.0, 1.0],
+        group: 1,
+        flowing_since: None,
+    });
+    let settle = |t: &mut Terrain, cell| {
+        for _ in 0..60 {
+            t.step(cell, 1.0 / 60.0);
+        }
+    };
+    for (cell, holds) in [
+        (Cell::major(0), false),
+        (Cell::major(1), true),
+        (Cell::minor(1), false),
+    ] {
+        settle(&mut t, cell);
+        assert_eq!(t.holds_on(1, cell), holds, "{}", cell.name());
+        let y = t.support(10.0, 0.0, 0.0, HUM.reach).y;
+        assert_eq!(y, if holds { 0.0 } else { -12.0 }, "{}", cell.name());
+    }
+    // won: it holds on every chord
+    t.channels[0].flowing_since = Some(1);
+    settle(&mut t, Cell::major(0));
+    assert!(t.holds_on(1, Cell::major(0)));
+    assert_eq!(t.support(10.0, 0.0, 0.0, HUM.reach).y, 0.0);
 }
 
 #[test]

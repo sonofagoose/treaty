@@ -191,6 +191,11 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
     let secs = now as f32 / RATE as f32;
     for p in &t.platforms {
         let (colour, lit) = match (p.lift, p.under) {
+            // a ledge in its chord's colour, a ghost off it
+            _ if p.solid_on.is_some() => (
+                super::chord_colour(p.solid_on.unwrap_or(o.harmony.cell)),
+                0.25 + 0.6 * p.solid,
+            ),
             (Some((cell, h)), _) => {
                 let risen = ((p.top - p.base_top) / h.max(0.1)).clamp(0.0, 1.0);
                 let under = if cell == o.harmony.cell { 0.35 } else { 0.0 };
@@ -233,7 +238,7 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64) {
                 );
             }
         }
-        let ghost = p.under && !p.holds_now();
+        let ghost = (p.under || p.solid_on.is_some()) && !p.holds_now();
         let y0 = p.top - p.thickness;
         match p.shape {
             Shape::Disc { x, z, r } => {

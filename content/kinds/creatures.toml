@@ -19,3 +19,42 @@ points = 3                # and this many of them (a dart)
 part = "high"             # home, it plays this part of the band (sound/band.toml): the kalimba,
 sings = "third"           # on this tone of the chord under Hum (root, third, fifth, octave; the
                           # third, until it is found, is the octave)
+
+[charger]                 # a long charge: two beats' wind-up drawing its line on the ground through
+windup_beats = 2          # Hum, then down it on the three, on through where he stood
+lands_on = [3]
+recover_beats = 2
+calm_max = 4.0
+aggro_range = 18.0
+aggro_height = 2.5
+attack_range = 9.0
+walk_speed = 3.0
+lunge_speed = 30.0        # its charge, metres a second
+leash = 8.0
+hit_radius = 1.1          # anywhere this near its line as it comes to its end strikes Hum
+size = 1.5
+points = 4
+attack = "line"
+through = 4.0             # its line runs this far past where it aims
+part = "middle"           # home, the DX glass EP,
+sings = "fifth"           # on the chord's fifth
+
+[heavy]                   # a slow weight: a whole bar gathering where it stands, down on the one,
+windup_beats = 4          # and a ring running out from it along the ground: jump it
+lands_on = [1]
+recover_beats = 2
+calm_max = 6.0
+aggro_range = 16.0
+aggro_height = 3.0
+attack_range = 10.0       # it gathers once Hum is this near
+walk_speed = 2.0
+lunge_speed = 6.0
+leash = 4.0
+hit_radius = 1.8
+size = 2.2
+points = 6
+attack = "ring"
+ring_speed = 14.0         # its ring runs out this fast, metres a second (about a beat to 9 m at 96),
+ring_reach = 12.0         # as far as this
+part = "low"              # home, the FM pluck bass,
+sings = "root"            # on the chord's root

@@ -86,6 +86,7 @@ impl Play {
             hum: [self.hum.body.x, self.hum.body.y, self.hum.body.z],
             face: self.hum.body.face,
             untouchable: self.hum.body.iframes > 0.0,
+            aloft: !self.hum.body.grounded,
             home: self.harmony.home,
             cell: self.harmony.cell,
             third: self.harmony.third,
@@ -178,6 +179,33 @@ impl Play {
                 self.fight.landings.retain(|l| at < l.0 + RATE as u64);
                 self.fight.landings.push((at, mark, cell));
                 self.tell(format!("the fight: it lands, at {:.1} s", secs(at)));
+            }
+            Out::Ring { id, at } => {
+                // a ring runs out along the ground: its root two octaves down, a long dull drum
+                let root = root_of(self, id);
+                let low = root
+                    .checked_down(Note::OCTAVE)
+                    .and_then(|n| n.checked_down(Note::OCTAVE))
+                    .unwrap_or(root);
+                let n = self.n.fight;
+                out.push(Sound::Strike(Strike {
+                    at,
+                    family: Family::Skin,
+                    note: low,
+                    gain: n.ring_gain,
+                    dull: 0.5,
+                    source: Source::Creature.id(),
+                    ring: n.ring_ring,
+                }));
+                self.tell(format!("the fight: a ring runs out, at {:.1} s", secs(at)));
+            }
+            Out::Cleared { at, .. } => {
+                // jumped: the pocket opens with its own sound
+                self.done.cleared += 1;
+                self.tell(format!(
+                    "the fight: Hum clears a ring, at {:.1} s",
+                    secs(at)
+                ));
             }
             Out::Hit { at, way } => {
                 self.tell(format!("the fight: Hum takes a blow, at {:.1} s", secs(at)));

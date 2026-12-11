@@ -64,6 +64,10 @@ pub struct FightSounds {
     pub pocket_ring: f32,
     /// A calm creature wild again: a sour note sinking to its root, this loud.
     pub sour_gain: f32,
+    /// A ring running out along the ground: its root two octaves down, this loud, ringing this
+    /// long.
+    pub ring_gain: f32,
+    pub ring_ring: f32,
     /// A landmark's water running down its channel: a run down its chord, each note this loud.
     pub run_gain: f32,
     /// A strike on Drip's tick: the fork with its octave over its note, this loud, ringing this long.

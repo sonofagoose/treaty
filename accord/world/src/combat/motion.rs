@@ -2,6 +2,7 @@
 //! with its aim until half a beat before it lands, a lunge flies and lands, the calm and the
 //! tethered drift to him, the healed circle him.
 
+use super::creature::Attack;
 use super::{Combat, Creature, Out, Pack, State, Turn};
 
 impl Combat {
@@ -27,15 +28,24 @@ impl Combat {
                 }
                 State::WindUp { from, land, aim } => {
                     let land_at = t.clock.at(land);
-                    let aim = if t.now + half < land_at { t.hum } else { aim };
-                    let dist = flat(aim, c.at);
+                    // a ring gathers where it stands; a lunge and a line follow Hum until half a
+                    // beat before they come down
+                    let aim = match kind.attack {
+                        Attack::Ring => c.at,
+                        _ if t.now + half < land_at => t.hum,
+                        _ => aim,
+                    };
+                    let target = line_end(&kind, c, aim);
+                    let dist = flat(target, c.at);
                     let lead = ((dist / kind.lunge_speed.max(1.0)) * crate::RATE as f32) as u64;
-                    pack.creatures[id].face = facing(c.at, aim);
+                    if kind.attack != Attack::Ring {
+                        pack.creatures[id].face = facing(c.at, aim);
+                    }
                     if t.now + lead.min(half) >= land_at {
                         pack.creatures[id].state = State::Lunge {
                             land,
                             start: c.at,
-                            aim,
+                            aim: target,
                         };
                     } else {
                         pack.creatures[id].state = State::WindUp { from, land, aim };
@@ -58,10 +68,17 @@ impl Combat {
                     ];
                     pack.creatures[id].at = leashed_point(c.home, at, kind.leash + 2.0);
                     if t.now >= land_at {
-                        self.land(pack, id, land, aim, t, out);
+                        let from = if kind.attack == Attack::Line {
+                            start
+                        } else {
+                            aim
+                        };
+                        self.land(pack, id, land, from, aim, t, out);
                     }
                 }
-                State::Landing { land, aim } => self.settle(pack, id, land, aim, t, out),
+                State::Landing { land, from, aim } => {
+                    self.settle(pack, id, land, from, aim, t, out);
+                }
                 State::Recover { until } => {
                     if t.clock.at(until) <= t.now {
                         pack.creatures[id].state = State::Wild;
@@ -82,6 +99,35 @@ impl Combat {
             }
         }
     }
+}
+
+/// Where a creature of `kind` at `c` aiming at `aim` comes to on its beat: for a line, on through
+/// the aim and `through` metres past it, kept within reach of its home; anything else, the aim.
+pub(super) fn line_end(kind: &super::Kind, c: Creature, aim: [f32; 3]) -> [f32; 3] {
+    if kind.attack != Attack::Line {
+        return aim;
+    }
+    let (dx, dz) = (aim[0] - c.at[0], aim[2] - c.at[2]);
+    let d = (dx * dx + dz * dz).sqrt().max(1e-4);
+    let end = [
+        aim[0] + dx / d * kind.through,
+        aim[1],
+        aim[2] + dz / d * kind.through,
+    ];
+    leashed_point(c.home, end, kind.leash + 2.0)
+}
+
+/// How far `p` is from the way `a` to `b`, seen from above.
+pub(super) fn off_path(a: [f32; 3], b: [f32; 3], p: [f32; 3]) -> f32 {
+    let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+    let l2 = dx * dx + dz * dz;
+    let k = if l2 > 1e-6 {
+        (((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let (qx, qz) = (a[0] + dx * k, a[2] + dz * k);
+    ((p[0] - qx) * (p[0] - qx) + (p[2] - qz) * (p[2] - qz)).sqrt()
 }
 
 /// A creature brought home circles Hum, a light about his head.

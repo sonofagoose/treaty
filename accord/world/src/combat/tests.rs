@@ -1,18 +1,18 @@
 use super::*;
 
 /// The fight and the Garden's creatures, stepped together.
-struct Fighting {
-    c: Combat,
-    p: Pack,
+pub(super) struct Fighting {
+    pub(super) c: Combat,
+    pub(super) p: Pack,
 }
 
 impl Fighting {
-    fn step(&mut self, t: &Turn, out: &mut Vec<Out>) {
+    pub(super) fn step(&mut self, t: &Turn, out: &mut Vec<Out>) {
         self.c.step(t, &mut self.p, out);
     }
 }
 
-fn combat() -> Fighting {
+pub(super) fn combat() -> Fighting {
     let dir = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content"));
     let content = Content::load(dir).unwrap();
     let c = Combat::from_content(&content).unwrap();
@@ -27,7 +27,7 @@ fn combat() -> Fighting {
 }
 
 /// Hum a few metres off the nipper, on its level.
-fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
+pub(super) fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
     let home = c.p.creatures[0].home;
     Turn {
         now,
@@ -37,6 +37,7 @@ fn turn<'a>(clock: &'a Clock, now: u64, c: &Fighting) -> Turn<'a> {
         hum: [home[0] + 3.0, home[1], home[2]],
         face: 0.0,
         untouchable: true,
+        aloft: false,
         held: false,
         sound_speed: 60.0,
         home: Home::default(),

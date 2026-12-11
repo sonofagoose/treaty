@@ -32,10 +32,35 @@ pub struct Kind {
     /// How it looks: how far its points reach from its middle, in metres, and how many it has.
     pub size: f32,
     pub points: u32,
+    /// How it attacks; a line runs `through` metres past where it aims, and a ring runs out
+    /// `ring_speed` metres a second as far as `ring_reach`.
+    #[serde(default)]
+    pub attack: Attack,
+    #[serde(default)]
+    pub through: f32,
+    #[serde(default)]
+    pub ring_speed: f32,
+    #[serde(default)]
+    pub ring_reach: f32,
     /// Its voice once home: a part of the band, by its name in the sound's band file.
     pub part: String,
     /// The tone of the chord under Hum it sings there.
     pub sings: Sings,
+}
+
+/// How a kind attacks.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Attack {
+    /// It flies at Hum and comes down where he stood half a beat before: dodge it.
+    #[default]
+    Lunge,
+    /// It draws a line on the ground through Hum as it winds up and charges down it, past him,
+    /// coming to its end on the beat: anywhere on the line then is a blow. Step aside.
+    Line,
+    /// It gathers where it stands and comes down there, and a ring runs out from it along the
+    /// ground: in the air as it passes, Hum clears it and the pocket opens. Jump it.
+    Ring,
 }
 
 /// A tone of a chord, as a creature home sings it. The third, until it is found, is the octave.
@@ -61,8 +86,13 @@ pub enum State {
         start: [f32; 3],
         aim: [f32; 3],
     },
-    /// Landed on beat `land` at `aim`, Hum there: the blow waits a moment for a dodge just late.
-    Landing { land: u64, aim: [f32; 3] },
+    /// Landed on beat `land` at `aim`, having come from `from` (a line's start; for anything else
+    /// `aim` itself), Hum there: the blow waits a moment for a dodge just late.
+    Landing {
+        land: u64,
+        from: [f32; 3],
+        aim: [f32; 3],
+    },
     /// Resting after a landing until beat `until`.
     Recover { until: u64 },
     /// Calm: it listens for so many more bars before it is wild again.

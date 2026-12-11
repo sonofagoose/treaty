@@ -13,19 +13,23 @@
 //! that whoever counts it in knows what is coming. Its numbers are `content/fight.toml`, the kinds of
 //! creature `content/kinds/creatures.toml`, and a place's creatures a file of that place.
 
+#[cfg(test)]
+mod attack_tests;
 mod clash;
 pub mod creature;
 mod motion;
 mod numbers;
 mod pack;
+mod ring;
 mod round_up;
 #[cfg(test)]
 mod tests;
 mod wave;
 
-pub use creature::{Creature, Kind, Sings, State};
+pub use creature::{Attack, Creature, Kind, Sings, State};
 pub use numbers::{Hits, Lasso, Numbers, Pocket, Strikes};
 pub use pack::Pack;
+pub use ring::GroundRing;
 pub use wave::Wave;
 
 use sonido_theory::{Cell, Note};
@@ -54,6 +58,8 @@ pub struct Turn<'a> {
     pub hum: [f32; 3],
     pub face: f32,
     pub untouchable: bool,
+    /// Hum off the ground: a ring passes under him.
+    pub aloft: bool,
     pub home: Home,
     pub cell: Cell,
     pub third: bool,
@@ -79,6 +85,16 @@ pub enum Out {
     },
     /// A creature landed, on the beat at `at`.
     Landed {
+        id: usize,
+        at: u64,
+    },
+    /// A ring began to run out along the ground from where creature `id` came down.
+    Ring {
+        id: usize,
+        at: u64,
+    },
+    /// Hum, in the air, cleared creature `id`'s ring.
+    Cleared {
         id: usize,
         at: u64,
     },
@@ -181,6 +197,8 @@ pub struct Combat {
     arp: usize,
     /// The strikes' notes carrying outward.
     pub waves: Vec<Wave>,
+    /// The rings running out along the ground.
+    pub rings: Vec<GroundRing>,
     /// When the last dodge went.
     dodged_at: Option<u64>,
     /// Where Hum stood when he dodged.
@@ -220,6 +238,7 @@ impl Combat {
             strike_ready: 0,
             arp: 0,
             waves: Vec::new(),
+            rings: Vec::new(),
             dodged_at: None,
             dodged_from: [0.0; 3],
             next_beat: None,
@@ -323,6 +342,7 @@ impl Combat {
         }
         self.next_beat = Some(k);
         self.move_creatures(t, pack, out);
+        self.run_rings(t, pack, out);
         for c in &mut self.band {
             motion::orbit(c, t);
         }

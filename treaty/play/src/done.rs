@@ -47,6 +47,8 @@ pub struct Done {
     pub healed: u32,
     /// Hums let go on Drip's tick, landed.
     pub landings: u32,
+    /// Rings cleared in the air.
+    pub cleared: u32,
 }
 
 /// A page: one thing Hum can do, in the order the evenings meet them.

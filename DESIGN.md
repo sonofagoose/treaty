@@ -54,7 +54,13 @@ sounds a note of the chord under Hum and never ticks.
 **Chords move the world.** Lift (a fifth flatward, F from C) makes jumps float and raises the
 platforms that answer it; lean (a fifth sharpward, G) makes Hum run; home (C) lands, and a step from
 lean to home at a run is a leap; under (the relative minor, Am) makes ghost bridges solid.
-Platforms, ledges, chasms and hollows are real height. Fall into a gap and you float back up.
+Platforms, ledges, chasms and hollows are real height. Fall into a gap and you float back up. The
+ways home are four, in the place's key, as Sonido's table has them: the full close (the lean home)
+throws Hum forward, farther the longer the lean stood, on Drip's tick, and after steps of the long
+way; the amen (the lift home) cushions a fall; the turn (the lean to the relative minor) and the
+long way (a fifth falling anywhere else) carry him on toward the next full close. The things lean in
+while the chord leans and spring back past upright on the full close; every change chimes the
+nearest things it wakes, and on Drip's tick a fork strikes its root.
 
 **The first Garden.** When the page stands up Hum is at the dry basin under the spigot, and three
 landmarks are in sight (working names until Morgan and JJ name them):

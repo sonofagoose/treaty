@@ -26,6 +26,14 @@ pub struct Kind {
     pub answer: f32,
     pub resting_answer: f32,
     pub reach: f32,
+    /// On the lean it leans toward Hum this far for each metre of its height, this much further
+    /// wound, on a spring this stiff and this damped; the full close throws it back past upright
+    /// this hard.
+    pub lean: f32,
+    pub lean_wind: f32,
+    pub spring: f32,
+    pub damp: f32,
+    pub kick: f32,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +81,9 @@ pub struct Things {
     pub cell: Vec<u8>,
     pub light: Vec<f32>,
     pub rise: Vec<f32>,
+    /// How far it leans toward Hum, metres for each metre of its height, and how fast that moves.
+    pub tilt: Vec<f32>,
+    pub tilt_v: Vec<f32>,
     /// The sample it last answered on.
     pub rang: Vec<u64>,
 }
@@ -145,6 +156,8 @@ impl Things {
             t.cell.push(note.cell());
             t.light.push(kinds[k].1.resting_light);
             t.rise.push(0.0);
+            t.tilt.push(0.0);
+            t.tilt_v.push(0.0);
             t.rang.push(0);
         }
         Ok(t)
@@ -157,6 +170,8 @@ impl Things {
                 if let Some(o) = self.names.iter().position(|n| n == name) {
                     t.light[i] = self.light[o];
                     t.rise[i] = self.rise[o];
+                    t.tilt[i] = self.tilt[o];
+                    t.tilt_v[i] = self.tilt_v[o];
                     t.rang[i] = self.rang[o];
                 }
             }
@@ -175,6 +190,7 @@ impl Things {
         });
         let cells = members.cells();
         let root = chord.root.cell();
+        let leaning = h.leans(h.cell);
         for i in 0..t.x.len() {
             let k = h.kinds[t.kind[i]].1;
             let cell = t.note[i].cell();
@@ -187,6 +203,56 @@ impl Things {
             let rise = if awake { k.awake_rise * t.tall[i] } else { 0.0 };
             t.light[i] += (light - t.light[i]) * k.ease;
             t.rise[i] += (rise - t.rise[i]) * k.ease;
+            // on the lean it leans in, winding the longer the lean stands; the full close throws
+            // it back past upright, on its spring
+            let lean = if leaning {
+                k.lean * (1.0 + k.lean_wind * h.wound)
+            } else {
+                0.0
+            };
+            if let Some(wound) = h.sprung {
+                t.tilt_v[i] -= k.kick * (1.0 + wound);
+            }
+            t.tilt_v[i] += (lean - t.tilt[i]) * k.spring;
+            t.tilt_v[i] -= t.tilt_v[i] * k.damp;
+            t.tilt[i] += t.tilt_v[i];
+        }
+    }
+
+    /// A change of chord, heard as `call` is: the nearest things it wakes chime, nearer louder,
+    /// `full` as whole as the change was (on Drip's tick, whole).
+    pub fn chime(&mut self, h: &Harmony, call: Call, full: f32, out: &mut Vec<Strike>) {
+        let w = h.ways;
+        let cells = h
+            .chord()
+            .plain(if h.third {
+                Voicing::TRIAD
+            } else {
+                Voicing::OPEN_FIFTH
+            })
+            .cells();
+        let mut near: Vec<(f32, usize)> = (0..self.len())
+            .filter(|&i| cells.has(self.note[i].cell()))
+            .map(|i| {
+                let (dx, dz) = (self.x[i] - call.from[0], self.z[i] - call.from[1]);
+                ((dx * dx + dz * dz).sqrt(), i)
+            })
+            .filter(|&(d, _)| d <= w.chime_most)
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for &(d, i) in near.iter().take(w.chimes as usize) {
+            let k = h.kinds[self.kind[i]].1;
+            let when = call.at + (d / h.faces.sound_speed * RATE as f32) as u64;
+            self.rang[i] = when;
+            out.push(Strike {
+                at: when,
+                family: family_of(k.family),
+                note: self.note[i],
+                gain: w.chime * full / (1.0 + (d / w.chime_near.max(0.1)).powi(2)),
+                dull: 0.0,
+                source: call.source + i as u32,
+                ring: 0.38,
+            });
         }
     }
 

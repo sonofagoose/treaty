@@ -14,6 +14,11 @@ pub struct Chords {
     pub pointing: Option<Cell>,
     /// The chords Hum played through the day, in order, for the song.
     pub played: Vec<Cell>,
+    /// When the chord last came onto the lean; the steps of the long way taken since the last full
+    /// close; and the last way home, and when.
+    pub leaned_at: u64,
+    pub chain: u32,
+    pub came: Option<(sonido_theory::Cadence, u64)>,
 }
 
 impl Chords {
@@ -25,6 +30,9 @@ impl Chords {
             wheel_since: None,
             pointing: None,
             played: Vec::new(),
+            leaned_at: 0,
+            chain: 0,
+            came: None,
         }
     }
 }

@@ -1,5 +1,6 @@
-# What each chord makes of Hum's body (accord_world::harmony::Faces): Gameguy's six bodies. Every
-# number is for the bench.
+# What each chord makes of Hum's body (accord_world::harmony::Faces): Gameguy's six bodies; and the
+# four ways home (sonido_theory::change::Cadence), what each does (Ways). Every number is for the
+# bench.
 
 [faces]                   # Gameguy's six bodies (game/src/world/harmony.zig, bodyScale)
 lift_pull = 0.55          # the lift: gravity this much, so a leap is long and light
@@ -10,3 +11,21 @@ remembers_speed = 0.94    # the cave that remembers: small and close
 aches_speed = 1.06        # the cave that aches: it hits hard
 runs_pull = 0.85          # the cave that runs: its pull, so its jumps are lighter (was in the code)
 sound_speed = 60.0        # how fast a call travels, in metres a second: its ring of light too
+
+[ways]                    # the four ways home: the full close (the lean home), the amen (the lift
+                          # home), the turn (the lean to the relative minor), the long way (a fifth
+                          # falling anywhere else). Gameguy's (game/src/world/world.zig, chordStep)
+throw = 6.0               # the full close throws Hum forward this far, metres (Gameguy's launch_far),
+throw_s = 0.15            # over this long (9 steps),
+wound_s = 1.5             # whole once the lean has stood this long (90 steps), a third of it at once,
+on_tick = 1.25            # this much farther on Drip's tick,
+chain = 0.08              # this much farther for each step of the long way just before it,
+chain_most = 4            # up to this many,
+least = 2.0               # and never less than this
+cushion = 0.45            # the amen: falling faster than cushion_from, his fall this part of what it
+cushion_from = 2.0        # was, once
+chimes = 4                # a change of chord: the nearest things it wakes chime, this many,
+chime = 0.015             # this loud (Gameguy's 0.07 of a thing's answer),
+chime_near = 40.0         # softer past this far,
+chime_most = 90.0         # none past this
+fork = 0.04               # and on Drip's tick a fork strikes the new chord's root, this loud

@@ -10,6 +10,7 @@ impl Play {
     /// A step free in a place: the chords, the wheel, dusk, the Garden's spigot, the place's ground
     /// and creatures, Drip, Hum's legs.
     pub(crate) fn free_step(&mut self, hands: &Hands, now: u64, out: &mut Vec<Sound>) {
+        self.wind(now);
         let before = self.harmony.cell;
         // R1 held: the whole wheel. The right stick points at a cell, letting go goes there
         if hands.wheel && self.chords.wheel_since.is_none() {
@@ -64,10 +65,12 @@ impl Play {
             if !self.under.second {
                 self.chords.played.push(self.harmony.cell);
             }
-            // the band answers a change of chord, once; not as he goes down or up the well, where
-            // the chord falls quiet or the place changes
+            // the band answers a change of chord, once, and the change chimes and comes home its
+            // way; not as he goes down or up the well, where the chord falls quiet or the place
+            // changes
             if !self.goes_down(hands) && !self.goes_up(hands) {
                 self.band_sounds(now, out);
+                self.came(before, now, out);
             }
         }
         // dusk falls once the spigot lights

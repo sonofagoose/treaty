@@ -32,16 +32,21 @@ pub fn draw(o: &Play, d: &mut Draw, now: u64, levels: &Levels) {
         let c = with(colour_of(i32::from(t.cell[i])), light);
         let top_y = t.tall[i] + t.rise[i];
         let foot = [t.x[i], 0.0, t.z[i]];
-        let top = [t.x[i], top_y, t.z[i]];
+        // on the lean it leans in toward Hum, and springs back past upright on the full close
+        let (dx, dz) = (bx - t.x[i], bz - t.z[i]);
+        let far = (dx * dx + dz * dz).sqrt().max(0.1);
+        let lean = t.tilt[i] * t.tall[i];
+        let (tx, tz) = (t.x[i] + dx / far * lean, t.z[i] + dz / far * lean);
+        let top = [tx, top_y, tz];
         d.line3(lay(foot), lay(top), 0.35, c);
         let petals = kind.petals.max(3);
         let head = t.head[i] * (1.0 + 0.15 * flash);
         for k in 0..petals {
             let a = k as f32 / petals as f32 * std::f32::consts::TAU;
             let tip = [
-                t.x[i] + head * a.cos(),
+                tx + head * a.cos(),
                 top_y + head * 0.25,
-                t.z[i] + head * a.sin(),
+                tz + head * a.sin(),
             ];
             d.line3(lay(top), lay(tip), 0.25, c);
         }

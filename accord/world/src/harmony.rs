@@ -5,7 +5,8 @@
 //! its own sound and light. What the chord makes of Hum's body is Gameguy's six bodies.
 
 use serde::Deserialize;
-use sonido_theory::{Cell, Chord, Degree, Note, Role, Voicing};
+use sonido_theory::change::cadence;
+use sonido_theory::{Cadence, Cell, Chord, Degree, Note, Role, Voicing};
 
 use crate::body::Feel;
 use crate::content::{Content, rows};
@@ -29,11 +30,38 @@ pub struct Faces {
     pub sound_speed: f32,
 }
 
+/// The four ways home, and what each does (`content/chords.toml`, `[ways]`).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ways {
+    /// The full close throws the body forward this far, over this long; whole once the lean has
+    /// stood `wound_s`, a third of it at once; this much farther on the tick, and farther for each
+    /// step of the long way just before it (up to `chain_most`); never less than `least`.
+    pub throw: f32,
+    pub throw_s: f32,
+    pub wound_s: f32,
+    pub on_tick: f32,
+    pub chain: f32,
+    pub chain_most: u32,
+    pub least: f32,
+    /// The amen: a body falling faster than `cushion_from`, its fall this part of what it was.
+    pub cushion: f32,
+    pub cushion_from: f32,
+    /// A change of chord: the nearest things it wakes chime, this many, this loud, softer past
+    /// `chime_near` metres, none past `chime_most`; and on the tick a fork strikes its root.
+    pub chimes: u32,
+    pub chime: f32,
+    pub chime_near: f32,
+    pub chime_most: f32,
+    pub fork: f32,
+}
+
 /// What each chord makes of the body.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ChordsFile {
     faces: Faces,
+    ways: Ways,
 }
 
 /// The kinds of thing, and what each chord makes of the body.
@@ -57,12 +85,17 @@ pub struct Strike {
 pub struct Harmony {
     pub kinds: Vec<(String, Kind)>,
     pub faces: Faces,
+    pub ways: Ways,
     /// The home the chord is heard from: the place's Hum is in.
     pub home: Home,
     /// The chord under Hum.
     pub cell: Cell,
     /// Whether Hum's voice has found the third.
     pub third: bool,
+    /// How wound the lean is, 0 to 1: how long the chord has stood on it; and the full close that
+    /// sprang it this step, if one did, with how wound it was.
+    pub wound: f32,
+    pub sprung: Option<f32>,
 }
 
 impl Harmony {
@@ -73,9 +106,12 @@ impl Harmony {
         Ok(Harmony {
             kinds,
             faces: chords.faces,
+            ways: chords.ways,
             home: Home::default(),
             cell: Home::default().cell(),
             third: false,
+            wound: 0.0,
+            sprung: None,
         })
     }
 
@@ -91,8 +127,22 @@ impl Harmony {
             g.home = self.home;
             g.cell = self.cell;
             g.third = self.third;
+            g.wound = self.wound;
             *self = g;
         }
+    }
+
+    /// How a step from the chord `from` to `to` comes home, or toward it, in the home's key, if it
+    /// does: the four ways home (`sonido_theory::change::cadence`).
+    #[must_use]
+    pub fn way(&self, from: Cell, to: Cell) -> Option<Cadence> {
+        cadence(self.home.degree(from)?, self.home.degree(to)?)
+    }
+
+    /// Whether the chord `cell` is the lean: the dominant, a fifth sharpward of home.
+    #[must_use]
+    pub fn leans(&self, cell: Cell) -> bool {
+        self.home.degree(cell) == Some(Degree::Dominant)
     }
 
     /// The chord under Hum.

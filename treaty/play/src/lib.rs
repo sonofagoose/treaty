@@ -51,6 +51,7 @@ pub mod swell;
 #[cfg(test)]
 pub(crate) mod testing;
 mod view;
+mod ways;
 
 pub use accord_world::eye::Eye;
 pub use cave::{Under, Yesterday};
@@ -281,6 +282,7 @@ impl Play {
                 &mut self.garden.things
             };
             things.react(&self.harmony);
+            self.harmony.sprung = None;
         }
         self.keep_yesterday(now);
         // the eye and the stick's frame first, so that the walk and the fight read this step's view

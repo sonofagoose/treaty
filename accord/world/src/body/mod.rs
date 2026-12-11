@@ -232,6 +232,9 @@ pub struct Body {
     cooldown: f32,
     /// A knock-back, metres a second, dying away.
     push: [f32; 2],
+    /// A throw: metres a second, on top of its legs, and the steps left of it.
+    throw: [f32; 2],
+    throw_steps: u32,
     /// Where it last stood on firm ground, and a lift back to it: from where, how far along.
     pub safe: [f32; 3],
     rescue: Option<([f32; 3], f32)>,
@@ -278,6 +281,8 @@ impl Default for Body {
             iframes: 0.0,
             cooldown: 0.0,
             push: [0.0; 2],
+            throw: [0.0; 2],
+            throw_steps: 0,
             safe: [0.0; 3],
             rescue: None,
             row: None,
@@ -336,6 +341,31 @@ impl Body {
             self.grounded = false;
             self.vy = 3.0;
         }
+    }
+
+    /// Thrown along `way` (the world's x and z; none: the way it faces), `far` metres over
+    /// `seconds`, on top of whatever its legs do.
+    pub fn throw(&mut self, way: [f32; 2], far: f32, seconds: f32) {
+        let l = (way[0] * way[0] + way[1] * way[1]).sqrt();
+        let dir = if l > 0.2 {
+            [way[0] / l, way[1] / l]
+        } else {
+            [libm::sinf(self.face), -libm::cosf(self.face)]
+        };
+        let steps = (seconds / DT).round().max(1.0);
+        let speed = far / (steps * DT);
+        self.throw = [dir[0] * speed, dir[1] * speed];
+        self.throw_steps = steps as u32;
+    }
+
+    /// Falling faster than `from`, its fall is cushioned to `part` of what it was, once. True if
+    /// it was.
+    pub fn cushion(&mut self, part: f32, from: f32) -> bool {
+        if self.grounded || self.vy >= -from {
+            return false;
+        }
+        self.vy *= part;
+        true
     }
 
     /// The platform of the ledge it hangs from, if it hangs.
@@ -400,6 +430,11 @@ impl Body {
             } else {
                 Act::Stand
             };
+        }
+        if self.throw_steps > 0 {
+            self.x += self.throw[0] * DT;
+            self.z += self.throw[1] * DT;
+            self.throw_steps -= 1;
         }
         if self.push[0] != 0.0 || self.push[1] != 0.0 {
             self.x += self.push[0] * DT;
